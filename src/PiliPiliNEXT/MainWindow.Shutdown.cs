@@ -59,7 +59,7 @@ public sealed partial class MainWindow
         _shutdownTimings["windowHiddenAfterMs"]=_shutdownWatch.Elapsed.TotalMilliseconds;
         ShutdownStep("stop-timers",()=>
         {
-            _playerTimer.Stop();_tripleTimer?.Stop();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_appearanceSave?.Stop();
+            _playerTimer.Stop();_controlsTimer?.Stop();_tripleTimer?.Stop();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_appearanceSave?.Stop();
             _store.Changed-=ApplyAppearance;AppWindow.Changed-=AppWindow_Changed;
         });
         ShutdownStep("cancel-requests",()=>

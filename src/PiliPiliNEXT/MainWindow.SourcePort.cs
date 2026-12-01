@@ -51,12 +51,17 @@ public sealed partial class MainWindow
     private async Task ShowSearchAsync()
     {
         RememberRoute();SaveFeedState();BeginPage();_section="搜索";UpdateShellRoute();Tabs.Visibility=Visibility.Collapsed;Header.Visibility=Visibility.Visible;SearchBox.Visibility=Visibility.Visible;PageTitle.Text="";BackButton.Visibility=Visibility.Visible;
-        var stack=new StackPanel{Spacing=18,Margin=new(8,20,8,20)};var ct=_pageLoad.Token;
+        var ct=_pageLoad.Token;var page=new Grid{ColumnSpacing=28,RowSpacing=18,Margin=new(8,20,8,20)};
+        page.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});page.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
+        page.RowDefinitions.Add(new(){Height=GridLength.Auto});page.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        var words=new StackPanel{Spacing=18};var history=new StackPanel{Spacing=10};page.Children.Add(words);page.Children.Add(history);
+        void Reflow(){var narrow=page.ActualWidth<720;page.ColumnDefinitions[1].Width=narrow?new(0):new(1,GridUnitType.Star);Grid.SetColumn(history,narrow?0:1);Grid.SetRow(history,narrow?1:0);}
+        page.SizeChanged+=(_,_)=>Reflow();
         _defaultSearchTerm="";SearchBox.PlaceholderText="搜索视频或粘贴 BV 号";SearchBox.ItemsSource=null;SearchBox.Text="";
-        BuildSearchHistory(stack);
-        var trending=new StackPanel{Spacing=8};if(_store.Backup.Bool("enableHotKey",true)){stack.Children.Add(Text("大家都在搜",18));stack.Children.Add(trending);}
-        var discovery=new StackPanel{Spacing=8};if(_store.Backup.Bool("enableSearchRcmd",true)){stack.Children.Add(Text("搜索发现",18));stack.Children.Add(discovery);}
-        ShowPage(Scroller(stack));SearchBox.Focus(FocusState.Programmatic);
+        BuildSearchHistory(history);
+        var trending=new Grid{ColumnSpacing=12,RowSpacing=2};if(_store.Backup.Bool("enableHotKey",true)){words.Children.Add(Text("大家都在搜",18));words.Children.Add(trending);}
+        var discovery=new Grid{ColumnSpacing=12,RowSpacing=2};if(_store.Backup.Bool("enableSearchRcmd",true)){words.Children.Add(Text("搜索发现",18));words.Children.Add(discovery);}
+        ShowPage(Scroller(page));SearchBox.Focus(FocusState.Programmatic);
         if(_store.Backup.Bool("enableSearchWord"))_=PopulateDefaultSearchAsync(ct);
         if(_store.Backup.Bool("enableSearchRcmd",true))_=PopulateSearchDiscoveryAsync(discovery,ct);
         if(!_store.Backup.Bool("enableHotKey",true))return;
@@ -64,9 +69,9 @@ public sealed partial class MainWindow
         {
             var data=await _api.GetAsync("/x/web-interface/wbi/search/square",new(){["limit"]="20",["platform"]="web"},role:_store.Bool("incognito")?-1:2,wbi:true,ct:ct);
             ct.ThrowIfCancellationRequested();foreach(var item in data["trending"]?["list"].Items()??[])
-            {var keyword=item.Str("keyword");if(keyword.Length>0)trending.Children.Add(AsyncButton(keyword,()=>SubmitSearchAsync(keyword)));}
+            {var keyword=item.Str("keyword");if(keyword.Length>0)AddSearchWord(trending,keyword,()=>SubmitSearchAsync(keyword));}
         }
-        catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)trending.Children.Add(Text("热搜暂时无法加载",12));}
+        catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)AddSearchWord(trending,"热搜暂时无法加载",()=>Task.CompletedTask);}
     }
     private async Task ShowMessagesAsync()
     {

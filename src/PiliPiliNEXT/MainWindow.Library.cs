@@ -36,8 +36,11 @@ public sealed partial class MainWindow
         if(IsLibrarySearch)PageTitle.Text="";
         else if(query.Kind==LibraryKind.History)PageTitle.Text="观看记录";
         var grid=new GridView{ItemsSource=controller.Entries,ItemTemplate=(DataTemplate)Root.Resources["LibraryTemplate"],IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None,HorizontalContentAlignment=HorizontalAlignment.Stretch};
-        grid.ItemsPanel=(ItemsPanelTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load("<ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><ItemsWrapGrid Orientation='Horizontal' ItemWidth='480' ItemHeight='112'/></ItemsPanelTemplate>");
-        void Reflow(){if(grid.ItemsPanelRoot is ItemsWrapGrid panel){var columns=Math.Max(1,(int)Math.Ceiling(grid.ActualWidth/(_store.Backup.Number("smallCardWidth",240)*2)));panel.ItemWidth=Math.Max(1,grid.ActualWidth/columns);}}
+        grid.ItemsPanel=(ItemsPanelTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load("<ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><ItemsWrapGrid Orientation='Horizontal' ItemWidth='480' ItemHeight='108'/></ItemsPanelTemplate>");
+        var containerStyle=new Style(typeof(GridViewItem));containerStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch));containerStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(0)));containerStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(0)));grid.ItemContainerStyle=containerStyle;
+        void Reflow(){if(grid.ItemsPanelRoot is ItemsWrapGrid panel){var columns=Math.Max(1,(int)Math.Floor(grid.ActualWidth/Math.Max(300,_store.Backup.Number("smallCardWidth",240)*1.55)));panel.ItemWidth=Math.Max(1,grid.ActualWidth/columns);}}
+        grid.ContainerContentChanging+=(sender,args)=>{if(!args.InRecycleQueue&&args.ItemContainer.ContentTemplateRoot is FrameworkElement root&&grid.ItemsPanelRoot is ItemsWrapGrid panel)root.Width=panel.ItemWidth;};
+        grid.Loaded+=(_,_)=>Reflow();
         grid.SizeChanged+=(_,_)=>Reflow();
         grid.ItemClick+=async(_,e)=>
         {

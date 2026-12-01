@@ -43,18 +43,30 @@ public sealed partial class MainWindow
         {
             history.Children.Clear();var bar=new Grid();bar.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});bar.ColumnDefinitions.Add(new(){Width=GridLength.Auto});bar.Children.Add(Text("搜索历史",18));
             var clear=AsyncButton("清空",async()=>{if(await ConfirmLibraryAsync("清空搜索历史","确定清空本机搜索历史？")){SaveSearchHistory([]);Render();}});Grid.SetColumn(clear,1);bar.Children.Add(clear);history.Children.Add(bar);
-            foreach(var term in SearchHistory().Take(20))
+            var chips=new Grid{ColumnSpacing=6,RowSpacing=6};history.Children.Add(chips);
+            var terms=SearchHistory().Take(24).ToArray();var columns=2;
+            for(var col=0;col<columns;col++)chips.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
+            for(var i=0;i<terms.Length;i++)
             {
-                var row=new Grid{ColumnSpacing=4};row.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-                var open=AsyncButton(term,()=>SubmitSearchAsync(term));open.HorizontalAlignment=HorizontalAlignment.Stretch;row.Children.Add(open);var remove=ActionButton("移除",()=>{SaveSearchHistory(SearchHistory().Where(x=>x!=term));Render();});Grid.SetColumn(remove,1);row.Children.Add(remove);history.Children.Add(row);
+                var term=terms[i];while(chips.RowDefinitions.Count<=i/columns)chips.RowDefinitions.Add(new(){Height=GridLength.Auto});
+                var open=AsyncButton(term,()=>SubmitSearchAsync(term));open.HorizontalAlignment=HorizontalAlignment.Stretch;open.Content=new TextBlock{Text=term,MaxLines=1,TextTrimming=TextTrimming.CharacterEllipsis};
+                var menu=new MenuFlyout();var remove=new MenuFlyoutItem{Text="移除记录"};remove.Click+=(_,_)=>{SaveSearchHistory(SearchHistory().Where(x=>x!=term));Render();};menu.Items.Add(remove);open.ContextFlyout=menu;
+                Grid.SetRow(open,i/columns);Grid.SetColumn(open,i%columns);chips.Children.Add(open);
             }
+            if(terms.Length==0)history.Children.Add(Text("暂无搜索记录",12));
         }
         Render();
     }
-    private async Task PopulateSearchDiscoveryAsync(StackPanel host,CancellationToken ct)
+    private void AddSearchWord(Grid grid,string word,Func<Task> action)
     {
-        try{var words=await _api.SearchDiscoveryAsync(ct);ct.ThrowIfCancellationRequested();foreach(var word in words)host.Children.Add(AsyncButton(word,()=>SubmitSearchAsync(word)));}
-        catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)host.Children.Add(Text("搜索发现暂时无法加载",12));}
+        if(grid.ColumnDefinitions.Count==0){grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});}
+        var index=grid.Children.Count;while(grid.RowDefinitions.Count<=index/2)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        var button=AsyncButton(word,action);button.Style=(Style)Application.Current.Resources["PiliIconButton"];button.HorizontalAlignment=HorizontalAlignment.Stretch;button.HorizontalContentAlignment=HorizontalAlignment.Left;button.Padding=new(4,4);button.Content= new TextBlock{Text=word,TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1,FontSize=14};Grid.SetRow(button,index/2);Grid.SetColumn(button,index%2);grid.Children.Add(button);
+    }
+    private async Task PopulateSearchDiscoveryAsync(Grid host,CancellationToken ct)
+    {
+        try{var words=await _api.SearchDiscoveryAsync(ct);ct.ThrowIfCancellationRequested();foreach(var word in words)AddSearchWord(host,word,()=>SubmitSearchAsync(word));}
+        catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)AddSearchWord(host,"搜索发现暂时无法加载",()=>Task.CompletedTask);}
     }
     private async Task PopulateDefaultSearchAsync(CancellationToken ct)
     {

@@ -50,7 +50,11 @@ public sealed partial class MainWindow
     private PlayerPan _pan;
     private double _gestureStartX,_gestureBrightness;
     private bool _panFullscreenChanged,_seekCanceled,_holding;
-    private DispatcherQueueTimer? _quickSeekTimer,_mouseTapTimer;
+    private DispatcherQueueTimer? _quickSeekTimer,_mouseTapTimer,_controlsTimer;
+    private bool _tapIsMouse;
+    private Windows.Foundation.Point? _lastMousePoint;
+    private DateTimeOffset _lastDoubleTap;
+    [System.Runtime.InteropServices.DllImport("user32.dll")]private static extern uint GetDoubleClickTime();
     private double _quickSeekSeconds;
     private StreamSource? _resolvedSource;
     private int _openingSourceVersion=-1;
@@ -69,6 +73,9 @@ public sealed partial class MainWindow
         SeekBar.PointerCaptureLost+=(_,_)=>{if(_seeking){_seeking=false;Seek(SeekBar.Value);ShowPlayerControls();}};
         SeekBar.PointerCanceled+=(_,_)=>{_seeking=false;UpdatePlayer();};
         _playerTimer.Tick+=(_,_)=>UpdatePlayer();
+        _controlsTimer=DispatcherQueue.CreateTimer();_controlsTimer.Interval=TimeSpan.FromMilliseconds(200);_controlsTimer.Tick+=(_,_)=>CheckControlsTimeout();
+        VideoSurface.PointerExited+=(_,e)=>{if(e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;var pt=e.GetCurrentPoint(VideoSurface).Position;if(pt.X<0||pt.Y<0||pt.X>=VideoSurface.ActualWidth||pt.Y>=VideoSurface.ActualHeight){_lastMousePoint=null;_controlsUntil=DateTimeOffset.UtcNow.AddMilliseconds(450);}};
+        VideoSurface.AddHandler(UIElement.PointerMovedEvent,new PointerEventHandler(Surface_PointerMoved),true);
         _= _brightness.InitializeAsync();
         VideoSurface.PointerWheelChanged+=(_,e)=>{if(_controlsLocked||!_store.Backup.Bool("enableScrollVolume",true)||IsPlayerControl(e.OriginalSource))return;var point=e.GetCurrentPoint(VideoSurface);_playback.Player.Volume=Math.Clamp(_playback.Player.Volume+point.Properties.MouseWheelDelta/4000d,0,1);VolumeBar.Value=_playback.Player.Volume*100;ShowPlayerControls();e.Handled=true;};
         Canvas.SetZIndex(Notice,100);
@@ -82,6 +89,7 @@ public sealed partial class MainWindow
             PlayerBusy.IsActive=false;
             PlayerCover.Visibility=Visibility.Collapsed;
             if((_resumePosition??_linkPosition) is double position){var duration=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds;_playback.Player.PlaybackSession.Position=TimeSpan.FromSeconds(Math.Clamp(position,0,Math.Max(0,duration)));_resumePosition=_linkPosition=null;}
+            _controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:4);if(PlayerControls.Visibility==Visibility.Visible)_controlsTimer?.Start();
             UpdatePlayerTimer();if(_videoReplies is not null)UpdateVideoReplyHeader();
         });
         _playback.Player.MediaFailed+=(_,e)=>playerDispatcher.TryEnqueue(()=>
@@ -119,7 +127,7 @@ public sealed partial class MainWindow
         PlayerCover.Source=card.CoverUri is {} cover?new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(cover):null;PlayerCover.Visibility=Visibility.Visible;
         if(Animate)DispatcherQueue.TryEnqueue(()=>Microsoft.UI.Xaml.Media.Animation.ConnectedAnimationService.GetForCurrentView().GetAnimation("VideoCover")?.TryStart(PlayerCover));
         PlayingTitle.Text=card.Title;PlayerBusy.IsActive=true;DanmakuView.Clear();CommentsList.ItemsSource=null;
-        RelatedList.ItemsSource=null;_playerTab=_portraitPlayer?"intro":"related";ApplyDefaultSpeed();SelectPlayerTab();ShowPlayerControls();
+        _lastMousePoint=null;_lastDoubleTap=default;MiniPlaybackProgress.Value=0;RelatedList.ItemsSource=null;_playerTab=_portraitPlayer?"intro":"related";ApplyDefaultSpeed();SelectPlayerTab();ShowPlayerControls();
         _changingSource=true;QualityBox.Items.Clear();PartBox.ItemsSource=null;_changingSource=false;
         QueueButton.Visibility=PreviousVideoButton.Visibility=NextVideoButton.Visibility=Visibility.Collapsed;
         try
@@ -168,7 +176,7 @@ public sealed partial class MainWindow
         ct.ThrowIfCancellationRequested();if(version!=_sourceVersion)return;
         _changingSource=true;QualityBox.Items.Clear();
         foreach(var (id,name) in source.Qualities)QualityBox.Items.Add(new ComboBoxItem{Content=name,Tag=id});
-        QualityBox.SelectedItem=QualityBox.Items.OfType<ComboBoxItem>().FirstOrDefault(x=>(int)x.Tag==source.Quality);_changingSource=false;
+        QualityBox.SelectedItem=QualityBox.Items.OfType<ComboBoxItem>().FirstOrDefault(x=>(int)x.Tag==source.Quality);QualityMenuButton.Content=QualityLabel(source.Quality);_changingSource=false;
         _resolvedSource=source;
         var autoPlay=_resumePosition is not null||_queueTransition||_store.Backup.Bool("autoPlayEnable",false);
         if(autoPlay||_store.Backup.Bool("preInitPlayer"))await StartResolvedPlaybackAsync(autoPlay,ct);
@@ -240,9 +248,10 @@ public sealed partial class MainWindow
         PlayPauseIcon.Glyph=session.PlaybackState==MediaPlaybackState.Playing?"\uE769":"\uE768";
         if(!_seeking){_syncSeek=true;SeekBar.Maximum=Math.Max(1,session.NaturalDuration.TotalSeconds);SeekBar.Value=session.Position.TotalSeconds;_syncSeek=false;}
         TimeText.Text=$"{FormatTime(session.Position.TotalSeconds)} / {FormatTime(session.NaturalDuration.TotalSeconds)}";
+        MiniPlaybackProgress.Maximum=Math.Max(1,session.NaturalDuration.TotalSeconds);MiniPlaybackProgress.Value=Math.Clamp(session.Position.TotalSeconds,0,MiniPlaybackProgress.Maximum);
         var showDanmaku=DanmakuSwitch.IsOn&&!(AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay&&_store.Backup.Bool("pipNoDanmaku"));DanmakuView.Visibility=showDanmaku?Visibility.Visible:Visibility.Collapsed;
         if(showDanmaku && session.PlaybackState==MediaPlaybackState.Playing){DanmakuView.Tick(session.Position.TotalSeconds);if(_details is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
-        if(session.PlaybackState==MediaPlaybackState.Playing&&!_seeking&&!_holding&&!_scaling&&_pan==PlayerPan.Pending&&!SpeedBox.IsDropDownOpen&&!QualityBox.IsDropDownOpen&&DateTimeOffset.UtcNow>_controlsUntil)SetPlayerControlsVisible(false);
+        CheckControlsTimeout();
     }
     private static string FormatTime(double seconds)
     {var t=TimeSpan.FromSeconds(Math.Max(0,seconds));return t.TotalHours>=1?$"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}":$"{(int)t.TotalMinutes}:{t.Seconds:00}";}
@@ -270,7 +279,7 @@ public sealed partial class MainWindow
     {if(!_closed&&_playback is not null)_playback.Player.Volume=Math.Clamp(e.NewValue/100,0,1);}
     private void Speed_SelectionChanged(object sender,SelectionChangedEventArgs e)
     {
-        if(!_closed&&_playback is not null && SpeedBox.SelectedItem is string text && double.TryParse(text.TrimEnd('x'),CultureInfo.InvariantCulture,out var speed))_playback.Player.PlaybackSession.PlaybackRate=speed;
+        if(!_closed&&_playback is not null && SpeedBox.SelectedItem is string text && double.TryParse(text.TrimEnd('x'),CultureInfo.InvariantCulture,out var speed)){_playback.Player.PlaybackSession.PlaybackRate=speed;if(SpeedMenuButton is not null)SpeedMenuButton.Content=speed.ToString("0.0#",CultureInfo.InvariantCulture)+"X";}
     }
     private async void Quality_SelectionChanged(object sender,SelectionChangedEventArgs e)
     {
@@ -351,7 +360,7 @@ public sealed partial class MainWindow
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;
         if(_fullScreen)ToggleFullscreen();
         if(AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay)AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-        PlayerPanel.Visibility=Visibility.Collapsed;Navigation.Visibility=Visibility.Visible;
+        PlayerPanel.Visibility=Visibility.Collapsed;MiniPlaybackProgress.Visibility=Visibility.Collapsed;_controlsTimer?.Stop();Navigation.Visibility=Visibility.Visible;
         _store.Backup.Set("playerVolume",VolumeBar.Value);_store.Save();_details=null;
     }
     private void PlayerLayout_SizeChanged(object sender,SizeChangedEventArgs e)=>UpdatePlayerLayout(e.NewSize.Width,e.NewSize.Height);
@@ -383,12 +392,12 @@ public sealed partial class MainWindow
         ConfigurePlayerTabs();
     }
     private void Fullscreen_Click(object sender,RoutedEventArgs e)=>ToggleFullscreen();
-    private void ToggleFullscreen()
+    private void ToggleFullscreen(bool revealControls=true)
     {
         _fullScreen=!_fullScreen;if(!_fullScreen)_controlsLocked=false;AppWindow.SetPresenter(_fullScreen?AppWindowPresenterKind.FullScreen:AppWindowPresenterKind.Overlapped);
         DanmakuView.Configure(DanmakuPreferences.From(_store.Backup,_fullScreen));
         Root.RowDefinitions[0].Height=new(_fullScreen?0:32);TitleBar.Visibility=_fullScreen?Visibility.Collapsed:Visibility.Visible;
-        UpdatePlayerLayout(PlayerLayout.ActualWidth,PlayerLayout.ActualHeight);ShowPlayerControls();
+        UpdatePlayerLayout(PlayerLayout.ActualWidth,PlayerLayout.ActualHeight);if(revealControls)ShowPlayerControls();
     }
     private void Compact_Click(object sender,RoutedEventArgs e)
     {var exit=AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay;if(exit)_controlsLocked=false;AppWindow.SetPresenter(exit?AppWindowPresenterKind.Overlapped:AppWindowPresenterKind.CompactOverlay);ShowPlayerControls();}
@@ -403,21 +412,29 @@ public sealed partial class MainWindow
     }
     private void Surface_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e)
     {
-        if(IsPlayerControl(e.OriginalSource))return;_mouseTapTimer?.Stop();if(_controlsLocked){ShowPlayerControls();e.Handled=true;return;}
+        if(_closed||IsPlayerControl(e.OriginalSource))return;_mouseTapTimer?.Stop();_lastDoubleTap=DateTimeOffset.UtcNow;
+        if(_controlsLocked){e.Handled=true;return;}
+        // Do not change control visibility from double-tap actions, including fullscreen.
         switch(PlayerGesturePolicy.DoubleTap(e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse,e.GetPosition(VideoSurface).X,VideoSurface.ActualWidth,_store.Backup.Bool("enableQuickDouble",true),_details is null,_controlsLocked))
-        {case PlayerDoubleTap.Fullscreen:ToggleFullscreen();break;case PlayerDoubleTap.TogglePlay:PlayPause_Click(sender,new());ShowPlayerControls();break;case PlayerDoubleTap.Backward:QueueQuickSeek(false);break;case PlayerDoubleTap.Forward:QueueQuickSeek(true);break;}e.Handled=true;
+        {case PlayerDoubleTap.Fullscreen:ToggleFullscreen(false);break;case PlayerDoubleTap.TogglePlay:PlayPause_Click(sender,new());break;case PlayerDoubleTap.Backward:QueueQuickSeek(false);break;case PlayerDoubleTap.Forward:QueueQuickSeek(true);break;}e.Handled=true;
     }
     private bool IsPlayerControl(object? source)
     {for(var node=source as DependencyObject;node is not null&&!ReferenceEquals(node,VideoSurface);node=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node))if(node is ButtonBase or Slider or ComboBox or ToggleSwitch)return true;return false;}
     private void Surface_Tapped(object sender,TappedRoutedEventArgs e)
     {
-        if(IsPlayerControl(e.OriginalSource))return;
-        if(_controlsLocked){if(PlayerLockButton.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();e.Handled=true;return;}
-        if(e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse)
-        {_mouseTapTimer??=DispatcherQueue.CreateTimer();_mouseTapTimer.IsRepeating=false;_mouseTapTimer.Interval=TimeSpan.FromMilliseconds(250);_mouseTapTimer.Tick-=MouseTap;_mouseTapTimer.Tick+=MouseTap;_mouseTapTimer.Stop();_mouseTapTimer.Start();}
-        else{if(PlayerControls.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();}e.Handled=true;
+        if(_closed||IsPlayerControl(e.OriginalSource))return;
+        if(DateTimeOffset.UtcNow-_lastDoubleTap<TimeSpan.FromMilliseconds(80)){e.Handled=true;return;}
+        _tapIsMouse=e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse;
+        // Defer both touch and mouse single-taps until double-tap recognition completes.
+        _mouseTapTimer??=DispatcherQueue.CreateTimer();_mouseTapTimer.IsRepeating=false;_mouseTapTimer.Interval=TimeSpan.FromMilliseconds(Math.Clamp(GetDoubleClickTime(),350u,1000u)+30);_mouseTapTimer.Tick-=MouseTap;_mouseTapTimer.Tick+=MouseTap;_mouseTapTimer.Stop();_mouseTapTimer.Start();e.Handled=true;
     }
-    private void MouseTap(DispatcherQueueTimer sender,object args){PlayPause_Click(VideoSurface,new());ShowPlayerControls();}
+    private void MouseTap(DispatcherQueueTimer sender,object args)
+    {
+        if(_closed||PlayerPanel.Visibility!=Visibility.Visible)return;
+        if(_controlsLocked){if(PlayerLockButton.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();return;}
+        if(_tapIsMouse)PlayPause_Click(VideoSurface,new());
+        else if(PlayerControls.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();
+    }
     private void QueueQuickSeek(bool forward)
     {
         if(_playback.Player.Source is null||_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds<=0)return;
@@ -428,12 +445,17 @@ public sealed partial class MainWindow
     private void SubmitQuickSeek(DispatcherQueueTimer sender,object args){var seconds=_quickSeekSeconds;_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;if(_playback.Player.Source is null||PlayerPanel.Visibility!=Visibility.Visible||_isHidden)return;Seek(_playback.Player.PlaybackSession.Position.TotalSeconds+seconds);_playback.Player.Play();}
     private void QuickSeek_Click(object sender,RoutedEventArgs e)=>QueueQuickSeek(_quickSeekSeconds>0);
     private void Surface_PointerMoved(object sender,PointerRoutedEventArgs e)
-    {if(e.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse){ShowPlayerControls();}}
+    {
+        if(_closed||e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
+        var pt=e.GetCurrentPoint(VideoSurface).Position;
+        if(_lastMousePoint is {} last&&Math.Abs(last.X-pt.X)+Math.Abs(last.Y-pt.Y)<1)return;
+        _lastMousePoint=pt;if(_mouseTapTimer?.IsRunning==true)return;ShowPlayerControls();
+    }
     private void VideoSurface_SizeChanged(object sender,SizeChangedEventArgs e)
     {
         if(VolumeBar is null||DanmakuSwitch is null||QualityBox is null)return;
         VideoSurface.Clip=new Microsoft.UI.Xaml.Media.RectangleGeometry{Rect=new Windows.Foundation.Rect(0,0,e.NewSize.Width,e.NewSize.Height)};
-        var compact=PlayerGesturePolicy.CompactControls(e.NewSize.Width);VolumeBar.Visibility=compact?Visibility.Collapsed:Visibility.Visible;DanmakuSwitch.OnContent=DanmakuSwitch.OffContent=compact?"":"弹幕";QualityBox.Width=compact?88:108;
+        var compact=PlayerGesturePolicy.CompactControls(e.NewSize.Width);VolumeBar.Visibility=compact?Visibility.Collapsed:Visibility.Visible;DanmakuSwitch.OnContent=DanmakuSwitch.OffContent=compact?"":"弹幕";QualityBox.Width=compact?88:108;Grid.SetRow(TransportOptions,compact?1:0);Grid.SetColumn(TransportOptions,compact?0:2);Grid.SetColumnSpan(TransportOptions,compact?4:1);
         var shortTransport=PlayerGesturePolicy.ShortTransport(e.NewSize.Height);if(shortTransport!=_shortTransport){_shortTransport=shortTransport;_optionsExpanded=false;}UpdateTransportOptions();
     }
     private void SetVideoScale(double scale)
@@ -458,6 +480,8 @@ public sealed partial class MainWindow
     private void SetPlayerControlsVisible(bool visible)
     {
         PlayerControls.Visibility=visible&&!_controlsLocked?Visibility.Visible:Visibility.Collapsed;
+        MiniPlaybackProgress.Visibility=!visible&&PlayerPanel.Visibility==Visibility.Visible&&_store.Backup.Bool("showBottomProgress",true)?Visibility.Visible:Visibility.Collapsed;
+        if(visible)_controlsTimer?.Start();else _controlsTimer?.Stop();
         PlayerLockButton.Visibility=visible&&(_controlsLocked||(_fullScreen||AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay)&&_store.Backup.Bool("showFsLockBtn",true))?Visibility.Visible:Visibility.Collapsed;
         PlayerLockIcon.Glyph=_controlsLocked?"\uE72E":"\uE785";
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PlayerLockButton,_controlsLocked?"解锁播放器":"锁定播放器");
@@ -468,7 +492,28 @@ public sealed partial class MainWindow
         CancelPlayerGesture();_mouseTapTimer?.Stop();_quickSeekTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;
         _controlsLocked=!_controlsLocked;ShowPlayerControls();
     }
-    private void ShowPlayerControls(){SetPlayerControlsVisible(true);_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:4);}
+    private void ShowPlayerControls(){if(_closed)return;SetPlayerControlsVisible(true);_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:4);}
+    private bool _transportMenuOpen;
+    private void CheckControlsTimeout()
+    {
+        if(_closed||_isHidden||PlayerPanel.Visibility!=Visibility.Visible){_controlsTimer?.Stop();return;}
+        if(PlayerControls.Visibility!=Visibility.Visible&&PlayerLockButton.Visibility!=Visibility.Visible){_controlsTimer?.Stop();return;}
+        if(_playerPhase!="Opened"||_playback.Player.PlaybackSession.PlaybackState!=MediaPlaybackState.Playing||_seeking||_holding||_scaling||_pan!=PlayerPan.Pending||_mouseTapTimer?.IsRunning==true||_transportMenuOpen)return;
+        if(DateTimeOffset.UtcNow>_controlsUntil)SetPlayerControlsVisible(false);
+    }
+    private static string QualityLabel(int quality)=>quality switch{129=>"HDR",127=>"8K",126=>"杜比",125=>"HDR",120=>"4K",116=>"1080P60",112=>"1080P+",100=>"智能修复",80=>"1080P",74=>"720P60",64=>"720P",32=>"480P",16=>"360P",6=>"240P",_=>"画质"};
+    private void ShowTransportMenu(Button anchor,ComboBox combo,bool quality)
+    {
+        var flyout=new MenuFlyout();
+        foreach(var value in combo.Items)
+        {
+            var current=value;var item=new RadioMenuFlyoutItem{Text=quality&&value is ComboBoxItem{Tag:int id}?QualityLabel(id):value.ToString()??"",IsChecked=Equals(value,combo.SelectedItem),GroupName=quality?"quality":"speed"};
+            item.Click+=(_,_)=>combo.SelectedItem=current;flyout.Items.Add(item);
+        }
+        flyout.Closed+=(_,_)=>{_transportMenuOpen=false;ShowPlayerControls();};_transportMenuOpen=true;flyout.ShowAt(anchor);
+    }
+    private void SpeedMenu_Click(object sender,RoutedEventArgs e)=>ShowTransportMenu(SpeedMenuButton,SpeedBox,false);
+    private void QualityMenu_Click(object sender,RoutedEventArgs e)=>ShowTransportMenu(QualityMenuButton,QualityBox,true);
     private async void PlayerHome_Click(object sender,RoutedEventArgs e){ClosePlayer();await NavigateAsync("首页");}
     private async void PlayerTab_Click(object sender,RoutedEventArgs e)
     {

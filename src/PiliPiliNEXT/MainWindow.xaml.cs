@@ -319,11 +319,11 @@ public sealed partial class MainWindow : Window
         if(hidden==_isHidden)return;_isHidden=hidden;
         if(hidden)
         {
-            _playerTimer.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
+            _playerTimer.Stop();_controlsTimer?.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
             _resumeAfterMinimize=_store.Backup.Bool("pauseOnMinimize",false)&&_playback.Player.PlaybackSession.PlaybackState==Windows.Media.Playback.MediaPlaybackState.Playing;
             if(_resumeAfterMinimize)_playback.Player.Pause();
         }
-        else if(PlayerPanel.Visibility==Visibility.Visible){if(_resumeAfterMinimize)_playback.Player.Play();_resumeAfterMinimize=false;DanmakuView.Seek(_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();}
+        else if(PlayerPanel.Visibility==Visibility.Visible){if(_resumeAfterMinimize)_playback.Player.Play();_resumeAfterMinimize=false;if(PlayerControls.Visibility==Visibility.Visible)_controlsTimer?.Start();DanmakuView.Seek(_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();}
     }
     private static ScrollViewer? FindScroll(DependencyObject root)
     {
@@ -353,5 +353,5 @@ public sealed partial class MainWindow : Window
     private static Button AsyncButton(string label,Func<Task> action)
     {var b=new Button{Content=label};b.Click+=async(_,_)=>{b.IsEnabled=false;try{await action();}finally{b.IsEnabled=true;}};return b;}
     private static Border Card(UIElement child)=>new(){Style=(Style)Application.Current.Resources["CardBorder"],Child=child};
-    private static ScrollViewer Scroller(UIElement content)=>new(){Content=content,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+    private static ScrollViewer Scroller(UIElement content)=>new(){Content=content,HorizontalContentAlignment=HorizontalAlignment.Stretch,HorizontalScrollMode=ScrollMode.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
 }

@@ -754,6 +754,23 @@
       "pending": [
         "upstream login-specific app key selection (uses upstream Android default), feed feedback, live/PGC cards, source exact heartbeat semantics, history pause state on startup"
       ]
+    },
+    {
+      "status": "in-progress",
+      "source": "lib/pages/search/view.dart; lib/pages/history/view.dart; lib/pages/dynamics/view.dart; lib/plugin/pl_player/view/view.dart; user screenshots 0.1.12.0 vs original",
+      "target": "MainWindow.xaml,App.xaml,MainWindow.Player.cs,MainWindow.Library.cs,MainWindow.Dynamics.cs,MainWindow.SourcePort.cs,MainWindow.SearchPreferences.cs",
+      "ported": [
+        "stretch horizontal library containers and related metadata, bounded dynamic UP rail",
+        "wide two-column search and two-column discovery/history, narrow responsive stack",
+        "gradient player overlays and compact text/icon menus, mini played-progress bar",
+        "deferred single tap for mouse and touch, double tap does not reveal/toggle controls, independent hide timer, pointer movement filter, no hidden UI updates"
+      ],
+      "validation": [
+        "static source edit only; Windows XAML compile, touch and screenshot review pending"
+      ],
+      "pending": [
+        "buffered/chapter/high-energy progress, full player top action parity, exact Flutter search chip wrapping, actual pointer interaction"
+      ]
     }
   ]
 }
