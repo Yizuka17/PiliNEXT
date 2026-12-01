@@ -59,7 +59,7 @@ public sealed partial class MainWindow
         if(!Uri.TryCreate(route.Url,UriKind.Absolute,out var uri)||uri.Scheme is not("http" or "https"))return;var host=uri.Host.ToLowerInvariant();
         if(host.EndsWith(".hdslb.com")&&uri.AbsolutePath.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)||host.EndsWith(".hdslb.com")&&uri.AbsolutePath.EndsWith(".png",StringComparison.OrdinalIgnoreCase))
         {var image=new Image{Source=new BitmapImage(uri){DecodePixelWidth=1600},Stretch=Stretch.Uniform,MaxHeight=Math.Max(240,Root.ActualHeight-200)};await new ContentDialog{XamlRoot=Root.XamlRoot,Content=image,CloseButtonText="关闭"}.ShowAsync();return;}
-        ShowNoteWebPage(uri,"");
+        if(_store.Backup.Bool("openInBrowser"))await Windows.System.Launcher.LaunchUriAsync(uri);else ShowNoteWebPage(uri,"");
     }
     // pages/article/view.dart::_buildPage,_buildContent,_buildAuthor: 60/40 content/reply split.
     private async Task ShowArticleAsync(string id,bool read=false,bool remember=true,ArticleRouteState? state=null)

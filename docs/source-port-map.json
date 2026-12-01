@@ -635,6 +635,27 @@
         "true inline rich editor and images, formula insertion, content search, antifraud and full source composer layout",
         "physical touch and visual regression of lock, compact and pinch; full source player menus"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/setting/models/play_settings.dart,video_settings.dart,dm_settings.dart,reply_settings.dart,dyn_settings.dart,recommend_settings.dart,style_settings.dart,extra_settings.dart;lib/pages/setting/view.dart;lib/utils/storage_pref.dart;lib/utils/video_utils.dart::findTargetVideo,findTargetAudio;lib/utils/recommend_filter.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.SettingsPort.cs,MainWindow.Player.cs,MainWindow.xaml.cs,MainWindow.SourcePort.cs,MainWindow.Article.cs,MainWindow.Pages.cs;src/PiliPiliNEXT.Core/SourceSettings.cs,BiliClient.cs;tests/PiliPiliNEXT.Checks/SettingsChecks.cs",
+      "ported": [
+        "responsive category navigation with portrait back",
+        "source video/audio/live quality values, ordered codec preference, available stream ranking",
+        "player default speed and speed list, long press speed, gestures, auto fullscreen, comment and related tab preference, PiP danmaku policy",
+        "reply sorting, fold limit and existing filter controls, dynamic display/filter controls, appearance and danmaku controls",
+        "recommend title/duration/views/like-rate filter for Web recommendation and related video; known followed marker exemption",
+        "settings import refresh and preserved unknown fields"
+      ],
+      "validation": [
+        "offline source settings fixtures added; not run; native build and API/decoder compatibility unverified"
+      ],
+      "pending": [
+        "App recommendation, refresh retention, complete filtered pagination, source zone filter",
+        "mpv-specific settings, full subtitle/SMTC metadata, hardware capability fallback, live codec selection and cellular policies",
+        "WebDAV, comment records/antifraud, dynamic unread scheduler, original navigation customization and typography"
+      ]
     }
   ]
 }

@@ -6,6 +6,7 @@ failures += await LibraryChecks.RunAsync();
 failures += await QueueChecks.RunAsync();
 failures += await FolderChecks.RunAsync();
 failures += GestureChecks.Run();
+failures += SettingsChecks.Run();
 failures += await DanmakuChecks.RunAsync();
 failures += await PopularChecks.RunAsync();
 failures += await RankingChecks.RunAsync();

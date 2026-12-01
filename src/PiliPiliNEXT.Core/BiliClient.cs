@@ -105,8 +105,9 @@ public sealed partial class BiliClient : IDisposable
         switch (kind)
         {
             case "推荐":
+                var filter=new RecommendationFilter(_backup);
                 data = await GetAsync("/x/web-interface/wbi/index/top/feed/rcmd", new() { ["ps"] = "24", ["fresh_idx"] = page.ToString(), ["fresh_type"] = "4", ["version"] = "1", ["feed_version"] = "V8", ["homepage_ver"] = "1", ["brush"] = page.ToString() }, role:2, wbi:true, ct:ct);
-                return data["item"].Items().Where(x => x.Str("bvid").Length > 0 && x.Str("goto") == "av").Select(VideoCard.From).ToList();
+                return data["item"].Items().Where(x => x.Str("bvid").Length > 0 && x.Str("goto") == "av"&&!filter.Remove(x)).Select(VideoCard.From).ToList();
             case "搜索":
                 data = await GetAsync("/x/web-interface/wbi/search/type", new() { ["search_type"] = "video", ["keyword"] = keyword, ["page"] = page.ToString(), ["page_size"] = "30" }, role:Incognito?-1:2,wbi:true, ct:ct);
                 return data["result"].Items().Select(VideoCard.From).ToList();
@@ -175,11 +176,10 @@ public sealed partial class BiliClient : IDisposable
         if (data["dash"] is JsonNode dash)
         {
             var videos = dash["video"].Items().ToList();
-            var desired = videos.Any(x => x.Long("id") == quality) ? quality : (int)data.Long("quality");
-            // Prefer AVC for efficient and broadly supported hardware decoding, then HEVC, AV1.
-            var chosen = videos.OrderBy(x => x.Long("id") == desired ? 0 : 1).ThenBy(x => x.Str("codecs").StartsWith("avc") ? 0 : x.Str("codecs").StartsWith("hev") ? 1 : 2).FirstOrDefault()
-                ?? throw new InvalidOperationException("没有可播放的视频流。");
-            var audio = dash["audio"].Items().OrderByDescending(x => x.Long("bandwidth")).FirstOrDefault();
+            var chosen = SourceSettings.SelectVideo(videos,quality,_backup)??throw new InvalidOperationException("没有可播放的视频流。");
+            var availableAudio=dash["audio"].Items().Concat(dash["dolby"]?["audio"].Items()??[]).ToList();
+            if(dash["flac"]?["audio"] is JsonObject lossless)availableAudio.Add(lossless);
+            var audio=SourceSettings.SelectAudio(availableAudio,(int)_backup.Number("defaultAudioQa",30251));
             return new(chosen.Str("baseUrl", chosen.Str("base_url")), audio?.Str("baseUrl", audio.Str("base_url")), details.Card.Title, (int)chosen.Long("id"), chosen.Str("codecs"), qualities, true, BuildManifest(chosen, audio, dash.Double("duration", details.Raw.Double("duration"))));
         }
         var direct = data["durl"].Items().FirstOrDefault() ?? throw new InvalidOperationException("没有可播放的视频流。");
@@ -225,7 +225,12 @@ public sealed partial class BiliClient : IDisposable
         var account = new JsonObject { ["cookies"] = cookies, ["accessKey"] = null, ["refresh"] = result.Str("refresh_token"), ["buvid"] = "", ["type"] = new JsonArray(0, 1, 2, 3) };
         _backup.ImportAccounts(new JsonObject { [id] = account }.ToJsonString());
     }
-    public Task<JsonNode> RelatedAsync(string bvid, CancellationToken ct) => GetAsync("/x/web-interface/archive/related", new() { ["bvid"] = bvid },role:2, ct:ct);
+    public async Task<JsonNode> RelatedAsync(string bvid,CancellationToken ct)
+    {
+        var data=await GetAsync("/x/web-interface/archive/related",new(){["bvid"]=bvid},role:2,ct:ct);
+        if(!_backup.Bool("applyFilterToRelatedVideos",true))return data;
+        var filter=new RecommendationFilter(_backup);return new JsonArray(data.Items().Where(x=>!filter.Remove(x,true)).Select(x=>x.DeepClone()).ToArray());
+    }
     public static string BuildManifest(JsonNode video, JsonNode? audio, double duration)
     {
         XNamespace ns = "urn:mpeg:dash:schema:mpd:2011";
@@ -253,7 +258,7 @@ public sealed partial class BiliClient : IDisposable
     public Task<JsonNode> UserVideosAsync(long mid, int page, CancellationToken ct) => GetAsync("/x/space/wbi/arc/search", new() { ["mid"] = mid.ToString(), ["pn"] = page.ToString(), ["ps"] = "30", ["order"] = "pubdate" }, wbi:true, ct:ct);
     public async Task<StreamSource> LiveStreamAsync(long roomId,CancellationToken ct)
     {
-        var data=await GetAsync("https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo",new(){["room_id"]=roomId.ToString(),["protocol"]="0,1",["format"]="0,1,2",["codec"]="0,1",["qn"]="10000",["platform"]="web",["ptype"]="8",["web_location"]="444.8"},ct:ct);
+        var data=await GetAsync("https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo",new(){["room_id"]=roomId.ToString(),["protocol"]="0,1",["format"]="0,1,2",["codec"]="0,1",["qn"]=((int)_backup.Number("liveQuality",10000)).ToString(),["platform"]="web",["ptype"]="8",["web_location"]="444.8"},ct:ct);
         var formats=data["playurl_info"]?["playurl"]?["stream"].Items().Where(x=>x.Str("protocol_name")=="http_hls").SelectMany(x=>x["format"].Items())??[];
         var codec=formats.SelectMany(x=>x["codec"].Items()).FirstOrDefault(x=>x.Str("codec_name")=="avc")??throw new InvalidOperationException("直播间暂未开播或没有可用的 HLS 流。");
         var host=codec["url_info"].Items().First();

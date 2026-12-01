@@ -52,8 +52,8 @@ public sealed partial class MainWindow
     {
         RememberRoute();SaveFeedState();BeginPage();_section="搜索";UpdateShellRoute();Tabs.Visibility=Visibility.Collapsed;Header.Visibility=Visibility.Visible;SearchBox.Visibility=Visibility.Visible;PageTitle.Text="";BackButton.Visibility=Visibility.Visible;
         var stack=new StackPanel{Spacing=18,Margin=new(8,20,8,20)};
-        stack.Children.Add(Text("大家都在搜",18));var trending=new StackPanel{Spacing=8};stack.Children.Add(trending);
-        ShowPage(Scroller(stack));SearchBox.Focus(FocusState.Programmatic);
+        var trending=new StackPanel{Spacing=8};if(_store.Backup.Bool("enableHotKey",true)){stack.Children.Add(Text("大家都在搜",18));stack.Children.Add(trending);}
+        ShowPage(Scroller(stack));SearchBox.Focus(FocusState.Programmatic);if(!_store.Backup.Bool("enableHotKey",true))return;
         try
         {
             var data=await _api.GetAsync("/x/web-interface/wbi/search/square",new(){["limit"]="20",["platform"]="web"},wbi:true,ct:_pageLoad.Token);

@@ -129,6 +129,9 @@ public sealed partial class MainWindow : Window
         Root.Background=new SolidColorBrush(Windows.UI.Color.FromArgb((byte)opacity,dark?(byte)32:(byte)250,dark?(byte)32:(byte)250,dark?(byte)32:(byte)250));
         DanmakuView.Opacity=Math.Clamp(_store.Backup.Number("danmakuOpacity",1),0,1);
         DanmakuView.Configure(DanmakuPreferences.From(_store.Backup,_fullScreen));DanmakuSwitch.IsOn=_store.Backup.Bool("enableShowDanmaku",true);
+        PlayerPanel.RequestedTheme=_store.Backup.Bool("darkVideoPage")?ElementTheme.Dark:ElementTheme.Default;
+        _playback.Player.CommandManager.IsEnabled=_store.Backup.Bool("enableSmtc");
+        foreach(var panel in RailDestinations.Children.OfType<ToggleButton>().Select(x=>x.Content).OfType<StackPanel>())if(panel.Children.Count>1&&panel.Children[1] is TextBlock label)label.Visibility=_store.Backup.Bool("hideSideBarLabel")?Visibility.Collapsed:Visibility.Visible;
     }
     private async Task RefreshAccountAsync()
     {
@@ -143,7 +146,7 @@ public sealed partial class MainWindow : Window
     }
     private void BeginPage()
     {
-        ClearReplySurface();
+        ClearReplySurface();_settingsBack=null;
         _restoreSourcePage=null;
         _activeArticle=null;_activeTopic=null;_activeDynamicDetail=null;_switchDynamicDetailTab=null;
         HeaderTitle.Content=null;HeaderTitle.Visibility=Visibility.Collapsed;
@@ -309,11 +312,11 @@ public sealed partial class MainWindow : Window
         FeedPanel.Visibility=Visibility.Collapsed; PageContent.Visibility=Visibility.Visible; PageContent.Content=element; MoreButton.Visibility=Visibility.Collapsed;
     }
     private async void Back_Click(object sender,RoutedEventArgs e)
-    {if(_closeReplySheet is {} close){close();return;}if(_exitLibrarySelection is {} exit){exit();return;}await ReturnToSourceRouteAsync();}
+    {if(_settingsBack?.Invoke()==true)return;if(_closeReplySheet is {} close){close();return;}if(_exitLibrarySelection is {} exit){exit();return;}await ReturnToSourceRouteAsync();}
     private async void Account_Click(object sender,RoutedEventArgs e) { await NavigateAsync("我的"); }
     private void Root_KeyDown(object sender,KeyRoutedEventArgs e)
     {
-        if(e.Handled)return;if(e.Key==VirtualKey.Escape&&_closeReplySheet is {} closeReply){closeReply();e.Handled=true;return;}
+        if(e.Handled)return;if(e.Key==VirtualKey.Escape&&_settingsBack?.Invoke()==true){e.Handled=true;return;}if(e.Key==VirtualKey.Escape&&_closeReplySheet is {} closeReply){closeReply();e.Handled=true;return;}
         if(e.Key==VirtualKey.Escape&&_closePlayerSubPage is {} close){close();e.Handled=true;return;}
         if(e.Key==VirtualKey.Escape && PlayerPanel.Visibility==Visibility.Visible) { ClosePlayer();e.Handled=true; }
     }

@@ -32,6 +32,7 @@ public sealed partial class MainWindow
             if(accounts)_store.Backup.ImportAccounts(text);else _store.Backup.ImportSettings(text);
             _store.Save();
             if(accounts){await RefreshAccountAsync();ShowMine();}
+            else{_feedCache.Clear();InvalidateSettingsCache("defaultDynamicType");ApplyAppearance();ShowOriginalSettings();}
             Tip(accounts?"账户已导入":"设置已导入");
         }
         catch(Exception ex){Report(ex);}

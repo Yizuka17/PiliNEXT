@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using PiliPiliNEXT.Core;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 
 namespace PiliPiliNEXT;
@@ -23,14 +25,49 @@ public sealed partial class MainWindow
         }
         layout.Children.Add(list);var divider=new Border{Background=(Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"]};Grid.SetColumn(divider,1);layout.Children.Add(divider);
         var host=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};Grid.SetColumn(host,2);layout.Children.Add(host);
-        list.SelectionChanged+=(_,_)=>{if(list.SelectedIndex<0)return;var title=categories[list.SelectedIndex].Title;PageTitle.Text=title;host.Content=BuildSettingsCategory(title);};
-        ShowPage(layout);list.SelectedIndex=0;
+        var portrait=false;
+        void Layout()
+        {
+            var narrow=layout.ActualWidth<720;
+            if(narrow){layout.ColumnDefinitions[0].Width=new(1,GridUnitType.Star);layout.ColumnDefinitions[1].Width=new(0);layout.ColumnDefinitions[2].Width=new(0);Grid.SetColumn(host,0);list.Visibility=list.SelectedIndex<0?Visibility.Visible:Visibility.Collapsed;host.Visibility=list.SelectedIndex<0?Visibility.Collapsed:Visibility.Visible;divider.Visibility=Visibility.Collapsed;}
+            else{layout.ColumnDefinitions[0].Width=new(4,GridUnitType.Star);layout.ColumnDefinitions[1].Width=new(1);layout.ColumnDefinitions[2].Width=new(6,GridUnitType.Star);Grid.SetColumn(host,2);list.Visibility=host.Visibility=divider.Visibility=Visibility.Visible;if(list.SelectedIndex<0)list.SelectedIndex=0;}
+            portrait=narrow;
+        }
+        list.SelectionChanged+=(_,_)=>{if(list.SelectedIndex<0){PageTitle.Text="设置";host.Content=null;}else{var title=categories[list.SelectedIndex].Title;PageTitle.Text=title;host.Content=BuildSettingsCategory(title);}if(portrait)Layout();};
+        _settingsBack=()=>{if(!portrait||list.SelectedIndex<0)return false;list.SelectedIndex=-1;return true;};
+        layout.SizeChanged+=(_,_)=>Layout();
+        ShowPage(layout);if(Root.ActualWidth>=720)list.SelectedIndex=0;Layout();
     }
+    private Func<bool>? _settingsBack;
     private UIElement BuildSettingsCategory(string title)
     {
         var stack=new StackPanel{Spacing=16,Padding=new(20,16,20,40)};
+        var backup=_store.Backup;
+        void Save(string key){InvalidateSettingsCache(key);_store.Save();}
+        void Group(string label){var heading=Text(label,14);heading.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;stack.Children.Add(heading);}
+        void Note(string label){var note=Text(label,12);note.TextWrapping=TextWrapping.Wrap;note.Opacity=.7;stack.Children.Add(note);}
         void Switch(string label,string key,bool fallback=true)
-        {var toggle=new ToggleSwitch{Header=label,IsOn=_store.Backup.Bool(key,fallback)};toggle.Toggled+=(_,_)=>{_store.Backup.Set(key,toggle.IsOn);_store.Save();};stack.Children.Add(toggle);}
+        {var toggle=new ToggleSwitch{Header=label,IsOn=backup.Bool(key,fallback)};toggle.Toggled+=(_,_)=>{backup.Set(key,toggle.IsOn);Save(key);};stack.Children.Add(toggle);}
+        void Choice(string label,string key,(int Id,string Label)[] options,int fallback,bool video=false)
+        {
+            var target=video?backup.Video:backup.Settings;var current=(int)target.Long(key,fallback);
+            var combo=new ComboBox{Header=label,HorizontalAlignment=HorizontalAlignment.Stretch};
+            foreach(var option in options)combo.Items.Add(new ComboBoxItem{Content=option.Label,Tag=option.Id});
+            if(!options.Any(x=>x.Id==current))combo.Items.Add(new ComboBoxItem{Content="当前值："+current,Tag=current});
+            combo.SelectedItem=combo.Items.OfType<ComboBoxItem>().FirstOrDefault(x=>(int)x.Tag==current);
+            combo.SelectionChanged+=(_,_)=>{if(combo.SelectedItem is ComboBoxItem{Tag:int id}){target[key]=id;Save(key);}};stack.Children.Add(combo);
+        }
+        void EnumChoice(string label,string key,string[] options,int fallback=0,bool video=false)=>Choice(label,key,options.Select((x,i)=>(i,x)).ToArray(),fallback,video);
+        void Number(string label,string key,double fallback,double min,double max,double step=1,bool video=false)
+        {
+            var target=video?backup.Video:backup.Settings;var original=target.Double(key,fallback);
+            var box=new NumberBox{Header=label,Minimum=min,Maximum=max,SmallChange=step,LargeChange=step*5,Value=Math.Clamp(original,min,max),SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Compact};
+            box.ValueChanged+=(_,e)=>{if(!double.IsFinite(e.NewValue))return;var value=Math.Clamp(e.NewValue,min,max);target[key]=step==1?JsonValue.Create((int)Math.Round(value)):JsonValue.Create(Math.Round(value,3));Save(key);};stack.Children.Add(box);
+        }
+        void Pattern(string label,string key)
+        {
+            var box=new TextBox{Header=label,Text=backup.Text(key),PlaceholderText="正则表达式，留空关闭过滤"};var apply=new Button{Content="应用过滤规则"};apply.Click+=(_,_)=>{try{if(box.Text.Length>0)_=new Regex(box.Text,RegexOptions.IgnoreCase,TimeSpan.FromMilliseconds(100));backup.Set(key,box.Text);Save(key);Tip("已保存");}catch(ArgumentException){Tip("正则表达式无效，未保存");}};stack.Children.Add(box);stack.Children.Add(apply);
+        }
         switch(title)
         {
             case "隐私设置":
@@ -38,27 +75,66 @@ public sealed partial class MainWindow
             case "外观设置":
                 var theme=new ComboBox{Header="主题",HorizontalAlignment=HorizontalAlignment.Stretch};foreach(var label in new[]{"浅色","深色","跟随系统"})theme.Items.Add(label);theme.SelectedIndex=(int)_store.Backup.Number("themeMode",2);theme.SelectionChanged+=(_,_)=>{_store.Backup.Set("themeMode",theme.SelectedIndex);_store.Save();};stack.Children.Add(theme);
                 var labelsToggle=new ToggleSwitch{Header="隐藏侧栏文字",IsOn=_store.Backup.Bool("hideSideBarLabel")};labelsToggle.Toggled+=(_,_)=>{_store.Backup.Set("hideSideBarLabel",labelsToggle.IsOn);_store.Save();RailColumn.Width=new(labelsToggle.IsOn?80:130);foreach(var panel in RailDestinations.Children.OfType<ToggleButton>().Select(x=>x.Content).OfType<StackPanel>())if(panel.Children[1] is TextBlock text)text.Visibility=labelsToggle.IsOn?Visibility.Collapsed:Visibility.Visible;};stack.Children.Add(labelsToggle);
-                var width=new Slider{Header="推荐视频卡片宽度",Minimum=180,Maximum=420,StepFrequency=10,Value=_store.Backup.Number("recommendCardWidth",240)};width.ValueChanged+=(_,e)=>{_store.Backup.Set("recommendCardWidth",e.NewValue);ReflowCards();};stack.Children.Add(width);
+                Switch("改用侧边栏","useSideBar",false);Switch("视频播放页使用深色主题","darkVideoPage",false);Switch("显示粉丝勋章","showMedal");Switch("展示头像/评论/动态装饰","showDecorate");Switch("动态页启用瀑布流","dynamicsWaterfallFlow",Root.ActualWidth>Root.ActualHeight);EnumChoice("动态页UP主显示位置","upPanelPosition",["顶部","左侧常驻","右侧常驻","左侧抽屉","右侧抽屉"],1);Switch("动态页显示所有已关注UP主","dynamicsShowAllFollowedUp",false);Switch("动态页展开正在直播UP列表","expandDynLivePanel",false);
+                Number("推荐视频卡片宽度 (dp)","recommendCardWidth",240,180,600,10);Number("其他列表宽度 (dp)","smallCardWidth",240,160,600,10);
                 var material=new ComboBox{Header="窗口材质",HorizontalAlignment=HorizontalAlignment.Stretch};var materials=new[]{"Mica","MicaAlt","Acrylic","Solid"};foreach(var label in new[]{"Mica","Mica Alt","Acrylic","纯色"})material.Items.Add(label);material.SelectedIndex=Math.Max(0,Array.IndexOf(materials,_store.Text("material","Mica")));material.SelectionChanged+=(_,_)=>_store.Set("material",materials[material.SelectedIndex]);stack.Children.Add(material);
                 var strength=new Slider{Header="材质强度",Minimum=0,Maximum=100,StepFrequency=1,Value=_store.Number("materialStrength",65)};strength.ValueChanged+=(_,e)=>{_store.Preferences["materialStrength"]=e.NewValue;_store.Preferences["materialSystemDefault"]=false;ApplyAppearance();_appearanceSave??=DispatcherQueue.CreateTimer();_appearanceSave.IsRepeating=false;_appearanceSave.Interval=TimeSpan.FromMilliseconds(250);_appearanceSave.Stop();_appearanceSave.Tick-=SaveAppearance;_appearanceSave.Tick+=SaveAppearance;_appearanceSave.Start();};stack.Children.Add(strength);stack.Children.Add(ActionButton("恢复系统默认",()=>{strength.Value=65;_store.Set("materialSystemDefault",true);}));
                 var motion=new ToggleSwitch{Header="控件动效",IsOn=_store.Bool("animations",true)};motion.Toggled+=(_,_)=>_store.Set("animations",motion.IsOn);stack.Children.Add(motion);break;
-            case "播放器设置":Switch("自动播放","autoPlayEnable",false);Switch("最小化时暂停/还原时播放","pauseOnMinimize",false);Switch("启用键盘控制","keyboardControl");Switch("双击快退/快进","enableQuickDouble");Switch("左右侧滑动调节亮度/音量","enableSlideVolumeBrightness");Switch("滚轮调节音量","enableScrollVolume");Switch("中间滑动进入/退出全屏","enableSlideFS");Switch("全屏手势反向","fullScreenGestureReverse",false);Switch("滑动快进/快退使用相对时长","useRelativeSlide",false);Switch("延长播放控件显示时间","enableLongShowControl",false);break;
+            case "播放器设置":
+                Group("播放");Switch("自动播放","autoPlayEnable",false);Switch("提前初始化播放器","preInitPlayer",false);Switch("视频页显示相关视频","showRelatedVideo");Switch("自动全屏","enableAutoEnter",false);Switch("自动退出全屏","enableAutoExit");Switch("最小化时暂停/还原时播放","pauseOnMinimize",false);Switch("画中画不加载弹幕","pipNoDanmaku",false);Switch("全屏显示锁定按钮","showFsLockBtn");EnumChoice("播放顺序","playRepeat",SourceSettings.RepeatLabels,0,true);
+                Number("默认播放速度 (x)","playSpeedDefault",1,.25,5,.05,true);Number("长按播放速度 (x)","longPressSpeedDefault",3,.25,5,.05,true);Switch("长按自动按当前倍速的两倍播放","enableAutoLongPressSpeed",false);
+                var speedList=new TextBox{Header="倍速列表（逗号分隔）",Text=string.Join(", ",SourceSettings.Speeds(backup).Select(x=>x.ToString(CultureInfo.InvariantCulture)))};stack.Children.Add(speedList);stack.Children.Add(ActionButton("保存倍速列表",()=>{var tokens=speedList.Text.Split(new[]{',','，',' '},StringSplitOptions.RemoveEmptyEntries);if(tokens.Length==0||tokens.Any(x=>!double.TryParse(x,NumberStyles.Float,CultureInfo.InvariantCulture,out var v)||!double.IsFinite(v)||v<.25||v>5)){Tip("请输入 0.25–5 范围内的倍速");return;}backup.Video["speedsList"]=new JsonArray(tokens.Select(x=>double.Parse(x,CultureInfo.InvariantCulture)).Distinct().Order().Select(x=>(JsonNode?)JsonValue.Create(x)).ToArray());Save("speedsList");}));
+                Group("手势");Switch("启用键盘控制","keyboardControl");Switch("双击快退/快进","enableQuickDouble");Number("双击快进/快退时长 (秒)","fastForBackwardDuration",10,1,120);Switch("左右侧滑动调节亮度/音量","enableSlideVolumeBrightness");Switch("滚轮调节音量","enableScrollVolume");Switch("中间滑动进入/退出全屏","enableSlideFS");Switch("全屏手势反向","fullScreenGestureReverse",false);Switch("启用双指缩小视频","enableShrinkVideoSize",true);Switch("滑动快进/快退使用相对时长","useRelativeSlide",false);Number("滑动快进/快退时长（秒或百分比）","sliderDuration",90,1,600);Switch("延长播放控件显示时间","enableLongShowControl",false);Note("字幕、截图、高能进度条和原版 mpv 专属功能尚未接入。");break;
             case "音视频设置":
-                var quality=new ComboBox{Header="默认视频画质",HorizontalAlignment=HorizontalAlignment.Stretch};foreach(var item in new(int,string)[]{(16,"360P"),(32,"480P"),(64,"720P"),(80,"1080P"),(112,"1080P+"),(116,"1080P60"),(120,"4K")})quality.Items.Add(new ComboBoxItem{Content=item.Item2,Tag=item.Item1});quality.SelectedItem=quality.Items.OfType<ComboBoxItem>().FirstOrDefault(x=>(int)x.Tag==(int)_store.Backup.Number("defaultVideoQa",80));quality.SelectionChanged+=(_,_)=>{if(quality.SelectedItem is ComboBoxItem{Tag:int id}){_store.Backup.Set("defaultVideoQa",id);_store.Save();}};stack.Children.Add(quality);break;
+                Choice("默认画质","defaultVideoQa",SourceSettings.VideoQualities,127);
+                Choice("默认音质","defaultAudioQa",SourceSettings.AudioQualities,30251);
+                Choice("直播默认画质","liveQuality",SourceSettings.LiveQualities,10000);
+                var codecPanel=new StackPanel{Spacing=6};codecPanel.Children.Add(Text("首选解码格式（按优先级排序）"));var codecs=new ListView{SelectionMode=ListViewSelectionMode.Single,MaxHeight=220};var order=new System.Collections.ObjectModel.ObservableCollection<string>(SourceSettings.Codecs(backup));codecs.ItemsSource=order;codecPanel.Children.Add(codecs);
+                var addCodec=new ComboBox{ItemsSource=SourceSettings.CodecNames,SelectedIndex=0};var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};buttons.Children.Add(addCodec);
+                buttons.Children.Add(ActionButton("添加",()=>{if(addCodec.SelectedItem is string name&&!order.Contains(name))order.Add(name);}));
+                buttons.Children.Add(ActionButton("移除",()=>{if(codecs.SelectedItem is string name&&order.Count>1)order.Remove(name);}));
+                buttons.Children.Add(ActionButton("上移",()=>{var i=codecs.SelectedIndex;if(i>0){order.Move(i,i-1);codecs.SelectedIndex=i-1;}}));
+                buttons.Children.Add(ActionButton("下移",()=>{var i=codecs.SelectedIndex;if(i>=0&&i<order.Count-1){order.Move(i,i+1);codecs.SelectedIndex=i+1;}}));
+                codecPanel.Children.Add(new ScrollViewer{Content=buttons,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollMode=ScrollMode.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
+                codecPanel.Children.Add(ActionButton("保存解码优先级",()=>{backup.Settings["preferCodecs"]=new JsonArray(order.Select(x=>(JsonNode?)JsonValue.Create(x)).ToArray());Save("preferCodecs");Tip("已保存");}));stack.Children.Add(codecPanel);
+                Note("当前为 Windows MediaPlayer 原生播放引擎；画质、音质与格式按可用流回退。硬解、缓冲、CDN、蜂窝网络专属偏好及 mpv 参数尚未实现，原备份字段仍保留。杜比和 Hi-Res 能否播放取决于系统解码支持。");break;
+            case "推荐流设置":
+                Group("过滤器");Pattern("标题关键词过滤","banWordForRecommend");Number("最低点赞率 (%)","minLikeRatioForRecommend",0,0,100);Number("最短视频时长 (秒)","minDurationForRcmd",0,0,86400);Number("最低播放量","minPlayForRcmd",0,0,100000000);Switch("已关注UP豁免推荐过滤","exemptFilterForFollowed");Switch("过滤器也应用于详情页相关视频","applyFilterToRelatedVideos");
+                Note("目前仅接入 Web 推荐源；App 端推荐、分区过滤及刷新保留内容尚未实现。已关注豁免依赖接口返回关注标记。");break;
+            case "评论设置":
+                Switch("显示视频评论","showVideoReply");Switch("显示番剧评论","showBangumiReply");Number("评论折叠行数（0 不折叠）","replyLengthLimit",6,0,100);Switch("屏蔽带货评论","antiGoodsReply",false);Switch("屏蔽只包含@的评论","blockAtOnlyReply",false);
+                var atLimit=new NumberBox{Header="屏蔽评论@数量（0 不限制）",Minimum=0,Maximum=100,Value=Math.Clamp(backup.Number("blockReplyAtCount",0),0,100),SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Compact};atLimit.ValueChanged+=(_,e)=>{if(!double.IsFinite(e.NewValue))return;if(e.NewValue<=0)backup.Settings.Remove("blockReplyAtCount");else backup.Settings["blockReplyAtCount"]=(int)e.NewValue;Save("blockReplyAtCount");};stack.Children.Add(atLimit);
+                Pattern("评论关键词过滤","banWordForReply");Switch("评论区搜索关键词","enableWordRe",false);Switch("默认展示评论区","defaultShowComment",false);EnumChoice("评论展示","replySortType",["按时间","按热度"],1);EnumChoice("楼中楼评论展示","reply2SortType",["按时间","按热度"],0);
+                Note("评论记录、发评反诈、复制简介过滤尚未移植。");break;
+            case "动态设置":
+                Switch("显示动态警告/争议信息","showDynDispute",false);Pattern("动态关键词过滤","banWordForDyn");Switch("屏蔽带货动态","antiGoodsDyn",false);Switch("动态/专栏详情页展示底部操作栏","showDynActionBar");EnumChoice("动态展示","defaultDynamicType",["全部","投稿","番剧","专栏"]);Switch("显示动态互动内容","showDynInteraction");Note("动态未读周期检查和发布反诈尚未移植。");break;
             case "弹幕设置":
-                Switch("弹幕开关","enableShowDanmaku");
-                var lineHeight=new NumberBox{Header="弹幕行高",Value=_store.Backup.Number("danmakuLineHeight",1.6),Minimum=1,Maximum=3,SmallChange=.1,SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Compact};lineHeight.ValueChanged+=(_,e)=>{if(double.IsFinite(e.NewValue)){_store.Backup.Set("danmakuLineHeight",Math.Round(e.NewValue,1));_store.Save();}};stack.Children.Add(lineHeight);
-                Switch("显示会员彩色弹幕","showVipDanmaku");Switch("合并弹幕","mergeDanmaku",false);break;
+                Switch("弹幕开关","enableShowDanmaku");Switch("合并弹幕","mergeDanmaku",false);Switch("静态弹幕转滚动","danmakuStatic2Scroll",false);
+                Number("弹幕行高","danmakuLineHeight",1.6,1,3,.1);Number("不透明度","danmakuOpacity",1,0,1,.05);Number("字体粗细","fontWeight",6,0,8);Number("字体大小","danmakuFontScale",1.4,.2,3,.05);Number("全屏字体大小","danmakuFontScaleFS",1.7,.2,3,.05);Number("滚动弹幕时长","danmakuDuration",7,1,20,.1);Number("静态弹幕时长","danmakuStaticDuration",4,1,20,.1);Number("显示区域","danmakuShowArea",.5,.1,1,.1);Number("智能云屏蔽","danmakuWeight",0,0,11);
+                Group("按类型屏蔽");foreach(var (label,id) in new[]{("滚动",2),("顶部",5),("底部",4),("彩色",6)}){var check=new CheckBox{Content=label,IsChecked=backup.Settings["danmakuBlockType"].Items().Any(x=>x.ToString()==id.ToString())};check.Click+=(_,_)=>{var values=backup.Settings["danmakuBlockType"].Items().Select(x=>int.TryParse(x.ToString(),out var v)?v:-1).ToHashSet();if(check.IsChecked==true)values.Add(id);else values.Remove(id);backup.Settings["danmakuBlockType"]=new JsonArray(values.Where(x=>x>=0).Select(x=>(JsonNode?)JsonValue.Create(x)).ToArray());Save("danmakuBlockType");};stack.Children.Add(check);}
+                Note("点击弹幕与会员专属彩色渲染尚未完整接入。");break;
             case "关于":
-                stack.Children.Add(Text("PiliPiliNEXT",22));stack.Children.Add(Text("0.1.1.0"));stack.Children.Add(AsyncButton("导入设置",()=>ImportBackupAsync(false)));stack.Children.Add(AsyncButton("导出设置",()=>ExportBackupAsync(false)));stack.Children.Add(AsyncButton("导入账户",()=>ImportBackupAsync(true)));stack.Children.Add(AsyncButton("导出账户",()=>ExportBackupAsync(true)));stack.Children.Add(Text("PiliPili / PiliPlus · GPL-3.0",12));break;
+                stack.Children.Add(Text("PiliPiliNEXT",22));stack.Children.Add(Text(typeof(MainWindow).Assembly.GetName().Version?.ToString()??""));stack.Children.Add(AsyncButton("导入设置",()=>ImportBackupAsync(false)));stack.Children.Add(AsyncButton("导出设置",()=>ExportBackupAsync(false)));stack.Children.Add(AsyncButton("导入账户",()=>ImportBackupAsync(true)));stack.Children.Add(AsyncButton("导出账户",()=>ExportBackupAsync(true)));stack.Children.Add(Text("PiliPili / PiliPlus · GPL-3.0",12));break;
             case "其它设置":
-                Switch("显示热门推荐","showHotRcmd",false);Switch("收藏夹播放全部","enablePlayAll");
+                Switch("显示热门推荐","showHotRcmd",false);Switch("收藏夹播放全部","enablePlayAll");Switch("大家都在搜","enableHotKey");Switch("展示追番时间表","showPgcTimeline");Switch("使用外部浏览器打开链接","openInBrowser",false);Switch("接入 SMTC","enableSmtc",false);
                 var eco=new ToggleSwitch{Header="节能模式",IsOn=_store.Bool("eco",true)};eco.Toggled+=(_,_)=>{_store.Set("eco",eco.IsOn);_playerTimer.Interval=TimeSpan.FromMilliseconds(eco.IsOn?500:250);DanmakuView.Density=eco.IsOn?.7:1;};stack.Children.Add(eco);break;
-            default:stack.Children.Add(Text("此页尚未完成移植。"));break;
+            case "WebDAV 设置":Note("WebDAV 同步尚未实现。导入的 WebDAV 配置将原样保留在本地加密设置中。");break;
+            default:Note("此页尚未完成移植。");break;
         }
         return Scroller(stack);
     }
     private void ReflowCards()=>UpdateVideoGridLayout(VideoGrid.ActualWidth);
+    private void InvalidateSettingsCache(string key)
+    {
+        if(key is "recommendCardWidth" or "smallCardWidth")ReflowCards();
+        if(key is "banWordForRecommend" or "minLikeRatioForRecommend" or "minDurationForRcmd" or "minPlayForRcmd" or "exemptFilterForFollowed" or "applyFilterToRelatedVideos")_feedCache.Clear();
+        if(key is "banWordForDyn" or "antiGoodsDyn" or "defaultDynamicType" or "dynamicsShowAllFollowedUp" or "expandDynLivePanel")
+        {
+            foreach(var state in _dynamicViews.Values)state.Controller.Dispose();_dynamicViews.Clear();_dynamicTab=null;_dynamicShowLive=null;_dynamicPortalReady=false;
+        }
+        if(key=="useSideBar"||key=="hideSideBarLabel")UpdateShellRoute();
+        if(key=="enableSmtc")_playback.Player.CommandManager.IsEnabled=_store.Backup.Bool("enableSmtc");
+    }
     private async Task ShowBlacklistAsync()
     {try{var data=await _api.GetAsync("/x/relation/blacks",new(){["pn"]="1",["ps"]="50"},ct:_pageLoad.Token);var list=new ListView{SelectionMode=ListViewSelectionMode.None};foreach(var user in data["list"].Items())list.Items.Add(Text(user.Str("uname")));if(list.Items.Count==0)list.Items.Add(Text("暂无拉黑用户"));await new ContentDialog{XamlRoot=Root.XamlRoot,Title="黑名单管理",Content=list,CloseButtonText="关闭"}.ShowAsync();}catch(Exception ex){Report(ex);}}
 }
