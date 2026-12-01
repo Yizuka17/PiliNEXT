@@ -14,7 +14,34 @@ public sealed partial class MainWindow
     private CancellationTokenSource? _liveChatLoad,_liveSwitchLoad;
     private DispatcherQueueTimer? _liveTimer;
     private Channel<LiveEvent>? _liveEvents;
-    private readonly ObservableCollection<string> _liveMessages=[];
+    private readonly ObservableCollection<LiveEvent> _liveMessages=[];
+    private readonly ObservableCollection<LiveEvent> _livePaid=[];
+    private readonly HashSet<string> _liveSeen=new(StringComparer.Ordinal);
+    private readonly Queue<string> _liveSeenOrder=new();
+    private LiveShield _liveShield=LiveShield.Empty;
+    private bool _livePaidOpen;
+    private long _livePaidLastSecond=-1;
+    private LiveEvent? _liveFullscreenPaid;
+    private long _liveFullscreenPaidUntil;
+    private int _liveAccountGeneration;
+    private int LivePaidMode=>(int)Math.Clamp(_store.Backup.Number("superChatType",0),0,2);
+    private bool AcceptLiveId(string id)
+    {if(id.Length==0)return true;if(!_liveSeen.Add(id))return false;_liveSeenOrder.Enqueue(id);while(_liveSeenOrder.Count>2048)_liveSeen.Remove(_liveSeenOrder.Dequeue());return true;}
+    private void RefreshLivePaid()
+    {
+        var now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if(now!=_livePaidLastSecond){_livePaidLastSecond=now;for(var i=_livePaid.Count-1;i>=0;i--)if(!LiveRich.ShowPaid(_livePaid[i],LivePaidMode,now))_livePaid.RemoveAt(i);LivePaidToggle.Content="SC("+_livePaid.Count+")";}
+        LivePaidToggle.Visibility=LivePaidMode==2?Visibility.Collapsed:Visibility.Visible;
+        var show=_liveFullscreenPaid is not null&&now<_liveFullscreenPaidUntil&&_store.Backup.Bool("enableFullScreenSC",true)&&LivePaidMode!=2&&DanmakuSwitch.IsOn&&(_fullScreen||AppWindow.Presenter.Kind==Microsoft.UI.Windowing.AppWindowPresenterKind.CompactOverlay)&&!_isHidden;
+        if(show){LiveFullscreenPaid.DataContext=_liveFullscreenPaid;LiveFullscreenPaid.Opacity=Math.Clamp(_store.Backup.Number("fullScreenSCOpacity",1),.1,1);LiveFullscreenPaid.MaxWidth=260*Math.Clamp(_store.Backup.Number("fullScreenSCScale",1),.5,2);}
+        else{LiveFullscreenPaid.DataContext=null;if(now>=_liveFullscreenPaidUntil)_liveFullscreenPaid=null;}
+        LiveFullscreenPaid.Visibility=show?Visibility.Visible:Visibility.Collapsed;
+    }
+    private void LivePaid_Click(object sender,RoutedEventArgs e)
+    {
+        if(LivePaidMode==2)return;_livePaidOpen=!_livePaidOpen;LiveMessages.ItemsSource=_livePaidOpen?_livePaid:_liveMessages;LivePaidToggle.Content=_livePaidOpen?"返回弹幕":"SC("+_livePaid.Count+")";
+        if(!_livePaidOpen&&LiveAutoScroll.IsOn&&_liveMessages.Count>0)LiveMessages.ScrollIntoView(_liveMessages[^1]);
+    }
     private readonly System.Diagnostics.Stopwatch _liveClock=new();
     private bool _liveSending,_liveLiking;
     private DispatcherQueueTimer? _liveLikeTimer;
@@ -23,7 +50,7 @@ public sealed partial class MainWindow
     private void ResetLive()
     {
         _liveChatLoad?.Cancel();_liveChatLoad=null;_liveSwitchLoad?.Cancel();_liveSwitchLoad=null;
-        _liveTimer?.Stop();_liveLikeTimer?.Stop();_liveLikeCount=0;_liveLikeAccount="";_liveEvents=null;_liveClock.Reset();_liveRoom=_liveOwner=0;_liveStreams=null;_liveLine=null;_liveMessages.Clear();
+        _liveTimer?.Stop();_liveLikeTimer?.Stop();_liveLikeCount=0;_liveLikeAccount="";_liveEvents=null;_liveClock.Reset();_liveRoom=_liveOwner=0;_liveStreams=null;_liveLine=null;_liveMessages.Clear();_livePaid.Clear();_liveSeen.Clear();_liveSeenOrder.Clear();_liveShield=LiveShield.Empty;_livePaidOpen=false;_livePaidLastSecond=-1;_liveFullscreenPaid=null;_liveFullscreenPaidUntil=0;_liveAccountGeneration++;LiveFullscreenPaid.DataContext=null;LiveFullscreenPaid.Visibility=Visibility.Collapsed;LivePaidToggle.Content="SC(0)";
         LiveChatTab.Visibility=LiveChatPanel.Visibility=LiveLineButton.Visibility=Visibility.Collapsed;
         SpeedMenuButton.Visibility=SubtitleMenuButton.Visibility=Visibility.Visible;
         LiveInput.Text="";LiveStatus.Text="";LiveSend.IsEnabled=true;_liveSending=_liveLiking=false;
@@ -88,7 +115,7 @@ public sealed partial class MainWindow
     {
         if(_liveRoom<=0||_playerLoad is null||_closed)return;
         _liveChatLoad?.Cancel();var request=CancellationTokenSource.CreateLinkedTokenSource(_playerLoad.Token);_liveChatLoad=request;var ct=request.Token;
-        var room=_liveRoom;var events=Channel.CreateBounded<LiveEvent>(new BoundedChannelOptions(512){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true,SingleWriter=false});_liveEvents=events;
+        var room=_liveRoom;var account=_store.Backup.Mid();var accountGeneration=++_liveAccountGeneration;var events=Channel.CreateBounded<LiveEvent>(new BoundedChannelOptions(512){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true,SingleWriter=false});_liveEvents=events;
         LiveStatus.Text="正在连接弹幕…";
         _liveTimer??=DispatcherQueue.CreateTimer();
         _liveTimer.Stop();_liveTimer.Interval=TimeSpan.FromMilliseconds(200);_liveTimer.Tick-=LiveTick;_liveTimer.Tick+=LiveTick;_liveTimer.Start();
@@ -97,10 +124,20 @@ public sealed partial class MainWindow
         {
             try
             {
+                using(var shieldTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    shieldTimeout.CancelAfter(TimeSpan.FromSeconds(3));
+                    try{var rules=await _api.LiveShieldAsync(room,shieldTimeout.Token);if(!ct.IsCancellationRequested&&room==_liveRoom&&accountGeneration==_liveAccountGeneration&&account==_store.Backup.Mid())_liveShield=rules;}catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}catch(Exception){}
+                }
                 if(_liveMessages.Count==0)
                 {
                     using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(3));
                     try{var history=await _api.LivePrefetchAsync(room,timeout.Token);ct.ThrowIfCancellationRequested();foreach(var item in history)events.Writer.TryWrite(item);}catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}catch(Exception){}
+                }
+                if(LivePaidMode!=2&&_livePaid.Count==0)
+                {
+                    using var paidTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct);paidTimeout.CancelAfter(TimeSpan.FromSeconds(3));
+                    try{foreach(var item in await _api.LivePaidHistoryAsync(room,paidTimeout.Token))events.Writer.TryWrite(item);}catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}catch(Exception){}
                 }
                 var token=await _api.LiveTokenAsync(room,ct);ct.ThrowIfCancellationRequested();
                 await Task.Run(()=>LiveSocket.RunAsync(room,token,value=>events.Writer.TryWrite(value),state=>events.Writer.TryWrite(new("status",state)),ct),ct);
@@ -119,14 +156,25 @@ public sealed partial class MainWindow
             if(value.Kind=="status"){LiveStatus.Text=value.Text;continue;}
             if(value.Kind=="watched"||value.Kind=="online"){VideoStats.Text=value.Text;continue;}
             if(value.Kind=="title"){PlayingTitle.Text=value.Text;continue;}
-            if(blocked.Contains(value.Mid))continue;
+            if(blocked.Contains(value.Mid)||_liveShield.Blocks(value))continue;
+            if(!AcceptLiveId(value.Id))continue;
+            if(value.Paid is not null)
+            {
+                if(LivePaidMode==2)continue;
+                if(LiveRich.ShowPaid(value,LivePaidMode,DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
+                {while(_livePaid.Count>=100)_livePaid.RemoveAt(_livePaid.Count-1);_livePaid.Insert(0,value);_livePaidLastSecond=-1;}
+                if(value.Kind=="superchat-history")continue;
+                if(_store.Backup.Bool("enableFullScreenSC",true)&&(_fullScreen||AppWindow.Presenter.Kind==Microsoft.UI.Windowing.AppWindowPresenterKind.CompactOverlay)&&DanmakuSwitch.IsOn)
+                {_liveFullscreenPaid=value;_liveFullscreenPaidUntil=Math.Min(value.Paid.End,DateTimeOffset.UtcNow.ToUnixTimeSeconds()+10);}
+            }
             var dm=new Danmaku(position,1,value.Color,value.Text,UserHash:DanmakuSegments.UserHash(value.Mid.ToString()),Weight:11);
             if(_danmakuRules.Removes(dm))continue;
             if(_liveMessages.Count>=550)while(_liveMessages.Count>500)_liveMessages.RemoveAt(0);
-            _liveMessages.Add(value.Kind=="superchat"?"[醒目留言] "+value.Display:value.Display);
+            _liveMessages.Add(value);
             if(value.Kind=="chat"&&overlay.Count<64)overlay.Add(dm);
         }
-        if(count>1&&LiveAutoScroll.IsOn&&_liveMessages.Count>0&&LiveChatPanel.Visibility==Visibility.Visible)LiveMessages.ScrollIntoView(_liveMessages[^1]);
+        RefreshLivePaid();if(_livePaidOpen)LivePaidToggle.Content="返回弹幕";
+        if(!_livePaidOpen&&count>1&&LiveAutoScroll.IsOn&&_liveMessages.Count>0&&LiveChatPanel.Visibility==Visibility.Visible)LiveMessages.ScrollIntoView(_liveMessages[^1]);
         if(!_isHidden&&PlayerPanel.Visibility==Visibility.Visible&&DanmakuSwitch.IsOn&&_store.Backup.Bool("enableShowLiveDanmaku",true)&&_playback.Player.PlaybackSession.PlaybackState==Windows.Media.Playback.MediaPlaybackState.Playing)
             DanmakuView.PushLive(overlay,position);
     }
@@ -173,12 +221,16 @@ public sealed partial class MainWindow
             queue.Writer.TryWrite(new("watched","123人看过"));
             LiveTick(DispatcherQueue.CreateTimer(),new object());
             results["native-live-chat-fixture"]=LiveChatPanel.Visibility==Visibility.Visible&&LiveChatTab.IsChecked==true&&_liveMessages.Count==2&&VideoStats.Text=="123人看过"&&SeekBar.Visibility==Visibility.Collapsed;
+            var paid=new LiveEvent("superchat","paid fixture","tester",Paid:new(7,30,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),DateTimeOffset.UtcNow.ToUnixTimeSeconds()+60,0xFFEDF5FF,0xFF2A60B2,0xFF7497CD,0xFFFFFFFF,""),Id:"sc:7");
+            queue.Writer.TryWrite(paid);queue.Writer.TryWrite(paid);LiveTick(DispatcherQueue.CreateTimer(),new object());
+            results["native-live-paid-dedup"]=LivePaidMode==2?_livePaid.Count==0:_livePaid.Count==1&&_liveMessages.Count==3;
+            if(LivePaidMode!=2){LivePaid_Click(this,new());results["native-live-paid-list-navigation"]=_livePaidOpen&&ReferenceEquals(LiveMessages.ItemsSource,_livePaid);LivePaid_Click(this,new());}else results["native-live-paid-list-navigation"]=true;
             LiveAutoScroll.IsOn=true;await Task.Delay(100);
             var peer=new Microsoft.UI.Xaml.Automation.Peers.ToggleSwitchAutomationPeer(LiveAutoScroll);
             var toggle=peer.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Toggle) as Microsoft.UI.Xaml.Automation.Provider.IToggleProvider;
             toggle?.Toggle();await Task.Delay(100);
             results["native-live-auto-scroll-toggle"]=toggle is not null&&!LiveAutoScroll.IsOn;
-            ResetLive();results["native-live-close-clears-chat"]=LiveChatPanel.Visibility==Visibility.Collapsed&&_liveRoom==0&&_liveEvents is null&&_liveMessages.Count==0&&_liveTimer?.IsRunning!=true;
+            ResetLive();results["native-live-close-clears-chat"]=LiveChatPanel.Visibility==Visibility.Collapsed&&_liveRoom==0&&_liveEvents is null&&_liveMessages.Count==0&&_livePaid.Count==0&&_liveSeen.Count==0&&_liveTimer?.IsRunning!=true;
         }
         finally{ResetLive();ResetTimeline();LiveAutoScroll.IsOn=previousScroll;PlayerPanel.Visibility=previousPanel;Navigation.Visibility=previousNav;_playerTab=previousTab;ConfigurePlayerTabs();}
     }
