@@ -130,6 +130,10 @@ public sealed class DanmakuLayer : Canvas
             if(moving)Animate(active,position);
         }
     }
+    public void PushLive(List<Danmaku> incoming,double position)
+    {
+        _items=incoming;_next=0;Tick(position);
+    }
     public void SetPaused(bool paused)
     {
         if(_paused==paused)return;_paused=paused;

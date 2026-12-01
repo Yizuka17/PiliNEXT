@@ -64,7 +64,7 @@ public sealed partial class MainWindow
         });
         ShutdownStep("cancel-requests",()=>
         {
-            _pageLoad.Cancel();_playerLoad?.Cancel();_qrLoad?.Cancel();_suggestionLoad?.Cancel();_subtitleLoad?.Cancel();
+            ResetLive();_pageLoad.Cancel();_playerLoad?.Cancel();_qrLoad?.Cancel();_suggestionLoad?.Cancel();_subtitleLoad?.Cancel();
             _playerPageLoad?.Cancel();_danmakuPrepare?.Cancel();_rankLoad?.Cancel();_favoriteChildLoad?.Cancel();
         });
         ShutdownStep("detach-media",()=>

@@ -898,6 +898,21 @@
       "pending": [
         "precise source curved line/overlay geometry, chapter cover rendering, hover time and thumbnail sprites, screenshot capture, native gesture interaction verification"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/tcp/live.dart; lib/http/live.dart::liveRoomInfo,liveRoomInfoH5,liveRoomGetDanmakuToken,sendLiveMsg,liveLikeReport; lib/pages/live_room/controller.dart::queryLiveUrl,initLiveUrl,initDm,addDm; widgets/chat_panel.dart; send_danmaku/view.dart",
+      "target": "LiveRoom.cs,LiveSocket.cs,MainWindow.Live.cs,MainWindow.Player.cs,DanmakuLayer.cs,MainWindow.xaml,LiveChecks.cs",
+      "ported": [
+        "source stream hierarchy, quality and HLS CDN line switching, source token/auth/30-second heartbeat, zlib and Brotli packet decoding, bounded chat queue and history, native live scrolling overlay, watched/online/title events, basic superchat text, manual reconnect, explicit text send and like",
+        "account role 1 for websocket token and like, main account for send, no websocket tokens logged; source settings for live danmaku"
+      ],
+      "validation": [
+        "wire/stream fixtures added but not run; real websocket, Windows HLS playback and interaction validation pending"
+      ],
+      "pending": [
+        "FLV and other source protocols until MPV, prefetch, live shield rules, medals/emotes/reply, paid-message cards and rank panel, original 800ms like batching, room entry reporting, exact source layout, reconnect token refresh and real interaction tests"
+      ]
     }
   ]
 }

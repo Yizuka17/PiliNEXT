@@ -88,7 +88,7 @@ public sealed partial class MainWindow
             case "音视频设置":
                 Choice("默认画质","defaultVideoQa",SourceSettings.VideoQualities,127);
                 Choice("默认音质","defaultAudioQa",SourceSettings.AudioQualities,30251);
-                Choice("直播默认画质","liveQuality",SourceSettings.LiveQualities,10000);
+                Choice("直播默认画质","liveQuality",SourceSettings.LiveQualities,10000);Switch("显示直播滚动弹幕","enableShowLiveDanmaku",true);
                 var codecPanel=new StackPanel{Spacing=6};codecPanel.Children.Add(Text("首选解码格式（按优先级排序）"));var codecs=new ListView{SelectionMode=ListViewSelectionMode.Single,MaxHeight=220};var order=new System.Collections.ObjectModel.ObservableCollection<string>(SourceSettings.Codecs(backup));codecs.ItemsSource=order;codecPanel.Children.Add(codecs);
                 var addCodec=new ComboBox{ItemsSource=SourceSettings.CodecNames,SelectedIndex=0};var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};buttons.Children.Add(addCodec);
                 buttons.Children.Add(ActionButton("添加",()=>{if(addCodec.SelectedItem is string name&&!order.Contains(name))order.Add(name);}));
