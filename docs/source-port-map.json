@@ -600,6 +600,24 @@
         "source full transport placement and gesture lock, touch danmaku interaction and fullscreen hardware regression",
         "dynamic/article gRPC comment wiring and complete rich composer"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/common/reply_controller.dart::onReply,onRemove,onToggleTop;lib/pages/dynamics_detail/view.dart;lib/pages/article/view.dart;lib/pages/video/reply_reply/view.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.DynamicDetail.cs,MainWindow.Article.cs,MainWindow.Replies.cs,MainWindow.ReplyThread.cs;src/PiliPiliNEXT.Core/Replies.cs",
+      "ported": [
+        "shared gRPC reply controller in dynamic comments and article comments; distinct reaction tab sources retained",
+        "article portrait list mirrors reply insertion/removal/replacement while retaining content and scroll structure",
+        "successful delete adjusts reply preview and counts; pin refresh restores authoritative ordering",
+        "reply sheet cleanup and back handling; article and dynamic compose reuse draft and acknowledgment logic"
+      ],
+      "validation": [
+        "offline deletion regression fixture added; native compilation, API reads, touch and visual regression not executed"
+      ],
+      "pending": [
+        "original portrait thread routes and article sort/header parity",
+        "rich composer and all upstream reply actions, profile/comment deep links, real dynamic/opus server responses"
+      ]
     }
   ]
 }

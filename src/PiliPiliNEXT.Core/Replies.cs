@@ -154,7 +154,19 @@ public sealed class ReplyController(BiliClient api,long oid,int type=1,ReplySort
     }
     public void Remove(long id)
     {
-        for(var i=Items.Count-1;i>=0;i--){var item=Items[i];if(item.Id==id)Items.RemoveAt(i);else if(item.Replies.Any(x=>x.Id==id))Items[i]=item with{Replies=item.Replies.Where(x=>x.Id!=id).ToList(),ChildCount=Math.Max(0,item.ChildCount-1)};}
+        var removed=false;
+        ReplyEntry Without(ReplyEntry item)
+        {
+            if(!item.Replies.Any(x=>x.Id==id))return item;
+            return item with{Replies=item.Replies.Where(x=>x.Id!=id).ToList(),ChildCount=Math.Max(0,item.ChildCount-1)};
+        }
+        for(var i=Items.Count-1;i>=0;i--){var item=Items[i];if(item.Id==id){Items.RemoveAt(i);removed=true;}else{var changed=Without(item);if(!ReferenceEquals(changed,item)){Items[i]=changed;removed=true;}}}
+        if(LastPage is {} page&&removed)
+        {
+            var first=page.Root is {} parent?Without(parent):null;
+            if(first is not null&&ReferenceEquals(first,page.Root)&&root>0)first=first with{ChildCount=Math.Max(0,first.ChildCount-1)};
+            LastPage=page with{Items=page.Items.Where(x=>x.Id!=id).Select(Without).ToList(),Root=first,UpTop=page.UpTop?.Id==id?null:page.UpTop is {} top?Without(top):null,Subject=root==0?page.Subject with{Count=Math.Max(0,page.Subject.Count-1)}:page.Subject};
+        }
     }
     public void Cancel(){_generation++;_request?.Cancel();Loading=false;}
     public void Dispose(){Cancel();_request?.Dispose();}

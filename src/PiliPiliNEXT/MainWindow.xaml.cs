@@ -143,6 +143,7 @@ public sealed partial class MainWindow : Window
     }
     private void BeginPage()
     {
+        ClearReplySurface();
         _restoreSourcePage=null;
         _activeArticle=null;_activeTopic=null;_activeDynamicDetail=null;_switchDynamicDetailTab=null;
         HeaderTitle.Content=null;HeaderTitle.Visibility=Visibility.Collapsed;
@@ -308,7 +309,7 @@ public sealed partial class MainWindow : Window
         FeedPanel.Visibility=Visibility.Collapsed; PageContent.Visibility=Visibility.Visible; PageContent.Content=element; MoreButton.Visibility=Visibility.Collapsed;
     }
     private async void Back_Click(object sender,RoutedEventArgs e)
-    {if(_exitLibrarySelection is {} exit){exit();return;}await ReturnToSourceRouteAsync();}
+    {if(_closeReplySheet is {} close){close();return;}if(_exitLibrarySelection is {} exit){exit();return;}await ReturnToSourceRouteAsync();}
     private async void Account_Click(object sender,RoutedEventArgs e) { await NavigateAsync("我的"); }
     private void Root_KeyDown(object sender,KeyRoutedEventArgs e)
     {

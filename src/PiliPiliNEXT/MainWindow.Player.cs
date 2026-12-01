@@ -108,7 +108,7 @@ public sealed partial class MainWindow
         PlayerCover.Source=string.IsNullOrEmpty(card.Cover)?null:new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(card.Cover));PlayerCover.Visibility=Visibility.Visible;
         if(Animate)DispatcherQueue.TryEnqueue(()=>Microsoft.UI.Xaml.Media.Animation.ConnectedAnimationService.GetForCurrentView().GetAnimation("VideoCover")?.TryStart(PlayerCover));
         PlayingTitle.Text=card.Title;PlayerBusy.IsActive=true;DanmakuView.Clear();CommentsList.ItemsSource=null;
-        RelatedList.ItemsSource=null;_playerTab="related";SelectPlayerTab();ShowPlayerControls();
+        RelatedList.ItemsSource=null;_playerTab=_portraitPlayer?"intro":"related";SelectPlayerTab();ShowPlayerControls();
         _changingSource=true;QualityBox.Items.Clear();PartBox.ItemsSource=null;_changingSource=false;
         QueueButton.Visibility=PreviousVideoButton.Visibility=NextVideoButton.Visibility=Visibility.Collapsed;
         try
@@ -237,7 +237,7 @@ public sealed partial class MainWindow
     {
         if(_changingSource || PartBox.SelectedItem is not VideoPart part || _playerLoad is null)return;
         _cid=part.Cid;_resumePosition=_linkPosition=null;
-        try{await OpenPartAsync(_playerLoad.Token);}catch(Exception ex){Report(ex);}
+        try{await OpenPartAsync(_playerLoad.Token);if(_playerTab=="comments")await LoadCommentsAsync(false,_playerLoad.Token);}catch(Exception ex){Report(ex);}
     }
     private void Danmaku_Toggled(object sender,RoutedEventArgs e)
     {
@@ -268,13 +268,14 @@ public sealed partial class MainWindow
         _replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=_videoReplyContext;
         var controller=_videoReplies;if(controller.Loading&&!reset||_videoReplyFailed&&!reset)return;
         _videoReplyFailed=false;MoreCommentsButton.IsEnabled=false;
-        try{await controller.LoadAsync(ct,reset);if(!ct.IsCancellationRequested&&ReferenceEquals(controller,_videoReplies))UpdateVideoReplyHeader();}
+        try{await controller.LoadAsync(ct,reset);if(!ct.IsCancellationRequested&&ReferenceEquals(controller,_videoReplies)&&_playerTab=="comments")UpdateVideoReplyHeader();}
         catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested&&ReferenceEquals(controller,_videoReplies)){_videoReplyFailed=true;MoreCommentsButton.Content="重试";MoreCommentsButton.Visibility=Visibility.Visible;Report(ex);}}
         finally{if(ReferenceEquals(controller,_videoReplies))MoreCommentsButton.IsEnabled=true;}
     }
     private void UpdateVideoReplyHeader()
     {
         if(_videoReplies is not {} controller)return;
+        VideoReplyCompose.IsEnabled=controller.LastPage?.Subject.InputDisabled!=true;VideoReplyCompose.Content=controller.LastPage?.Subject.RootText is {Length:>0} hint?hint:"发一条友善的评论";
         VideoReplyCount.Text=controller.LastPage is {} page?"评论 "+Json.Count(page.Subject.Count):"评论";
         VideoReplySort.Content=controller.LastPage?.Subject.Title=="精选评论"?"精选评论":controller.Sort==ReplySort.Hot?"按热度":"按时间";
         VideoReplySort.IsEnabled=controller.LastPage?.Subject.Title!="精选评论";
@@ -385,6 +386,7 @@ public sealed partial class MainWindow
     {if(e.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse){ShowPlayerControls();}}
     private void VideoSurface_SizeChanged(object sender,SizeChangedEventArgs e)
     {
+        if(VolumeBar is null||DanmakuSwitch is null||QualityBox is null)return;
         VideoSurface.Clip=new Microsoft.UI.Xaml.Media.RectangleGeometry{Rect=new Windows.Foundation.Rect(0,0,e.NewSize.Width,e.NewSize.Height)};
         var compact=PlayerGesturePolicy.CompactControls(e.NewSize.Width);VolumeBar.Visibility=compact?Visibility.Collapsed:Visibility.Visible;DanmakuSwitch.OnContent=DanmakuSwitch.OffContent=compact?"":"弹幕";QualityBox.Width=compact?88:108;
     }
@@ -408,7 +410,7 @@ public sealed partial class MainWindow
         if(selected!="comments"&&ReferenceEquals(_replySheetHost,CommentsContainer))
         {while(_closeReplySheet is {} close)close();_replySheetHost=null;_replyMainCompose=null;_videoReplies?.Cancel();}
         _playerTab=selected;SelectPlayerTab();
-        if(selected=="comments"&&_playerLoad is not null){if(_videoReplies is {Ready:true}&&_videoReplyContext is {} context){_replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=context;}else await LoadCommentsAsync(false,_playerLoad.Token);}
+        if(selected=="comments"&&_playerLoad is not null){if(!_videoReplyFailed&&_videoReplies is {Ready:true}&&_videoReplyContext is {} context){_replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=context;}else await LoadCommentsAsync(_videoReplyFailed,_playerLoad.Token);}
     }
     private void SelectPlayerTab()
     {RelatedTab.IsChecked=_playerTab=="related";CommentsTab.IsChecked=_playerTab=="comments";IntroTab.IsChecked=_playerTab=="intro";RelatedList.Visibility=_playerTab=="related"?Visibility.Visible:Visibility.Collapsed;CommentsContainer.Visibility=_playerTab=="comments"?Visibility.Visible:Visibility.Collapsed;if(_portraitPlayer)IntroScroll.Visibility=_playerTab=="intro"?Visibility.Visible:Visibility.Collapsed;}
@@ -501,16 +503,16 @@ public sealed partial class MainWindow
     }
     private async void Favorite_Click(object sender,RoutedEventArgs e)
     {
-        if(_details is null)return;
+        if(_details is not {} details||_playerLoad is null)return;var ct=_playerLoad.Token;
         try
         {
-            var folders=await _api.FavoriteFoldersAsync(default);var combo=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch};
+            var folders=await _api.FavoriteFoldersAsync(ct);ct.ThrowIfCancellationRequested();var combo=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch};
             foreach(var f in folders["list"].Items())combo.Items.Add(new ComboBoxItem{Content=f.Str("title"),Tag=f.Long("id")});
             combo.SelectedIndex=0;var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="收藏到",Content=combo,PrimaryButtonText="收藏",CloseButtonText="取消",IsPrimaryButtonEnabled=combo.Items.Count>0};
-            if(await dialog.ShowAsync()==ContentDialogResult.Primary && combo.SelectedItem is ComboBoxItem folder)
-                await PlayerActionAsync(async()=>await _api.PostAsync("/x/v3/fav/resource/deal",new(){["rid"]=_details.Card.Aid.ToString(),["type"]="2",["add_media_ids"]=folder.Tag.ToString()!}));
+            if(await dialog.ShowAsync()==ContentDialogResult.Primary&&combo.SelectedItem is ComboBoxItem folder&&!ct.IsCancellationRequested&&ReferenceEquals(details,_details))
+                await PlayerActionAsync(async()=>{await _api.PostAsync("/x/v3/fav/resource/deal",new(){["rid"]=details.Card.Aid.ToString(),["type"]="2",["add_media_ids"]=folder.Tag.ToString()!},ct:ct);if(ct.IsCancellationRequested||!ReferenceEquals(details,_details))return;if(!_favorited){_favorited=true;_favoriteCount++;}UpdateVideoActions();});
         }
-        catch(Exception ex){Report(ex);}
+        catch(OperationCanceledException){}catch(Exception ex){Report(ex);}
     }
     private void WritePlaybackDiagnostic()
     {

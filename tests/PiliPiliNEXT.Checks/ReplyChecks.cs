@@ -65,6 +65,7 @@ internal static class ReplyChecks
             Check(controller.InsertPublished(sent)&&controller.Items[1].Id==77&&!controller.InsertPublished(sent),"new root reply is inserted after the pinned row and counted only once");
             var parent=controller.Items.First(x=>x.Id==20);var nested=sent with{Id=78,Root=parent.Id,Parent=parent.Id};
             Check(controller.InsertPublished(nested,parent)&&controller.Items.First(x=>x.Id==20).ChildCount==parent.ChildCount+1&&!controller.InsertPublished(nested,parent),"acknowledged child reply updates the parent preview and count without duplicates");
+            var count=controller.LastPage!.Subject.Count;controller.Remove(nested.Id);controller.Remove(nested.Id);Check(controller.Items.First(x=>x.Id==20).ChildCount==parent.ChildCount&&controller.LastPage.Subject.Count==count-1,"confirmed delete adjusts reply preview and subject count exactly once");
         }
         return failures;
     }

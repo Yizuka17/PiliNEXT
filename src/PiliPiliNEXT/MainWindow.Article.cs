@@ -17,9 +17,7 @@ public sealed partial class MainWindow
     {
         internal ArticleContent? Content;
         internal List<ArticleBlock>? Blocks;
-        internal readonly ObservableCollection<Comment> Replies=[];
-        internal int NextPage=1;
-        internal bool HasMore=true;
+        internal ReplyController? Replies;
         internal double BodyOffset,ReplyOffset;
     }
     private ArticleRouteState? _activeArticle;
@@ -77,22 +75,37 @@ public sealed partial class MainWindow
                 if(article.Html.Length>0&&article.Blocks.Count==0){var parsed=await Task.Run(()=>ArticleHtml.Parse(article.Html),ct);ct.ThrowIfCancellationRequested();original.AddRange(parsed);}state.Blocks=original;
             }
             var page=new Grid();page.RowDefinitions.Add(new(){Height=new(1,GridUnitType.Star)});page.RowDefinitions.Add(new(){Height=GridLength.Auto});page.ColumnDefinitions.Add(new(){Width=new(6,GridUnitType.Star)});page.ColumnDefinitions.Add(new(){Width=new(4,GridUnitType.Star)});
-            var body=new ObservableCollection<object>(state.Blocks);var replies=state.Replies;var blocks=new ListView{ItemsSource=body,SelectionMode=ListViewSelectionMode.None,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(12,8,12,100),ItemTemplateSelector=new ArticleTemplateSelector{Paragraph=(DataTemplate)Root.Resources["ArticleBlockTemplate"],Comment=(DataTemplate)Root.Resources["CommentTemplate"]}};
+            var body=new ObservableCollection<object>(state.Blocks);var controller=state.Replies??=new(_api,article.CommentId,article.CommentType,PreferredReplySort());var replies=controller.Items;var blocks=new ListView{ItemsSource=body,SelectionMode=ListViewSelectionMode.None,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(12,8,12,100),ItemTemplateSelector=new ArticleTemplateSelector{Paragraph=(DataTemplate)Root.Resources["ArticleBlockTemplate"],Comment=(DataTemplate)Root.Resources["SourceReplyTemplate"]}};
             var style=new Style(typeof(ListViewItem));style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch));style.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(0)));style.Setters.Add(new Setter(Control.IsTabStopProperty,false));blocks.ItemContainerStyle=style;page.Children.Add(blocks);
             var heading=new StackPanel{Spacing=12,Margin=new(0,0,0,12)};if(article.Title.Length>0)heading.Children.Add(new TextBlock{Text=article.Title,FontSize=17,FontWeight=Microsoft.UI.Text.FontWeights.Bold,TextWrapping=TextWrapping.Wrap});
             var authorRow=new StackPanel{Orientation=Orientation.Horizontal,Spacing=12};var avatar=new PersonPicture{Width=40,Height=40};if(Uri.TryCreate(article.Face,UriKind.Absolute,out var face))avatar.ProfilePicture=new BitmapImage(face){DecodePixelWidth=80};authorRow.Children.Add(avatar);var author=new Button{Content=article.Author,Padding=new(0),BorderThickness=new(0),Background=null};author.Click+=async(_,_)=>await ShowUserAsync(article.AuthorId);authorRow.Children.Add(author);var dateLabel=new TextBlock{Text=article.Date,VerticalAlignment=VerticalAlignment.Center,FontSize=12};ThemeBinding.Foreground(dateLabel,"PiliMutedBrush");authorRow.Children.Add(dateLabel);heading.Children.Add(authorRow);if(article.ShowHeader)blocks.Header=heading;
-            var comments=new ListView{ItemsSource=replies,Header="评论",SelectionMode=ListViewSelectionMode.None,ItemTemplate=(DataTemplate)Root.Resources["CommentTemplate"],HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(12,8,12,100)};Grid.SetColumn(comments,1);page.Children.Add(comments);
-            var pageNumber=state.NextPage;var loading=false;var hasMore=state.HasMore;var portrait=false;
+            var comments=new ListView{ItemsSource=replies,Header="评论",SelectionMode=ListViewSelectionMode.None,ItemTemplate=(DataTemplate)Root.Resources["SourceReplyTemplate"],HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(12,8,12,100)};Grid.SetColumn(comments,1);page.Children.Add(comments);
+            var loading=false;var failed=false;var portrait=false;var context=BindReplies(controller,ct,1,comments);blocks.Tag=context;
             var storedRatio=_store.Backup.Settings["dynamicDetailRatio"] as JsonArray;var contentRatio=storedRatio?.FirstOrDefault() is {} ratio&&double.TryParse(ratio.ToString(),out var parsedRatio)&&double.IsFinite(parsedRatio)?Math.Clamp(parsedRatio,10,90):60;
             var ratioButton=IconAction("\uE7B5","页面比例调节",()=>{});var ratioSlider=new Slider{Minimum=1,Maximum=100,Value=contentRatio,Width=Math.Max(200,Root.ActualWidth/4)};var ratioFlyout=new Flyout{Content=ratioSlider};ratioButton.Flyout=ratioFlyout;
             var replyHeading=new ArticleBlock(new JsonObject{["para_type"]=8,["heading"]=new JsonObject{["nodes"]=new JsonArray(new JsonObject{["word"]=new JsonObject{["words"]="评论"}})}});
-            async Task LoadComments()
+            void SyncArticleReplies(object? sender,System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
             {
-                if(loading||!hasMore||article.CommentId==0)return;loading=true;
-                try{var items=await _api.CommentsAsync(article.CommentId,pageNumber,ct,article.CommentType);ct.ThrowIfCancellationRequested();foreach(var item in items)if(!replies.Any(x=>x.Id==item.Id)){replies.Add(item);if(portrait)body.Add(item);}pageNumber++;hasMore=items.Count>=20;state.NextPage=pageNumber;state.HasMore=hasMore;}
-                catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{loading=false;}
+                if(!portrait||ct.IsCancellationRequested)return;var offset=body.IndexOf(replyHeading)+1;if(offset<=0)return;
+                if(e.Action==System.Collections.Specialized.NotifyCollectionChangedAction.Add&&e.NewItems is {} added){for(var i=0;i<added.Count;i++)body.Insert(offset+e.NewStartingIndex+i,added[i]!);}
+                else if(e.Action==System.Collections.Specialized.NotifyCollectionChangedAction.Remove&&e.OldItems is {} removed){for(var i=0;i<removed.Count;i++)body.RemoveAt(offset+e.OldStartingIndex);}
+                else if(e.Action==System.Collections.Specialized.NotifyCollectionChangedAction.Replace&&e.NewItems is {} changed){for(var i=0;i<changed.Count;i++)body[offset+e.NewStartingIndex+i]=changed[i]!;}
+                else{while(body.Count>offset)body.RemoveAt(body.Count-1);foreach(var item in replies)body.Add(item);}
             }
-            void Layout(){var narrow=page.ActualWidth<720||Root.ActualHeight>Root.ActualWidth;page.ColumnDefinitions[0].Width=new(narrow?1:contentRatio,GridUnitType.Star);page.ColumnDefinitions[1].Width=narrow?new(0):new(100-contentRatio,GridUnitType.Star);comments.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;ratioButton.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;if(portrait==narrow)return;portrait=narrow;if(narrow){body.Add(replyHeading);foreach(var item in replies)body.Add(item);}else{body.Remove(replyHeading);foreach(var item in body.OfType<Comment>().ToArray())body.Remove(item);}}
+            replies.CollectionChanged+=SyncArticleReplies;ct.Register(()=>replies.CollectionChanged-=SyncArticleReplies);
+            var replyHeader=new StackPanel{Spacing=4};var countLabel=Text("评论");var sortButton=new Button{Content="按热度"};var retry=new Button{Content="重新加载",Visibility=Visibility.Collapsed};replyHeader.Children.Add(countLabel);replyHeader.Children.Add(sortButton);replyHeader.Children.Add(retry);comments.Header=replyHeader;
+            void RefreshReplyHeader(){countLabel.Text=controller.LastPage is {} last?"评论 "+Json.Count(last.Subject.Count):"评论";sortButton.Content=controller.LastPage?.Subject.Title=="精选评论"?"精选评论":controller.Sort==ReplySort.Hot?"按热度":"按时间";sortButton.IsEnabled=controller.LastPage?.Subject.Title!="精选评论";}
+            context.RefreshHeader=RefreshReplyHeader;
+            async Task LoadComments(bool reset=false)
+            {
+                if(ct.IsCancellationRequested||loading||!reset&&(failed||!controller.HasMore)||article.CommentId<=0)return;loading=true;failed=false;retry.Visibility=Visibility.Collapsed;
+                try{await controller.LoadAsync(ct,reset);ct.ThrowIfCancellationRequested();RefreshReplyHeader();}
+                catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){failed=true;retry.Visibility=Visibility.Visible;Report(ex);}}finally{loading=false;}
+            }
+            retry.Click+=async(_,_)=>await LoadComments(true);
+            sortButton.Click+=async(_,_)=>{if(loading||controller.Loading||controller.LastPage?.Subject.Title=="精选评论")return;loading=true;try{await controller.ChangeSortAsync(controller.Sort==ReplySort.Hot?ReplySort.Time:ReplySort.Hot,ct);if(!ct.IsCancellationRequested){failed=false;RefreshReplyHeader();}}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){failed=true;retry.Visibility=Visibility.Visible;Report(ex);}}finally{loading=false;}};
+
+            void Layout(){var narrow=page.ActualWidth<720||Root.ActualHeight>Root.ActualWidth;page.ColumnDefinitions[0].Width=new(narrow?1:contentRatio,GridUnitType.Star);page.ColumnDefinitions[1].Width=narrow?new(0):new(100-contentRatio,GridUnitType.Star);comments.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;ratioButton.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;if(portrait==narrow)return;portrait=narrow;if(narrow){body.Add(replyHeading);foreach(var item in replies)body.Add(item);}else{body.Remove(replyHeading);foreach(var item in body.OfType<ReplyEntry>().ToArray())body.Remove(item);}}
             ratioSlider.ValueChanged+=(_,args)=>{if(args.NewValue is >=10 and <=90){contentRatio=Math.Round(args.NewValue,2);Layout();}};void SaveRatio(){_store.Backup.Settings["dynamicDetailRatio"]=new JsonArray(contentRatio,100-contentRatio);_store.Save();}ratioFlyout.Closed+=(_,_)=>SaveRatio();
             page.SizeChanged+=(_,_)=>Layout();blocks.ContainerContentChanging+=(sender,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=body.Count-2&&portrait)_=LoadComments();};comments.ContainerContentChanging+=(sender,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=replies.Count-2)_=LoadComments();};
             var actions=new Grid{Visibility=_store.Backup.Bool("showDynActionBar",true)?Visibility.Visible:Visibility.Collapsed,Background=(Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"]};Grid.SetRow(actions,1);Grid.SetColumnSpan(actions,2);page.Children.Add(actions);
@@ -106,10 +119,10 @@ public sealed partial class MainWindow
             Button? favButton=null;favButton=Action(1,"收藏",async()=>{if(article.IsLegacy)await _api.PostAsync(favorite?"/x/article/favorites/del":"/x/article/favorites/add",new(){["id"]=article.CommentId.ToString()},ct:ct);else await _api.ArticleFavoriteAsync(article.Id,!favorite,ct);ct.ThrowIfCancellationRequested();favoriteCount+=favorite?-1:1;favorite=!favorite;SaveStat("favorite",favoriteCount,favorite);Label(favButton!,"\uE734","favorite",favoriteCount,favorite);});Label(favButton,"\uE734","favorite",favoriteCount,favorite);favButton.IsEnabled=stats["favorite"] is not null;
             var commentButton=Action(2,"评论",()=>{if(portrait)blocks.ScrollIntoView(replyHeading);else{comments.Focus(FocusState.Programmatic);FindScroll(comments)?.ChangeView(null,0,null);}return Task.CompletedTask;});Label(commentButton,"\uE8F2","comment",Stat("comment"));
             Button? likeButton=null;likeButton=Action(3,"点赞",async()=>{await _api.DynamicLikeAsync(article.DynamicId,!liked,ct);ct.ThrowIfCancellationRequested();likeCount+=liked?-1:1;liked=!liked;SaveStat("like",likeCount,liked);Label(likeButton!,"\uE8E1","like",likeCount,liked);});Label(likeButton,"\uE8E1","like",likeCount,liked);
-            var compose=IconAction("\uE70F","写评论",async()=>await ComposeCommentAsync(article.CommentId,article.CommentType,ct));compose.Width=compose.Height=56;compose.CornerRadius=new(16);compose.Background=(Brush)Application.Current.Resources["PiliSelectedBrush"];compose.HorizontalAlignment=HorizontalAlignment.Right;compose.VerticalAlignment=VerticalAlignment.Bottom;compose.Margin=new(0,0,20,20);Grid.SetColumnSpan(compose,2);page.Children.Add(compose);
+            var compose=IconAction("\uE70F","写评论",async()=>await ComposeSourceReplyAsync(context));compose.Width=compose.Height=56;compose.CornerRadius=new(16);compose.Background=(Brush)Application.Current.Resources["PiliSelectedBrush"];compose.HorizontalAlignment=HorizontalAlignment.Right;compose.VerticalAlignment=VerticalAlignment.Bottom;compose.Margin=new(0,0,20,20);Grid.SetColumnSpan(compose,2);page.Children.Add(compose);
             blocks.Loaded+=(_,_)=>{RestoreNativeScroll(blocks,state.BodyOffset,value=>{state.BodyOffset=value;PageTitle.Text=value>42?article.Title:"";},ct);};comments.Loaded+=(_,_)=>RestoreNativeScroll(comments,state.ReplyOffset,value=>state.ReplyOffset=value,ct);
             HeaderActions.Children.Add(ratioButton);HeaderActions.Children.Add(IconAction("\uE774","浏览器打开",()=>ShowNoteWebPage(new(url),article.Title)));HeaderActions.Children.Add(IconAction("\uE8C8","复制链接",()=>{var data=new DataPackage();data.SetText(url);Clipboard.SetContent(data);Tip("已复制链接");}));
-            ShowPage(page);Layout();if(replies.Count==0)await LoadComments();
+            _replySheetHost=page;_replyMainCompose=compose;ShowPage(page);Layout();if(!controller.Ready)await LoadComments();else RefreshReplyHeader();
         }
         catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){var error=new StackPanel{Spacing=12,Padding=new(24)};error.Children.Add(Text(Friendly(ex)));var retry=new Button{Content="重试"};retry.Click+=async(_,_)=>await ShowArticleAsync(id,read,false);error.Children.Add(retry);ShowPage(error);}}finally{if(!ct.IsCancellationRequested)Busy.IsActive=false;}
     }

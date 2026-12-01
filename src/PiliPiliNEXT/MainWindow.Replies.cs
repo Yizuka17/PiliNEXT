@@ -18,6 +18,10 @@ public sealed partial class MainWindow
     private UIElement? _replyMainCompose;
     private Action? _closeReplySheet;
     private readonly Dictionary<(long Oid,int Type,long Root,long Parent),string> _replyDrafts=[];
+    private void ClearReplySurface()
+    {
+        while(_closeReplySheet is {} close)close();_replySheetHost=null;_replyMainCompose=null;_activeReplies=null;
+    }
     private ReplySort PreferredReplySort(bool child=false)=>_store.Backup.Number(child?"reply2SortType":"replySortType",child?0:1)==0?ReplySort.Time:ReplySort.Hot;
     private ReplyViewContext BindReplies(ReplyController controller,CancellationToken token,int level=1,ListView? list=null)
     {
@@ -36,7 +40,7 @@ public sealed partial class MainWindow
     private void UpdateReplyEverywhere(ReplyEntry item)
     {
         foreach(var weak in _replyControllers)if(weak.TryGetTarget(out var controller))controller.Update(item);
-        foreach(var pair in _replyViews)if(pair.Key.Item?.Id==item.Id)pair.Key.Item=item;
+        foreach(var pair in _replyViews.ToArray())if(pair.Key.Item?.Id==item.Id)pair.Key.Item=item;
     }
     private async void ReplyItem_Requested(object? sender,ReplyRequest args)
     {
@@ -70,15 +74,15 @@ public sealed partial class MainWindow
     private void ShowSourceReplyMenu(ReplyEntry item,FrameworkElement anchor,ReplyViewContext context)
     {
         var menu=new MenuFlyout();void Add(string title,Func<Task> run){var option=new MenuFlyoutItem{Text=title};option.Click+=async(_,_)=>{if(context.Token.IsCancellationRequested)return;try{await run();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}};menu.Items.Add(option);}
-        if(long.TryParse(_store.Backup.Mid(),out var owner)&&(owner==item.Mid||owner==context.Controller.LastPage?.Subject.UpMid))Add("删除",async()=>{if(!await ConfirmLibraryAsync("删除评论","确定删除这条评论吗？\n\n"+item.Content.Message))return;await _api.DeleteReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();foreach(var weak in _replyControllers)if(weak.TryGetTarget(out var controller))controller.Remove(item.Id);Tip("删除成功");});
-        if(context.Level==1&&owner==context.Controller.LastPage?.Subject.UpMid)Add(item.Flags.IsUpTop?"取消置顶":"置顶",async()=>{await _api.PinReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();UpdateReplyEverywhere(item with{Flags=item.Flags with{IsUpTop=!item.Flags.IsUpTop}});});
+        if(long.TryParse(_store.Backup.Mid(),out var owner)&&(owner==item.Mid||owner==context.Controller.LastPage?.Subject.UpMid))Add("删除",async()=>{if(!await ConfirmLibraryAsync("删除评论","确定删除这条评论吗？\n\n"+item.Content.Message))return;await _api.DeleteReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();foreach(var weak in _replyControllers.ToArray())if(weak.TryGetTarget(out var controller)&&controller.Oid==item.Oid&&controller.Type==item.Type)controller.Remove(item.Id);context.RefreshHeader?.Invoke();Tip("删除成功");});
+        if(context.Level==1&&owner==context.Controller.LastPage?.Subject.UpMid)Add(item.Flags.IsUpTop?"取消置顶":"置顶",async()=>{await _api.PinReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();UpdateReplyEverywhere(item with{Flags=item.Flags with{IsUpTop=!item.Flags.IsUpTop}});await context.Controller.LoadAsync(context.Token,true);context.RefreshHeader?.Invoke();});
         Add("复制全部",()=>{var data=new Windows.ApplicationModel.DataTransfer.DataPackage();data.SetText(item.Content.Message);Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);Tip("已复制");return Task.CompletedTask;});
         Add("复制",async()=>{var text=new TextBox{Text=item.Content.Message,IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MaxWidth=380};await new ContentDialog{XamlRoot=Root.XamlRoot,Content=text,CloseButtonText="关闭"}.ShowAsync();});
         Add("举报",()=>{ShowNoteWebPage(new("https://www.bilibili.com/h5/comment/report?oid="+item.Oid+"&pageType="+item.Type+"&rpid="+item.Id+"&platform=android&build=8430300"),"举报");return Task.CompletedTask;});menu.ShowAt(anchor);
     }
     private async Task ComposeSourceReplyAsync(ReplyViewContext context,ReplyEntry? item=null)
     {
-        var subject=context.Controller.LastPage?.Subject;if(subject?.InputDisabled==true){Tip(subject.RootText);return;}var oid=item?.Oid??context.Controller.Oid;var type=item?.Type??context.Controller.Type;var root=item is null?0:item.Root>0?item.Root:item.Id;var parent=item?.Id??0;var key=(oid,type,root,parent);
+        var subject=context.Controller.LastPage?.Subject;if(subject?.InputDisabled==true||subject?.ReadOnly==true){Tip(subject.RootText.Length>0?subject.RootText:"当前评论区不可发送评论");return;}var oid=item?.Oid??context.Controller.Oid;var type=item?.Type??context.Controller.Type;var root=item is null?0:item.Root>0?item.Root:item.Id;var parent=item?.Id??0;var key=(oid,type,root,parent);
         var text=new TextBox{Text=_replyDrafts.GetValueOrDefault(key,""),AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=100,PlaceholderText=item is not null?"回复 @"+item.Author.Name:subject?.RootText is {Length:>0} hint?hint:"发一条友善的评论"};var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发表评论",Content=text,PrimaryButtonText="发送",CloseButtonText="取消"};var result=await dialog.ShowAsync();if(text.Text.Length>0)_replyDrafts[key]=text.Text;else _replyDrafts.Remove(key);context.Token.ThrowIfCancellationRequested();if(result!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(text.Text))return;
         ReplyEntry? published;
         try{published=await _api.PublishReplyAsync(oid,type,text.Text,item,context.Token);}
