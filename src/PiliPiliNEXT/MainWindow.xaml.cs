@@ -335,7 +335,7 @@ public sealed partial class MainWindow : Window
         if(hidden==_isHidden)return;_isHidden=hidden;
         if(hidden)
         {
-            _playerTimer.Stop();_controlsTimer?.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
+            CancelScreenshotPreview();_playerTimer.Stop();_controlsTimer?.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
             _resumeAfterMinimize=_store.Backup.Bool("pauseOnMinimize",false)&&_playback.Player.PlaybackSession.PlaybackState==Windows.Media.Playback.MediaPlaybackState.Playing;
             if(_resumeAfterMinimize)_playback.Player.Pause();
         }
