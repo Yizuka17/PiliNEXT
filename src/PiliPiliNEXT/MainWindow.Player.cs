@@ -94,7 +94,7 @@ public sealed partial class MainWindow
         });
         var more=new MenuFlyout();var modes=new MenuFlyoutSubItem{Text="播放顺序"};var modeNames=SourceSettings.RepeatLabels;
         for(var i=0;i<modeNames.Length;i++){var mode=i;var item=new RadioMenuFlyoutItem{Text=modeNames[i],IsChecked=_store.Backup.Video.Long("playRepeat")==i,GroupName="PlaybackOrder"};item.Click+=(_,_)=>{_store.Backup.Video["playRepeat"]=mode;_store.Save();};modes.Items.Add(item);}more.Opening+=(_,_)=>{foreach(var item in modes.Items.OfType<RadioMenuFlyoutItem>().Select((value,index)=>(value,index)))item.value.IsChecked=_store.Backup.Video.Long("playRepeat")==item.index;};more.Items.Add(modes);var danmaku=new MenuFlyoutItem{Text="弹幕设置"};danmaku.Click+=DanmakuSettings_Click;more.Items.Add(danmaku);PlaybackOrderButton.Flyout=more;
-        InitializeVideoActionHold();
+        InitializeVideoActionHold();InitializeFavoriteHold();
         PlayerGestureSurface.PointerCanceled+=(_,_)=>CancelPlayerGesture();
         PlayerGestureSurface.PointerReleased+=(_,_)=>EndPlayerHold();
         PlayerGestureSurface.Holding+=(_,e)=>
@@ -586,16 +586,24 @@ public sealed partial class MainWindow
     }
     private async void Favorite_Click(object sender,RoutedEventArgs e)
     {
-        if(_details is not {} details||_playerLoad is null)return;var ct=_playerLoad.Token;
+        if(_favoriteHoldConsumed){_favoriteHoldConsumed=false;return;}
+        if(_details is not {} details||_playerLoad is null||_favoriteDialogOpen)return;
+        var id=_store.Backup.Settings.Long("quickFavId");
+        if(_store.Backup.Bool("enableQuickFav")&&id>0&&!_favorited){await PlayerActionAsync(()=>AddVideoToFolderAsync(details,id,_playerLoad.Token));return;}
+        await ShowFavoriteFoldersForVideoAsync();
+    }
+    private async Task ShowFavoriteFoldersForVideoAsync()
+    {
+        if(_favoriteDialogOpen||_details is not {} details||_playerLoad is null)return;var ct=_playerLoad.Token;_favoriteDialogOpen=true;
         try
         {
             var folders=await _api.FavoriteFoldersAsync(ct);ct.ThrowIfCancellationRequested();var combo=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch};
             foreach(var f in folders["list"].Items())combo.Items.Add(new ComboBoxItem{Content=f.Str("title"),Tag=f.Long("id")});
             combo.SelectedIndex=0;var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="收藏到",Content=combo,PrimaryButtonText="收藏",CloseButtonText="取消",IsPrimaryButtonEnabled=combo.Items.Count>0};
             if(await dialog.ShowAsync()==ContentDialogResult.Primary&&combo.SelectedItem is ComboBoxItem folder&&!ct.IsCancellationRequested&&ReferenceEquals(details,_details))
-                await PlayerActionAsync(async()=>{await _api.PostAsync("/x/v3/fav/resource/deal",new(){["rid"]=details.Card.Aid.ToString(),["type"]="2",["add_media_ids"]=folder.Tag.ToString()!},ct:ct);if(ct.IsCancellationRequested||!ReferenceEquals(details,_details))return;if(!_favorited){_favorited=true;_favoriteCount++;}UpdateVideoActions();});
+                await PlayerActionAsync(()=>AddVideoToFolderAsync(details,(long)folder.Tag,ct));
         }
-        catch(OperationCanceledException){}catch(Exception ex){Report(ex);}
+        catch(OperationCanceledException){}catch(Exception ex){Report(ex);}finally{_favoriteDialogOpen=false;}
     }
     private void WritePlaybackDiagnostic()
     {

@@ -105,7 +105,7 @@
         <Grid x:Name="Header" Visibility="Collapsed" ColumnSpacing="12" Margin="0,4,0,4">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <Button x:Name="BackButton" Visibility="Collapsed" Click="Back_Click" AutomationProperties.Name="返回"><FontIcon Glyph="&#xE72B;" FontSize="18"/></Button>
-          <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" MaxWidth="640" HorizontalAlignment="Stretch" PlaceholderText="搜索视频或粘贴 BV 号" QueryIcon="Find" QuerySubmitted="Search_QuerySubmitted" AutomationProperties.Name="搜索"/>
+          <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" MaxWidth="640" HorizontalAlignment="Stretch" PlaceholderText="搜索视频或粘贴 BV 号" QueryIcon="Find" TextChanged="Search_TextChanged" SuggestionChosen="Search_SuggestionChosen" QuerySubmitted="Search_QuerySubmitted" AutomationProperties.Name="搜索"/>
           <TextBlock x:Name="PageTitle" Grid.Column="1" VerticalAlignment="Center" FontSize="16" IsHitTestVisible="False"/>
           <ContentControl x:Name="HeaderTitle" Grid.Column="1" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
           <StackPanel x:Name="HeaderActions" Grid.Column="2" Orientation="Horizontal"/>

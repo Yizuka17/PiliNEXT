@@ -126,7 +126,8 @@ public sealed partial class MainWindow : Window
         if(_backdrop is null) { _backdrop=new(kind,amount,defaults,theme); SystemBackdrop=_backdrop; }
         else _backdrop.UpdateMaterial(kind,amount,defaults,theme);
         var opacity=kind=="Solid"?255:(byte)Math.Round(255*_backdrop.SolidBlend);
-        Root.Background=new SolidColorBrush(Windows.UI.Color.FromArgb((byte)opacity,dark?(byte)32:(byte)250,dark?(byte)32:(byte)250,dark?(byte)32:(byte)250));
+        var shade=dark?(_store.Backup.Bool("isPureBlackTheme")?(byte)0:(byte)32):(byte)250;
+        Root.Background=new SolidColorBrush(Windows.UI.Color.FromArgb(dark&&shade==0?(byte)255:(byte)opacity,shade,shade,shade));
         DanmakuView.Opacity=Math.Clamp(_store.Backup.Number("danmakuOpacity",1),0,1);
         DanmakuView.Configure(DanmakuPreferences.From(_store.Backup,_fullScreen));DanmakuSwitch.IsOn=_store.Backup.Bool("enableShowDanmaku",true);
         PlayerPanel.RequestedTheme=_store.Backup.Bool("darkVideoPage")?ElementTheme.Dark:ElementTheme.Default;
@@ -267,10 +268,7 @@ public sealed partial class MainWindow : Window
     private async void Search_QuerySubmitted(AutoSuggestBox sender,AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         if(IsLibrarySearch&&_librarySearchBase is {} libraryQuery){_keyword=args.QueryText.Trim();await ShowLibraryAsync(libraryQuery with{Keyword=_keyword},true);return;}
-        var text=args.QueryText.Trim(); if(text.Length==0)return;
-        var bv=Regex.Match(text,"BV[0-9A-Za-z]{10}");
-        if(bv.Success) { await OpenVideoAsync(new(bv.Value,0,"", "","",0,"",""));return; }
-        _keyword=text; await NavigateAsync("搜索");
+        await SubmitSearchAsync(args.ChosenSuggestion as string??args.QueryText.Trim());
     }
     private async void Refresh_Click(object sender,RoutedEventArgs e)
         =>await RefreshCurrentPageAsync();

@@ -705,6 +705,23 @@
       "pending": [
         "reproduce reported error with real response; native compile and actual playback"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/search/controller.dart,view.dart;lib/http/search.dart;lib/pages/setting/models/extra_settings.dart,reply_settings.dart,style_settings.dart;lib/pages/mine/view.dart;lib/pages/video/introduction/ugc/controller.dart",
+      "target": "MainWindow.SearchPreferences.cs,MainWindow.QuickFavorite.cs,MainWindow.ReplyRecords.cs,MainWindow.SettingsPort.cs;PiliPiliNEXT.Core/SearchPreferences.cs,BiliClient.cs;AppStore.cs",
+      "ported": [
+        "search history with encrypted local storage, delete/clear, incognito bypass; debounced cancellable search suggestions, discovery and default word settings",
+        "quick favorite default folder picker and long/right click selection; acknowledged write updates action state",
+        "local comment record for acknowledged decodable posts, per-account record deletion and UGC opening",
+        "pure black window background and HTTP/2 negotiation, bounded read-only GET retries; writes never retried automatically"
+      ],
+      "validation": [
+        "offline search decoding and history fixtures added; not executed"
+      ],
+      "pending": [
+        "original search tile layout and recommendation fallback, full comment record navigation and original archive, exact quick-favorite removal semantics, proxy and HTTP/2 POST configuration, native verification"
+      ]
     }
   ]
 }

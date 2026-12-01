@@ -51,16 +51,22 @@ public sealed partial class MainWindow
     private async Task ShowSearchAsync()
     {
         RememberRoute();SaveFeedState();BeginPage();_section="搜索";UpdateShellRoute();Tabs.Visibility=Visibility.Collapsed;Header.Visibility=Visibility.Visible;SearchBox.Visibility=Visibility.Visible;PageTitle.Text="";BackButton.Visibility=Visibility.Visible;
-        var stack=new StackPanel{Spacing=18,Margin=new(8,20,8,20)};
+        var stack=new StackPanel{Spacing=18,Margin=new(8,20,8,20)};var ct=_pageLoad.Token;
+        _defaultSearchTerm="";SearchBox.PlaceholderText="搜索视频或粘贴 BV 号";SearchBox.ItemsSource=null;SearchBox.Text="";
+        BuildSearchHistory(stack);
         var trending=new StackPanel{Spacing=8};if(_store.Backup.Bool("enableHotKey",true)){stack.Children.Add(Text("大家都在搜",18));stack.Children.Add(trending);}
-        ShowPage(Scroller(stack));SearchBox.Focus(FocusState.Programmatic);if(!_store.Backup.Bool("enableHotKey",true))return;
+        var discovery=new StackPanel{Spacing=8};if(_store.Backup.Bool("enableSearchRcmd",true)){stack.Children.Add(Text("搜索发现",18));stack.Children.Add(discovery);}
+        ShowPage(Scroller(stack));SearchBox.Focus(FocusState.Programmatic);
+        if(_store.Backup.Bool("enableSearchWord"))_=PopulateDefaultSearchAsync(ct);
+        if(_store.Backup.Bool("enableSearchRcmd",true))_=PopulateSearchDiscoveryAsync(discovery,ct);
+        if(!_store.Backup.Bool("enableHotKey",true))return;
         try
         {
-            var data=await _api.GetAsync("/x/web-interface/wbi/search/square",new(){["limit"]="20",["platform"]="web"},wbi:true,ct:_pageLoad.Token);
-            foreach(var item in data["trending"]?["list"].Items()??[])
-            {var keyword=item.Str("keyword");trending.Children.Add(AsyncButton(keyword,async()=>{SearchBox.Text=keyword;_keyword=keyword;await NavigateAsync("搜索");}));}
+            var data=await _api.GetAsync("/x/web-interface/wbi/search/square",new(){["limit"]="20",["platform"]="web"},role:_store.Bool("incognito")?-1:2,wbi:true,ct:ct);
+            ct.ThrowIfCancellationRequested();foreach(var item in data["trending"]?["list"].Items()??[])
+            {var keyword=item.Str("keyword");if(keyword.Length>0)trending.Children.Add(AsyncButton(keyword,()=>SubmitSearchAsync(keyword)));}
         }
-        catch(Exception ex){Report(ex);}
+        catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)trending.Children.Add(Text("热搜暂时无法加载",12));}
     }
     private async Task ShowMessagesAsync()
     {
@@ -89,7 +95,7 @@ public sealed partial class MainWindow
         _qrLoad?.Cancel();Tabs.Visibility=Visibility.Collapsed;Header.Visibility=Visibility.Collapsed;
         var root=new StackPanel{Spacing=0,Padding=new(0,0,0,120)};
         var tools=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=4,Margin=new(0,0,12,4)};
-        tools.Children.Add(IconAction("\uE8F2","评论记录",()=>{RememberRoute();BeginPage();_section="评论记录";UpdateShellRoute();Header.Visibility=Visibility.Visible;PageTitle.Text="评论记录";BackButton.Visibility=Visibility.Visible;ShowPage(Text("暂无评论记录"));}));
+        tools.Children.Add(IconAction("\uE8F2","评论记录",ShowReplyRecords));
         tools.Children.Add(IconAction("\uED1A","无痕模式",()=>{_store.Set("incognito",!_store.Bool("incognito"));_api.Incognito=_store.Bool("incognito");Tip(_store.Bool("incognito")?"已进入无痕模式":"已退出无痕模式");}));
         tools.Children.Add(IconAction("\uE748","切换账号",async()=>await ShowAccountModesAsync()));
         tools.Children.Add(IconAction("\uE706","切换主题",()=>{_store.Backup.Set("themeMode",((int)_store.Backup.Number("themeMode",2)+1)%3);_store.Save();}));

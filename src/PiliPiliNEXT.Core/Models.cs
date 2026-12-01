@@ -6,7 +6,7 @@ namespace PiliPiliNEXT.Core;
 
 public static partial class Json
 {
-    public static string Str(this JsonNode? node, string name, string fallback = "") => node is JsonObject obj && obj[name] is JsonValue value ? value.ToString() : fallback;
+    public static string Str(this JsonNode? node, string name, string fallback = "") => node is JsonObject obj ? obj[name]?.ToString() ?? fallback : fallback;
     public static long Long(this JsonNode? node, string name, long fallback = 0) => long.TryParse(node.Str(name), out var v) ? v : fallback;
     public static double Double(this JsonNode? node, string name, double fallback = 0) => double.TryParse(node.Str(name), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
     public static bool Bool(this JsonNode? node,string name,bool fallback=false)=>node.Str(name).ToLowerInvariant() switch{"true" or "1" or "state_like"=>true,"false" or "0" or "state_none"=>false,_=>fallback};

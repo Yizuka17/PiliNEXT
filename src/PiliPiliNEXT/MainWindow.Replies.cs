@@ -74,7 +74,7 @@ public sealed partial class MainWindow
     private void ShowSourceReplyMenu(ReplyEntry item,FrameworkElement anchor,ReplyViewContext context)
     {
         var menu=new MenuFlyout();void Add(string title,Func<Task> run){var option=new MenuFlyoutItem{Text=title};option.Click+=async(_,_)=>{if(context.Token.IsCancellationRequested)return;try{await run();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}};menu.Items.Add(option);}
-        if(long.TryParse(_store.Backup.Mid(),out var owner)&&(owner==item.Mid||owner==context.Controller.LastPage?.Subject.UpMid))Add("删除",async()=>{if(!await ConfirmLibraryAsync("删除评论","确定删除这条评论吗？\n\n"+item.Content.Message))return;await _api.DeleteReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();foreach(var weak in _replyControllers.ToArray())if(weak.TryGetTarget(out var controller)&&controller.Oid==item.Oid&&controller.Type==item.Type)controller.Remove(item.Id);context.RefreshHeader?.Invoke();Tip("删除成功");});
+        if(long.TryParse(_store.Backup.Mid(),out var owner)&&(owner==item.Mid||owner==context.Controller.LastPage?.Subject.UpMid))Add("删除",async()=>{if(!await ConfirmLibraryAsync("删除评论","确定删除这条评论吗？\n\n"+item.Content.Message))return;await _api.DeleteReplyAsync(item,context.Token);ForgetReplyRecord(item.Id);context.Token.ThrowIfCancellationRequested();foreach(var weak in _replyControllers.ToArray())if(weak.TryGetTarget(out var controller)&&controller.Oid==item.Oid&&controller.Type==item.Type)controller.Remove(item.Id);context.RefreshHeader?.Invoke();Tip("删除成功");});
         if(context.Level==1&&owner==context.Controller.LastPage?.Subject.UpMid)Add(item.Flags.IsUpTop?"取消置顶":"置顶",async()=>{await _api.PinReplyAsync(item,context.Token);context.Token.ThrowIfCancellationRequested();UpdateReplyEverywhere(item with{Flags=item.Flags with{IsUpTop=!item.Flags.IsUpTop}});await context.Controller.LoadAsync(context.Token,true);context.RefreshHeader?.Invoke();});
         Add("复制全部",()=>{var data=new Windows.ApplicationModel.DataTransfer.DataPackage();data.SetText(item.Content.Message);Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);Tip("已复制");return Task.CompletedTask;});
         Add("复制",async()=>{var text=new TextBox{Text=item.Content.Message,IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MaxWidth=380};await new ContentDialog{XamlRoot=Root.XamlRoot,Content=text,CloseButtonText="关闭"}.ShowAsync();});
@@ -109,7 +109,7 @@ public sealed partial class MainWindow
         ReplyEntry? published;
         try{published=await _api.PublishReplyAsync(oid,type,text.Text,item,context.Token,mentions,sync.IsChecked==true);}
         catch(OperationCanceledException){return;}catch(Exception ex){Report(ex);return;}
-        _replyDrafts.Remove(key);if(context.Token.IsCancellationRequested)return;Tip("发送成功");
+        _replyDrafts.Remove(key);if(published is not null)RecordPublishedReply(published);if(context.Token.IsCancellationRequested)return;Tip("发送成功");
         if(published is not null)
         {
             var inserted=false;

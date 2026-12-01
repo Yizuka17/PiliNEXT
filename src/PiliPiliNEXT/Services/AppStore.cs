@@ -49,6 +49,12 @@ internal sealed class AppStore
         var path=Path.Combine(_root,"danmaku-rules.dpapi");if(!File.Exists(path))return null;
         try{return JsonNode.Parse(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser)) as JsonObject;}catch(System.Security.Cryptography.CryptographicException){return null;}catch(System.Text.Json.JsonException){return null;}
     }
+    internal JsonArray ReadPrivateList(string name)
+    {
+        var path=Path.Combine(_root,name+".dpapi");if(!File.Exists(path))return new();
+        try{return JsonNode.Parse(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser)) as JsonArray??new();}catch(CryptographicException){return new();}catch(System.Text.Json.JsonException){return new();}
+    }
+    internal void SavePrivateList(string name,JsonArray data)=>AtomicWrite(Path.Combine(_root,name+".dpapi"),ProtectedData.Protect(Encoding.UTF8.GetBytes(data.ToJsonString()),null,DataProtectionScope.CurrentUser));
     internal void SaveDanmakuRules(JsonObject rules)=>AtomicWrite(Path.Combine(_root,"danmaku-rules.dpapi"),ProtectedData.Protect(Encoding.UTF8.GetBytes(rules.ToJsonString()),null,DataProtectionScope.CurrentUser));
     // Full UI verification temporarily exercises persisted appearance/player controls.
     // Keep the original settings encrypted outside the repository so a native process

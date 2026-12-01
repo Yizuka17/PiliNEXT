@@ -7,6 +7,14 @@ failures += await QueueChecks.RunAsync();
 failures += await FolderChecks.RunAsync();
 failures += GestureChecks.Run();
 failures += SettingsChecks.Run();
+CheckSearchPreferences();
+void CheckSearchPreferences()
+{
+    var words=SearchPreferences.AddHistory(new[]{"旧","新","旧"}," 新 ");
+    if(!words.SequenceEqual(new[]{"新","旧"})){Console.WriteLine("FAIL search history deduplication");failures++;}else Console.WriteLine("PASS search history deduplication");
+    var response=JsonNode.Parse("""{"result":{"tag":[{"value":"测试"},{"value":"测试"},{"value":"另一条"}]}}""");
+    if(!SearchPreferences.DecodeSuggestions(response).SequenceEqual(new[]{"测试","另一条"})){Console.WriteLine("FAIL source suggestion decoder");failures++;}else Console.WriteLine("PASS source suggestion decoder");
+}
 failures += await DanmakuChecks.RunAsync();
 failures += await PopularChecks.RunAsync();
 failures += await RankingChecks.RunAsync();

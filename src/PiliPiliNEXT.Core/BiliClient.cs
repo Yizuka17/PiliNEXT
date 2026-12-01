@@ -38,7 +38,13 @@ public sealed partial class BiliClient : IDisposable
         var values = query is null ? new Dictionary<string,string>() : new(query);
         if (wbi) { var key = await GetWbiKeyAsync(ct); values = Sign(values, key, DateTimeOffset.UtcNow.ToUnixTimeSeconds()); }
         var url = (path.StartsWith("https://") ? path : "https://api.bilibili.com" + path) + (values.Count > 0 ? "?" + Query(values) : "");
+        var retryCount=(int)Math.Clamp(_backup.Number("retryCount",2),0,5);var retryDelay=Math.Clamp(_backup.Number("retryDelay",500),0,5000);
+        for(var attempt=0;;attempt++)
+        {
+        try
+        {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if(_backup.Bool("enableHttp2")){request.Version=HttpVersion.Version20;request.VersionPolicy=HttpVersionPolicy.RequestVersionOrLower;}
         if(headers is not null)foreach(var (key,value) in headers){request.Headers.Remove(key);request.Headers.TryAddWithoutValidation(key,value);}
         AddCookie(request, role);
         if(path.Contains("/app-interface/",StringComparison.Ordinal))
@@ -53,6 +59,12 @@ public sealed partial class BiliClient : IDisposable
         var code = root.Long("code");
         if (code != 0) { if (code == -403) _wbiExpires = default; throw new BiliApiException((int)code, root.Str("message", root.Str("msg", "请求失败"))); }
         return root["data"] ?? root["result"] ?? root;
+        }
+        catch(HttpRequestException ex) when(attempt<retryCount&&!ct.IsCancellationRequested&&(ex.StatusCode is null||(int)ex.StatusCode.Value>=500||ex.StatusCode==HttpStatusCode.TooManyRequests))
+        {await Task.Delay(TimeSpan.FromMilliseconds(retryDelay*(attempt+1)),ct);}
+        catch(OperationCanceledException) when(attempt<retryCount&&!ct.IsCancellationRequested)
+        {await Task.Delay(TimeSpan.FromMilliseconds(retryDelay*(attempt+1)),ct);}
+        }
     }
     public async Task<JsonNode> PostAsync(string path, Dictionary<string,string> data, int role = 0, CancellationToken ct = default,bool appSign=false)
     {
