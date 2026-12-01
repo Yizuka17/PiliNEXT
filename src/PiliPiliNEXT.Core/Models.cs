@@ -39,7 +39,7 @@ public sealed record VideoCard(string Bvid, long Aid, string Title, string Cover
 }
 public sealed record VideoPart(long Cid, string Title, int Page,long Aid=0,string Bvid="",long EpisodeId=0);
 public sealed record VideoDetails(VideoCard Card, string Description, List<VideoPart> Parts, JsonNode Raw);
-public sealed record StreamSource(string Video, string? Audio, string Title, int Quality, string Codec, List<(int Id, string Name)> Qualities, bool IsDash, string? Manifest = null);
+public sealed record StreamSource(string Video, string? Audio, string Title, int Quality, string Codec, List<(int Id, string Name)> Qualities, bool IsDash, string? Manifest = null,SponsorSegment[]? SponsorClips=null);
 public sealed record Comment(long Id, string User, string Message, string Meta);
 public sealed record Danmaku(double Time, int Mode, uint Color, string Text,long Id=0,int Weight=0,string UserHash="",int Count=1,int Colorful=0);
 public sealed record QrSession(string Key, string Url);
