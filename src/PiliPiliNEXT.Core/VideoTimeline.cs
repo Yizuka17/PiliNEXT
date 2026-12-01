@@ -9,7 +9,7 @@ public sealed record VideoChapter(double From,double To,string Title,string Imag
 public static class VideoTimeline
 {
     public static bool BottomVisible(int mode,bool controls,bool fullscreen,bool seeking,bool live)
-        =>!live&&!controls&&(seeking||mode switch{1=>false,2=>fullscreen,3=>!fullscreen,_=>true});
+        =>!live&&!controls&&(seeking||(mode switch{1=>false,2=>fullscreen,3=>!fullscreen,_=>true}));
     public static VideoChapter[] DecodeChapters(JsonNode data)
     {
         var rows=data["view_points"].Items().OfType<JsonObject>().ToArray();

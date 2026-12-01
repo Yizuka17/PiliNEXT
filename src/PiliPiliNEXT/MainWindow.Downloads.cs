@@ -59,7 +59,7 @@ public sealed partial class MainWindow
                     var status=Text("",12);var progress=new ProgressBar{Minimum=0,Maximum=100,Height=4};body.Children.Add(status);body.Children.Add(progress);row.Children.Add(body);
                     var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};Grid.SetColumn(buttons,1);row.Children.Add(buttons);
                     var action=AsyncButton(entry.State=="complete"?"播放":entry.State is "wait" or "downloading"?"暂停":"继续",async()=>{try{if(entry.State=="complete")await OpenOfflineAsync(entry);else if(entry.State is "wait" or "downloading")await manager.PauseAsync(entry);else manager.Resume(entry);Render();}catch(Exception ex){Report(ex);}});buttons.Children.Add(action);
-                    buttons.Children.Add(AsyncButton("删除",async()=>{if(_offlinePlayback||!await ConfirmLibraryAsync("删除缓存？",entry.Card.Title))return;try{await manager.DeleteAsync(entry);Render();}catch(Exception ex){Report(ex);}}));
+                    buttons.Children.Add(AsyncButton("删除",async()=>{if(_offlinePlayback||!await ConfirmLibraryAsync("删除缓存？",entry.Card.Title)||ct.IsCancellationRequested)return;try{await manager.DeleteAsync(entry);Render();}catch(Exception ex){Report(ex);}}));
                     labels.Add((entry,status,progress,action));list.Children.Add(Card(row));
                 }
                 if(entries.Length==0)list.Children.Add(Text(filter.SelectedIndex==0?"暂无缓存":"暂无缓存任务"));

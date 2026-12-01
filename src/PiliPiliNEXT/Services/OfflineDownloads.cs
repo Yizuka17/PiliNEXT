@@ -22,6 +22,7 @@ internal sealed class OfflineDownloads
     private CancellationTokenSource? _active;
     private Task _worker=Task.CompletedTask;
     private CachedEntry? _current;
+    private TaskCompletionSource? _currentDone;
     private bool _closing;
     public IReadOnlyList<CachedEntry> Items=>_items;
     public OfflineDownloads(string root,BiliClient api)
@@ -57,7 +58,7 @@ internal sealed class OfflineDownloads
     public async Task PauseAsync(CachedEntry entry)
     {
         if(entry.State=="complete")return;entry.State="pause";
-        if(ReferenceEquals(_current,entry)){_active?.Cancel();await _worker;}else Save(entry);
+        if(ReferenceEquals(_current,entry)){var done=_currentDone?.Task??Task.CompletedTask;_active?.Cancel();await done;}else Save(entry);
     }
     public async Task DeleteAsync(CachedEntry entry)
     {
@@ -71,7 +72,7 @@ internal sealed class OfflineDownloads
         await Task.Yield();
         while(!_closing&&_items.FirstOrDefault(x=>x.State=="wait") is {} entry)
         {
-            using var active=new CancellationTokenSource();_active=active;_current=entry;entry.State="downloading";entry.Error="";
+            using var active=new CancellationTokenSource();_active=active;_current=entry;var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);_currentDone=done;entry.State="downloading";entry.Error="";
             try
             {
                 Save(entry);var details=await _api.DetailsAsync(entry.Card,active.Token);
@@ -98,19 +99,20 @@ internal sealed class OfflineDownloads
                 if(!CompleteFiles(entry))throw new IOException("媒体轨道不完整。");
                 entry.State="complete";
             }
-            catch(OperationCanceledException){entry.State="pause";}
+            catch(OperationCanceledException){entry.State=active.IsCancellationRequested?"pause":"fail";entry.Error=active.IsCancellationRequested?"":"网络超时";}
             catch(Exception ex){entry.State="fail";entry.Error=ex is BiliApiException error?"接口错误 "+error.Code:ex.GetType().Name;}
             finally
             {
-                _current=null;_active=null;
+                _current=null;_active=null;_currentDone=null;
                 try{Save(entry);}catch(IOException){entry.State="fail";entry.Error="无法保存缓存索引";}catch(UnauthorizedAccessException){entry.State="fail";entry.Error="无法写入缓存索引";}
+                finally{done.TrySetResult();}
             }
         }
     }
     public async Task ShutdownAsync()
     {
         _closing=true;_active?.Cancel();
-        await _worker.WaitAsync(TimeSpan.FromSeconds(5));_http.Dispose();
+        try{await _worker.WaitAsync(TimeSpan.FromSeconds(5));}finally{_http.Dispose();}
     }
     public StreamSource LocalSource(CachedEntry entry)
     {

@@ -90,7 +90,7 @@ public sealed partial class MainWindow
     }
     private void UpdateBufferedTrack()
     {
-        if(_timelineLive||_playerPhase!="Opened"||BufferTrack.ActualWidth<=0)return;
+        if(_timelineLive||_playerPhase!="Opened"||BufferTrack.ActualWidth<=0||PlayerControls.Visibility!=Visibility.Visible)return;
         try
         {
             var session=_playback.Player.PlaybackSession;var duration=session.NaturalDuration.TotalSeconds;if(duration<=0)return;

@@ -48,8 +48,8 @@ internal sealed class PlaybackService : IDisposable
                         if(path is null)return;
                         var file=await Windows.Storage.StorageFile.GetFileFromPathAsync(new Uri(path).LocalPath);
                         using var input=await file.OpenReadAsync();
-                        var offset=args.ResourceByteRangeOffset??0;var length=args.ResourceByteRangeLength??(input.Size-offset);
-                        if(offset>input.Size||length>input.Size-offset||length>32*1024*1024)throw new IOException("离线媒体范围无效或过大。");
+                        var offset=args.ResourceByteRangeOffset??0;if(offset>input.Size)throw new IOException("离线媒体偏移无效。");var length=args.ResourceByteRangeLength??(input.Size-offset);
+                        if(length>input.Size-offset||length>32*1024*1024)throw new IOException("离线媒体范围无效或过大。");
                         using var reader=new DataReader(input.GetInputStreamAt(offset));
                         var count=await reader.LoadAsync((uint)length);if(count!=length)throw new EndOfStreamException();
                         args.Result.Buffer=reader.ReadBuffer(count);

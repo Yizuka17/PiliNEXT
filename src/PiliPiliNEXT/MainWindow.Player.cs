@@ -114,7 +114,7 @@ public sealed partial class MainWindow
         PlayerGestureSurface.PointerReleased+=(_,_)=>EndPlayerHold();
         PlayerGestureSurface.Holding+=(_,e)=>
         {
-            if(_details is null||_controlsLocked)return;
+            if((_details is null&&!_offlinePlayback)||_controlsLocked)return;
             if(e.HoldingState==Microsoft.UI.Input.HoldingState.Started&&_pan==PlayerPan.Pending&&!_scaling&&_playback.Player.PlaybackSession.PlaybackState==MediaPlaybackState.Playing){_holding=true;_holdRate=_playback.Player.PlaybackSession.PlaybackRate;var speed=_store.Backup.Bool("enableAutoLongPressSpeed")?_holdRate*2:_store.Backup.Video.Double("longPressSpeedDefault",3);_playback.Player.PlaybackSession.PlaybackRate=Math.Clamp(speed,.25,5);GestureText.Text=$"{speed:0.##}x";GestureText.Visibility=Visibility.Visible;}
             else if(_holding)EndPlayerHold();
         };
@@ -441,7 +441,7 @@ public sealed partial class MainWindow
         if(_closed||IsPlayerControl(e.OriginalSource))return;_mouseTapTimer?.Stop();_lastDoubleTap=DateTimeOffset.UtcNow;
         if(_controlsLocked){e.Handled=true;return;}
         // Do not change control visibility from double-tap actions, including fullscreen.
-        switch(PlayerGesturePolicy.DoubleTap(e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse,e.GetPosition(VideoSurface).X,VideoSurface.ActualWidth,_store.Backup.Bool("enableQuickDouble",true),_details is null||_details.Card.RoomId>0,_controlsLocked))
+        switch(PlayerGesturePolicy.DoubleTap(e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse,e.GetPosition(VideoSurface).X,VideoSurface.ActualWidth,_store.Backup.Bool("enableQuickDouble",true),_timelineLive,_controlsLocked))
         {case PlayerDoubleTap.Fullscreen:ToggleFullscreen(false);break;case PlayerDoubleTap.TogglePlay:PlayPause_Click(sender,new());break;case PlayerDoubleTap.Backward:QueueQuickSeek(false);break;case PlayerDoubleTap.Forward:QueueQuickSeek(true);break;}e.Handled=true;
     }
     private bool IsPlayerControl(object? source)
@@ -458,7 +458,7 @@ public sealed partial class MainWindow
     {
         if(_closed||PlayerPanel.Visibility!=Visibility.Visible)return;
         if(_controlsLocked){if(PlayerLockButton.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();return;}
-        if(_tapIsMouse){if(_details?.Card.RoomId>0)return;PlayPause_Click(VideoSurface,new());}
+        if(_tapIsMouse){if(_timelineLive)return;PlayPause_Click(VideoSurface,new());}
         else if(PlayerControls.Visibility==Visibility.Visible)SetPlayerControlsVisible(false);else ShowPlayerControls();
     }
     private void QueueQuickSeek(bool forward)
@@ -642,13 +642,13 @@ public sealed partial class MainWindow
         if(_pan==PlayerPan.Pending)_pan=PlayerGesturePolicy.Pan(_gestureX,_gestureY,_gestureStartX,_gestureWidth,_brightness.Supported,_store.Backup.Bool("enableSlideVolumeBrightness",true),_store.Backup.Bool("enableSlideFS",true));
         if(_pan is PlayerPan.Pending or PlayerPan.Disabled)return;if(_pan==PlayerPan.Seek&&_playback.Player.Source is null){_pan=PlayerPan.Disabled;return;}
         GestureText.Visibility=Visibility.Visible;
-        if(_pan==PlayerPan.Seek){if(_details is null)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));}
+        if(_pan==PlayerPan.Seek){if(_details is null&&!_offlinePlayback)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));}
         else if(_pan==PlayerPan.Volume){var volume=Math.Clamp(_gestureVolume-_gestureY/Math.Max(1,_gestureHeight*.5),0,1);_playback.Player.Volume=volume;VolumeBar.Value=volume*100;GestureText.Text=$"音量 {volume:P0}";}
         else if(_pan==PlayerPan.Brightness){var level=Math.Clamp(_gestureBrightness-_gestureY/Math.Max(1,_gestureHeight*3),0,1);_brightness.Set(level);GestureText.Text=$"亮度 {level:P0}";}
         else if(!_panFullscreenChanged&&Math.Abs(_gestureY)>2.5){_panFullscreenChanged=true;var target=(_gestureY<0)^_store.Backup.Bool("fullScreenGestureReverse");if(target!=_fullScreen)ToggleFullscreen();}
     }
     private void Surface_ManipulationCompleted(object sender,ManipulationCompletedRoutedEventArgs e)
-    {if(_pan==PlayerPan.Seek&&!_seekCanceled&&!_scaling&&_details is not null)Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;_scaling=false;EndPlayerHold();GestureText.Visibility=Visibility.Collapsed;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:3);}
+    {if(_pan==PlayerPan.Seek&&!_seekCanceled&&!_scaling&&(_details is not null||_offlinePlayback))Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;_scaling=false;EndPlayerHold();GestureText.Visibility=Visibility.Collapsed;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:3);}
     private async Task PlayerActionAsync(Func<Task> action)
     {try{await action();Tip("已完成");}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}}
     private async void Like_Click(object sender,RoutedEventArgs e)
