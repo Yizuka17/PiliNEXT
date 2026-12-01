@@ -61,7 +61,7 @@ public sealed partial class MainWindow
     {
         if(grid.ColumnDefinitions.Count==0){grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});}
         var index=grid.Children.Count;while(grid.RowDefinitions.Count<=index/2)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        var button=AsyncButton(word,action);button.Style=(Style)Application.Current.Resources["PiliIconButton"];button.HorizontalAlignment=HorizontalAlignment.Stretch;button.HorizontalContentAlignment=HorizontalAlignment.Left;button.Padding=new(4,4);button.Content= new TextBlock{Text=word,TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1,FontSize=14};Grid.SetRow(button,index/2);Grid.SetColumn(button,index%2);grid.Children.Add(button);
+        var button=AsyncButton(word,action);button.Style=(Style)Application.Current.Resources["PiliIconButton"];button.HorizontalAlignment=HorizontalAlignment.Stretch;button.HorizontalContentAlignment=HorizontalAlignment.Left;button.Padding=new Thickness(4);button.Content= new TextBlock{Text=word,TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1,FontSize=14};Grid.SetRow(button,index/2);Grid.SetColumn(button,index%2);grid.Children.Add(button);
     }
     private async Task PopulateSearchDiscoveryAsync(Grid host,CancellationToken ct)
     {
