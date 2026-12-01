@@ -738,6 +738,22 @@
       "pending": [
         "native timed metadata presentation, drag subtitle and original layout, actual server and decoder verification; remaining original settings/modules"
       ]
+    },
+    {
+      "status": "in-progress",
+      "source": "BiliUWP-Lite dev 7aa8219: Models/Requests/Api/Home/RecommendAPI.cs::Recommend; ViewModels/Home/RecommendPageViewModel.cs::GetRecommend; Services/ApiHelper.cs::MustParameter,GetSign,GetAuroraHeaders; PiliPili lib/http/video.dart::heartBeat; lib/plugin/pl_player/controller.dart::makeHeartBeat",
+      "target": "AppRecommendations.cs; PlaybackHistory.cs; MainWindow.PlaybackHistory.cs; player/queue/shutdown",
+      "ported": [
+        "Android default signed request parameters, access_key from recommendation role, three batches and raw idx cursor before filtering",
+        "UGC cards without can_play requirement, reason style decoding",
+        "5-second playback history, pause/part/end/close sample, history role, incognito and verification guard; bounded exit flush"
+      ],
+      "validation": [
+        "not compiled or tested against server; tests added"
+      ],
+      "pending": [
+        "upstream login-specific app key selection (uses upstream Android default), feed feedback, live/PGC cards, source exact heartbeat semantics, history pause state on startup"
+      ]
     }
   ]
 }

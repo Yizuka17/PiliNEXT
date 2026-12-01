@@ -40,6 +40,10 @@ internal static class SettingsChecks
         var cues=SubtitlePreferences.DecodeCues(JsonNode.Parse("""{"body":[{"from":1,"to":2.5,"content":"hello"},{"from":3,"to":4,"content":"world"},{"from":5,"to":4,"content":"invalid"}]}""")!);
         Check(cues.Length==2&&SubtitlePreferences.TextAt(cues,2)=="hello"&&SubtitlePreferences.TextAt(cues,2.5)==""&&SubtitlePreferences.TextAt(cues,3)=="world","subtitle cues and seek boundaries");
         Check(SubtitlePreferences.AllowedSubtitleUri(new Uri("https://aisubtitle.hdslb.com/test"))&&!SubtitlePreferences.AllowedSubtitleUri(new Uri("https://hdslb.com.example.com/test")),"subtitle CDN validation");
+        var query=BiliClient.BuildUwpRecommendationQuery("123","fixture",1000);
+        Check(query["idx"]=="123"&&query["pull"]=="false"&&query["flush"]=="0"&&query["build"]=="75900200"&&query["sign"].Length==32,"BiliUWP-Lite signed recommendation request");
+        var history=new PlaybackHistoryEntry(1,"BVfixture",2,0,0,0,0).Form(17);
+        Check(history["bvid"]=="BVfixture"&&history["cid"]=="2"&&history["played_time"]=="17"&&history["type"]=="3","source UGC playback history form");
         return failures;
     }
 }

@@ -52,7 +52,7 @@ public sealed partial class MainWindow
     private async Task RequestShutdownAsync()
     {
         if(_shutdownStarted)return;
-        _shutdownStarted=true;_closed=true;_sourceVersion++;_shutdownWatch.Start();
+        _shutdownStarted=true;CaptureHistory(true);_closed=true;_sourceVersion++;_shutdownWatch.Start();
         // Return from the native Closing callback before touching window visibility.
         await Task.Yield();
         ShutdownStep("hide",()=>AppWindow.Hide());
@@ -92,6 +92,10 @@ public sealed partial class MainWindow
             foreach(var state in _dynamicViews.Values)state.Controller.Dispose();
             _videoReplies?.Dispose();_queue.Dispose();_danmakuSegments.Dispose();_brightness.Dispose();
         });
+        // The history sample is already captured before media teardown. Give it a bounded grace period after hiding.
+        WriteShutdownTrace("flush-history");var historyStarted=_shutdownWatch.Elapsed.TotalMilliseconds;
+        try{await _historyWrite.WaitAsync(TimeSpan.FromMilliseconds(800));}catch(TimeoutException){}catch(Exception ex){RecordShutdownError("flush-history",ex);}
+        _shutdownTimings["flush-history"]=_shutdownWatch.Elapsed.TotalMilliseconds-historyStarted;
         ShutdownStep("dispose-http",()=>{_api.Dispose();_contentFixtureApi?.Dispose();});
         WriteShutdownTrace("dispose-player");
         var mediaStarted=_shutdownWatch.Elapsed.TotalMilliseconds;

@@ -30,12 +30,12 @@ public sealed partial class MainWindow
             var index=_details.Parts.FindIndex(x=>x.Cid==_cid);var next=index+(previous?-1:1);
             if(next>=0&&next<_details.Parts.Count)
             {
-                _cid=_details.Parts[next].Cid;_resumePosition=null;_changingSource=true;PartBox.SelectedIndex=next;_changingSource=false;await OpenPartAsync(ct);return true;
+                CaptureHistory(true);_playerPhase="Resolving";_cid=_details.Parts[next].Cid;_resumePosition=null;_changingSource=true;PartBox.SelectedIndex=next;_changingSource=false;await OpenPartAsync(ct);return true;
             }
             if(_queue.Source is not null)
             {if(await _queue.MoveAsync(previous,cycle,ct) is {} item){if(item.Video.Aid==_details.Card.Aid){Seek(0);_playback.Player.Play();}else await OpenVideoAsync(item.Video,true);return true;}return false;}
             if(cycle&&_details.Parts.Count>0)
-            {_cid=_details.Parts[previous?_details.Parts.Count-1:0].Cid;_resumePosition=null;_changingSource=true;PartBox.SelectedIndex=previous?_details.Parts.Count-1:0;_changingSource=false;await OpenPartAsync(ct);return true;}
+            {CaptureHistory(true);_playerPhase="Resolving";_cid=_details.Parts[previous?_details.Parts.Count-1:0].Cid;_resumePosition=null;_changingSource=true;PartBox.SelectedIndex=previous?_details.Parts.Count-1:0;_changingSource=false;await OpenPartAsync(ct);return true;}
             if(!previous&&related&&RelatedList.Items.FirstOrDefault() is VideoCard card){await OpenVideoAsync(card);return true;}
             return false;
         }

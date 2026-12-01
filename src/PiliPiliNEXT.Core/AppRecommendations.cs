@@ -6,14 +6,38 @@ namespace PiliPiliNEXT.Core;
 
 public sealed partial class BiliClient
 {
-    // http/video.dart::rcmdVideoListApp and models/home/rcmd/result.dart.
+    // BiliUWP-Lite dev: RecommendAPI.Recommend / RecommendPageViewModel.GetRecommend.
+    private readonly SemaphoreSlim _recommendGate=new(1,1);
+    private string _recommendIdx="0",_recommendAccount="";
+    private int _recommendPage;
+    public static Dictionary<string,string> BuildUwpRecommendationQuery(string idx,string access,long timestamp)
+    {
+        // Public client parameters from upstream ApiHelper.AndroidKey and DEFAULT_REQUEST_BUILD.
+        var values=new Dictionary<string,string>{["appkey"]="1d8b6e7d45233436",["build"]="75900200",["mobi_app"]="android",["platform"]="android",["ts"]=timestamp.ToString(CultureInfo.InvariantCulture),["flush"]="0",["idx"]=idx,["login_event"]="2",["network"]="wifi",["open_event"]="",["pull"]=idx=="0"?"true":"false",["qn"]="32",["style"]="2"};
+        if(access.Length>0)values["access_key"]=access;
+        values["sign"]=Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(Query(values.OrderBy(x=>x.Key,StringComparer.Ordinal))+"560c52ccd288fed045859ed18bffd973")));
+        return values;
+    }
     public async Task<List<VideoCard>> AppRecommendationsAsync(int page,CancellationToken ct)
     {
-        var index=Math.Max(0,page-1);
-        var query=new Dictionary<string,string>{["build"]="8430300",["c_locale"]="zh_CN",["channel"]="master",["column"]="2",["device"]="phone",["device_name"]="android",["device_type"]="0",["disable_rcmd"]="0",["flush"]="8",["fnval"]="976",["fnver"]="0",["force_host"]="2",["fourk"]="1",["guidance"]="1",["https_url_req"]="1",["idx"]=index.ToString(),["mobi_app"]="android_i",["network"]="wifi",["platform"]="android",["player_net"]="1",["pull"]=index==0?"true":"false",["qn"]="32",["recsys_mode"]="0",["s_locale"]="zh_CN",["splash_id"]="",["statistics"]="{\"appId\":1,\"platform\":3,\"version\":\"8.43.0\",\"abtest\":\"\"}",["voice_balance"]="0"};
-        var headers=new Dictionary<string,string>{["buvid"]=_backup.AccountFor(2).Str("buvid"),["fp_local"]=new string('1',64),["fp_remote"]=new string('1',64),["session_id"]="11111111",["env"]="prod",["app-key"]="android_hd",["User-Agent"]="Mozilla/5.0 BiliDroid/2.0.1 (bbcallen@gmail.com) os/android model/android_hd mobi_app/android_hd build/2001100 channel/master innerVer/2001100 osVer/15 network/2",["x-bili-trace-id"]="11111111111111111111111111111111:1111111111111111:0:0",["x-bili-aurora-eid"]="",["x-bili-aurora-zone"]="",["bili-http-engine"]="cronet"};
-        var data=await GetAsync("https://app.bilibili.com/x/v2/feed/index",query,role:2,ct:ct,headers:headers);
-        return DecodeAppRecommendations(data,_backup,ReplyBlockedMids);
+        await _recommendGate.WaitAsync(ct);
+        try
+        {
+            var account=_backup.Mid(2);var access=_backup.AccountFor(2).Str("accessKey");
+            if(page<=1||account!=_recommendAccount||page<=_recommendPage){_recommendIdx="0";_recommendAccount=account;_recommendPage=0;}
+            var idx=_recommendIdx;var result=new List<VideoCard>();var seen=new HashSet<long>();
+            for(var i=0;i<3;i++)
+            {
+                var data=await GetAsync("https://app.bilibili.com/x/v2/feed/index",BuildUwpRecommendationQuery(idx,access,DateTimeOffset.UtcNow.ToUnixTimeSeconds()),role:2,ct:ct,headers:new(){["x-bili-aurora-zone"]="sh001",["x-bili-aurora-eid"]="UlMFQVcABlAH"});
+                ct.ThrowIfCancellationRequested();
+                foreach(var card in DecodeAppRecommendations(data,_backup,ReplyBlockedMids))if(card.Aid<=0||seen.Add(card.Aid))result.Add(card);
+                var next=data["items"].Items().LastOrDefault().Str("idx");
+                if(next.Length==0||next==idx)break;
+                idx=next;
+            }
+            _recommendIdx=idx;_recommendPage=page;return result;
+        }
+        finally{_recommendGate.Release();}
     }
     public static List<VideoCard> DecodeAppRecommendations(JsonNode data,BackupDocument backup,IReadOnlySet<long>? blocked=null)
     {
@@ -23,11 +47,11 @@ public sealed partial class BiliClient
         foreach(var item in data["items"].Items())
         {
             // Native video detail currently handles UGC; unsupported card destinations are skipped.
-            if(item.Str("card_goto")!="av"||item["ad_info"] is not null||item.Long("can_play")!=1)continue;
+            if(item.Str("card_goto")!="av"||item["ad_info"] is not null||item["args"] is not JsonObject)continue;
             var args=item["args"];var player=item["player_args"];var aid=player.Long("aid",item.Long("param"));var bvid=item.Str("bvid");var mid=args.Long("up_id");
             if(aid<=0&&bvid.Length==0||blocked?.Contains(mid)==true||zones?.IsMatch(args.Str("tname"))==true)continue;
-            var reason=item["rcmd_reason"] is JsonValue?item.Str("rcmd_reason"):"";var followed=reason is "已关注" or "新关注";
-            var duration=player.Long("duration");var view=ParseAppCount(item.Str("cover_left_text_1"));var danmaku=ParseAppCount(item.Str("cover_left_text_2"));
+            var reason=(item["left_bottom_rcmd_reason_style"]??item["rcmd_reason_style"]).Str("text",item["rcmd_reason"] is JsonValue?item.Str("rcmd_reason"):"");var followed=reason is "已关注" or "新关注";
+            var duration=player.Long("duration");if(duration<=0){var time=item.Str("cover_right_text").Split(':');if(time.Length is 2 or 3&&time.All(x=>int.TryParse(x,out _)))foreach(var part in time)duration=duration*60+int.Parse(part,CultureInfo.InvariantCulture);}var view=ParseAppCount(item.Str("cover_left_text_1"));var danmaku=ParseAppCount(item.Str("cover_left_text_2"));
             var like=reason.Contains('赞')?ParseAppCount(reason):-1;
             var normalized=new JsonObject{["title"]=item.Str("title"),["duration"]=duration,["is_followed"]=followed,["stat"]=new JsonObject{["view"]=view,["like"]=like}};
             if(filter.Remove(normalized))continue;

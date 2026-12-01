@@ -91,7 +91,7 @@ public sealed partial class MainWindow
         _playback.Player.MediaEnded+=(_,_)=>playerDispatcher.TryEnqueue(async()=>
         {
             if(_closed||PlayerPanel.Visibility!=Visibility.Visible||_playerPhase!="Opened")return;
-            _playerTimer.Stop();DanmakuView.Clear();
+            CaptureHistory(true,true);_playerTimer.Stop();DanmakuView.Clear();
             try{var repeat=(int)_store.Backup.Video.Long("playRepeat");var continued=false;if(repeat==2){Seek(0);_playback.Player.Play();continued=true;}else if(repeat is 1 or 3 or 4)continued=await AdvancePlaybackAsync(false,repeat==3,repeat==4);if(!continued&&_fullScreen&&_store.Backup.Bool("enableAutoExit",true))ToggleFullscreen();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}
         });
         var more=new MenuFlyout();var modes=new MenuFlyoutSubItem{Text="播放顺序"};var modeNames=SourceSettings.RepeatLabels;
@@ -109,7 +109,7 @@ public sealed partial class MainWindow
     private async Task OpenVideoAsync(VideoCard card,bool keepQueue=false,int? part=null,double? progressSeconds=null)
     {
         if(_closed)return;
-        ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
+        CaptureHistory(true);ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
         _autoEnteredFullscreen=false;_relatedLoading=_relatedFailed=false;_relatedState="idle";_relatedCount=0;_relatedApiCode=null;_relatedErrorType=null;_videoApiCode=null;_videoErrorType=null;_videoStage="details";if(!keepQueue)_queue.Clear();
         _sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
@@ -160,7 +160,7 @@ public sealed partial class MainWindow
     private async Task OpenPartAsync(CancellationToken ct,int? quality=null)
     {
         if(_closed||_details is null)return;
-        var version=++_sourceVersion;
+        CaptureHistory(true);var version=++_sourceVersion;
         ResetSubtitles();_danmakuSegments.Reset(_cid,ct);
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;
         _playerPhase="Resolving";_resolvedSource=null;_playback.Stop();_playerTimer.Stop();PlayerBusy.IsActive=true;DanmakuView.Clear();
@@ -227,14 +227,14 @@ public sealed partial class MainWindow
         var playing=_playback.Player.PlaybackSession.PlaybackState==MediaPlaybackState.Playing;
         if(playing&&!_autoEnteredFullscreen&&_store.Backup.Bool("enableAutoEnter")&&PlayerPanel.Visibility==Visibility.Visible){_autoEnteredFullscreen=true;if(!_fullScreen&&AppWindow.Presenter.Kind!=AppWindowPresenterKind.CompactOverlay)ToggleFullscreen();}
         PlayPauseIcon.Glyph=playing?"\uE769":"\uE768";
-        DanmakuView.SetPaused(!playing);
+        if(!playing)CaptureHistory(true);DanmakuView.SetPaused(!playing);
         if(playing && PlayerPanel.Visibility==Visibility.Visible && !_isHidden)_playerTimer.Start();else _playerTimer.Stop();
         UpdatePlayer();
     }
     private void UpdatePlayer()
     {
         if(_closed||PlayerPanel.Visibility!=Visibility.Visible || _isHidden)return;
-        UpdateSubtitleText();
+        UpdateSubtitleText();CaptureHistory();
         if(_danmakuNeedsDisplay)ApplyCurrentDanmaku();
         var session=_playback.Player.PlaybackSession;
         PlayPauseIcon.Glyph=session.PlaybackState==MediaPlaybackState.Playing?"\uE769":"\uE768";
@@ -280,7 +280,7 @@ public sealed partial class MainWindow
     private async void Part_SelectionChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_closed||_changingSource || PartBox.SelectedItem is not VideoPart part || _playerLoad is null)return;
-        _cid=part.Cid;_resumePosition=_linkPosition=null;
+        CaptureHistory(true);_cid=part.Cid;_resumePosition=_linkPosition=null;_playerPhase="Resolving";
         try{await OpenPartAsync(_playerLoad.Token);if(_playerTab=="comments")await LoadCommentsAsync(false,_playerLoad.Token);}catch(Exception ex){Report(ex);}
     }
     private void Danmaku_Toggled(object sender,RoutedEventArgs e)
@@ -342,7 +342,7 @@ public sealed partial class MainWindow
     private void ClosePlayer_Click(object sender,RoutedEventArgs e)=>ClosePlayer();
     private void ClosePlayer()
     {
-        ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
+        CaptureHistory(true);ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
         _relatedLoading=_relatedFailed=false;_relatedState="idle";UpdateRelatedStatus();_sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
         _playerPageLoad?.Cancel();PlayerSubPage.Visibility=Visibility.Collapsed;PlayerSubPage.Content=null;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;PlayerBusy.IsActive=false;RelatedList.ItemsSource=null;_changingSource=true;PartBox.ItemsSource=null;QualityBox.Items.Clear();_changingSource=false;
         _quickSeekTimer?.Stop();_mouseTapTimer?.Stop();QuickSeekButton.Visibility=Visibility.Collapsed;if(_holding)_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;
@@ -611,7 +611,7 @@ public sealed partial class MainWindow
     }
     private void WritePlaybackDiagnostic()
     {
-        var diagnostic=new JsonObject{["phase"]=_playerPhase,["stage"]=_videoStage,["errorType"]=_videoErrorType,["apiCode"]=_videoApiCode,["relatedState"]=_relatedState,["relatedCount"]=_relatedCount,["relatedErrorType"]=_relatedErrorType,["relatedApiCode"]=_relatedApiCode,["positionSeconds"]=_playback.Player.PlaybackSession.Position.TotalSeconds,["durationSeconds"]=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds};
+        var diagnostic=new JsonObject{["phase"]=_playerPhase,["stage"]=_videoStage,["errorType"]=_videoErrorType,["apiCode"]=_videoApiCode,["relatedState"]=_relatedState,["relatedCount"]=_relatedCount,["relatedErrorType"]=_relatedErrorType,["historyStatus"]=_historyStatus,["relatedApiCode"]=_relatedApiCode,["positionSeconds"]=_playback.Player.PlaybackSession.Position.TotalSeconds,["durationSeconds"]=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds};
         try{AppStore.AtomicWrite(Path.Combine(AppStore.Root,"playback-diagnostic.json"),System.Text.Encoding.UTF8.GetBytes(diagnostic.ToJsonString(BackupDocument.JsonOptions)));}catch(IOException){}catch(UnauthorizedAccessException){}
     }
 }
