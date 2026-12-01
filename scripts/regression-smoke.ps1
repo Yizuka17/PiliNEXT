@@ -1,24 +1,32 @@
 param(
     [ValidateSet('x64','ARM64')][string]$Architecture='x64',
     [switch]$Ui,
+    [switch]$UiOnly,
+    [ValidateSet('ui','content-ui','detail-ui','idle-ui')][string[]]$UiMode=@('ui','content-ui','detail-ui','idle-ui'),
     [string]$AccountBackup,
     [switch]$Package,
     [ValidateRange(60,1800)][int]$TimeoutSeconds=600
 )
 $ErrorActionPreference='Stop'
+if($UiOnly -and ($Package -or $AccountBackup)){throw '-UiOnly reuses the existing published app; do not combine it with -Package or -AccountBackup.'}
+if($UiOnly){$Ui=$true}
 $root=Split-Path $PSScriptRoot -Parent
 $rid=if($Architecture -eq 'ARM64'){'win-arm64'}else{'win-x64'}
 $report=Join-Path $root ('verification\regression-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6))
 New-Item -ItemType Directory -Path $report -Force|Out-Null
 $results=[ordered]@{}
+$stageDetails=[ordered]@{}
 $failed=$false
 function Invoke-Stage([string]$Name,[scriptblock]$Body) {
     Write-Host "=== $Name ==="
-    try { & $Body; $results[$Name]='PASS' }
-    catch { $results[$Name]='FAIL'; $script:failed=$true; Write-Warning "$Name failed. See the local report and console." }
+    $detail=[ordered]@{status='RUNNING';errorType=$null;message=$null}
+    $stageDetails[$Name]=$detail
+    try { & $Body; $results[$Name]='PASS';$detail.status='PASS' }
+    catch { $results[$Name]='FAIL';$detail.status='FAIL';$detail.errorType=$_.Exception.GetType().Name;$detail.message=$_.Exception.Message;$script:failed=$true;Write-Warning "${Name}: $($detail.message)" }
 }
 Push-Location $root
 try {
+    if(!$UiOnly){
     Invoke-Stage 'core' {
         & dotnet run --project tests/PiliPiliNEXT.Checks -c Release
         if($LASTEXITCODE -ne 0){throw 'Core checks failed'}
@@ -35,29 +43,58 @@ try {
             if($LASTEXITCODE -ne 0){throw 'Read-only account checks failed'}
         }
     }
-    if($Ui -and $results['build'] -eq 'PASS') {
+    }
+    if($Ui -and ($UiOnly -or $results['build'] -eq 'PASS')) {
         if(Get-Process -Name PiliPiliNEXT -ErrorAction SilentlyContinue){throw 'Close all PiliPiliNEXT windows before UI regression.'}
         $publish=Get-Content -LiteralPath "artifacts/publish-$rid.json" -Raw|ConvertFrom-Json
         $exe=Join-Path $publish.Directory 'PiliPiliNEXT.exe'
-        foreach($mode in @('ui','content-ui','detail-ui','idle-ui')) {
+        if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Published app missing. Run the full -Ui regression first.'}
+        foreach($mode in $UiMode) {
             Invoke-Stage $mode {
                 $path=Join-Path $report "$mode.json"
+                $detail=$stageDetails[$mode]
+                $detail['reportStatus']='MISSING';$detail['passedChecks']=0;$detail['failedChecks']=@();$detail['exitCode']=$null;$detail['timedOut']=$false
+                $watch=[Diagnostics.Stopwatch]::StartNew()
                 $process=Start-Process -FilePath $exe -ArgumentList @("--verify-$mode",('"'+$path+'"'),'--verify-exit') -PassThru
                 try {
-                    if(!$process.WaitForExit($TimeoutSeconds*1000)){throw 'UI timeout'}
-                    if($process.ExitCode -ne 0){throw 'UI process failed'}
-                    if(!(Test-Path -LiteralPath $path)){throw 'UI report missing'}
-                    $json=Get-Content -LiteralPath $path -Raw|ConvertFrom-Json
-                    if($json.PSObject.Properties.Name -contains 'errorType'){throw 'UI reported exception'}
-                    $bad=@($json.PSObject.Properties|Where-Object{$_.Value -is [bool] -and !$_.Value})
-                    if($bad.Count){Write-Warning ('Failed checks: '+($bad.Name -join ', '));throw 'UI checks failed'}
-                }finally{if(!$process.HasExited){$process.Kill();$process.WaitForExit()};$process.Dispose()}
+                    # Preserve the process verdict independently of the in-app checks.
+                    # Hold the process handle before waiting so ExitCode remains accessible.
+                    $null=$process.Handle
+                    $exited=$process.WaitForExit($TimeoutSeconds*1000)
+                    $detail['timedOut']=!$exited
+                    if($exited){$detail['exitCode']=$process.ExitCode}
+                    if(Test-Path -LiteralPath $path -PathType Leaf){
+                        $detail['reportStatus']='INVALID'
+                        $json=Get-Content -LiteralPath $path -Raw|ConvertFrom-Json -ErrorAction Stop
+                        $bad=@($json.PSObject.Properties|Where-Object{$_.Value -is [bool] -and !$_.Value})
+                        $detail['passedChecks']=@($json.PSObject.Properties|Where-Object{$_.Value -is [bool] -and $_.Value}).Count
+                        $detail['failedChecks']=@($bad|ForEach-Object{$_.Name})
+                        if($json.PSObject.Properties.Name -contains 'errorType'){$detail['reportStatus']='FAIL';$detail['reportErrorType']=$json.errorType}
+                        elseif($bad.Count){$detail['reportStatus']='FAIL'}
+                        elseif($mode -eq 'ui' -and ($json.feedReturns -ne $true -or $json.'no-unhandled-xaml-errors' -ne $true -or $json.'idle-native-media-released' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
+                        elseif($mode -eq 'content-ui' -and $json.'native-content-no-unhandled' -ne $true){$detail['reportStatus']='INCOMPLETE'}
+                        elseif($mode -eq 'detail-ui' -and $json.'no-unhandled-xaml-errors' -ne $true){$detail['reportStatus']='INCOMPLETE'}
+                        elseif($mode -eq 'idle-ui' -and @('visibleHome','hiddenHome','Mica','Acrylic','Solid'|Where-Object{$null -eq $json.$_}).Count){$detail['reportStatus']='INCOMPLETE'}
+                        else{$detail['reportStatus']='PASS'}
+                    }
+                    Write-Host "Report=$($detail.reportStatus); Checks=$($detail.passedChecks); ExitCode=$($detail.exitCode); Timeout=$($detail.timedOut)"
+                    if($detail.failedChecks.Count){Write-Warning ('Failed checks: '+($detail.failedChecks -join ', '))}
+                    if(!$exited){throw "UI process timed out after $TimeoutSeconds seconds (report: $($detail.reportStatus))."}
+                    if($null -eq $detail.exitCode){throw "UI exit code unavailable (report: $($detail.reportStatus))."}
+                    if($detail.exitCode -ne 0){throw "UI process exited with code $($detail.exitCode) (report: $($detail.reportStatus))."}
+                    if($detail.reportStatus -ne 'PASS'){throw "UI report status: $($detail.reportStatus)."}
+                }finally{
+                    $detail['elapsedSeconds']=[Math]::Round($watch.Elapsed.TotalSeconds,2)
+                    if(!$process.HasExited){$process.Kill();$process.WaitForExit()}
+                    $process.Dispose()
+                }
             }
         }
     }
     if($Package -and $results['build'] -eq 'PASS'){Invoke-Stage 'msix' { & "$PSScriptRoot/build-msix.ps1" -Architecture $Architecture }}
 } finally {
     $results|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $report 'summary.json') -Encoding utf8
+    $stageDetails|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $report 'stage-details.json') -Encoding utf8
     Pop-Location
     Write-Host "Report: $report"
 }
