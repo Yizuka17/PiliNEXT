@@ -974,6 +974,23 @@
         "source precise prompt queue and layout, custom color editor, vote/category change/segment submission, user profile and server status, optional view statistics (not transmitted), offline segments, PGC gRPC clip source, exact seek/resume/overlap timing and native UI tests",
         "explicit deviation: only HTTPS, no automatic redirects, no external writes; unknown PGC clip types ignored"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/live_room/controller.dart::onMessage,addDm,_fetchBlockRules,getSuperChatMsg,clearSC; lib/pages/live_room/widgets/chat_panel.dart; lib/models_new/live/live_danmaku/{danmaku_msg,live_emote}.dart; lib/models_new/live/live_medal_wall/uinfo_medal.dart; lib/models_new/live/live_superchat/{item,data}.dart; lib/http/live.dart::getLiveInfoByUser,superChatMsg; lib/utils/storage_pref.dart",
+      "target": "LiveRich.cs, LiveRoom.cs, Controls/LiveMessageView.cs, MainWindow.Live.cs, MainWindow.xaml, MainWindow.SettingsPort.cs, LiveChecks.cs",
+      "ported": [
+        "typed live events and rich metadata, illuminated medal colors, reply name, inline and standalone emotes, virtualized chat rows with viewport-limited images",
+        "source shield-info read and keyword/user rules; source SC metadata and history, separate bounded SC list, valid/persistent/disabled preference, 10-second maximum fullscreen overlay and scale/opacity preferences",
+        "bounded ID deduplication and room reset, no history replay into overlay, no external write actions"
+      ],
+      "validation": [
+        "4 core fixture groups and 2 native UI fixture groups added; Windows build, source SC expiry behavior, real API responses and visual layout not tested"
+      ],
+      "pending": [
+        "source exact SC cards and full-screen geometry, emote animation/precise DPI sizing, live reply/mention send and sender menu, block rule editing, report actions, rank panel, emote and medal selectors, room entry and reconnect behavior",
+        "explicit deviation: trusted HTTPS Bilibili CDN images only; source fixed controller does not dispatch gift events to chat, so no gift spam added"
+      ]
     }
   ]
 }
