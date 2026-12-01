@@ -59,7 +59,11 @@ public sealed class BackupDocument
     public string Csrf(int role = 0) => AccountFor(role)?["cookies"]?["bili_jct"]?.GetValue<string>() ?? "";
     public string Mid(int role = 0) => AccountFor(role)?["cookies"]?["DedeUserID"]?.GetValue<string>() ?? "0";
     public bool Bool(string key, bool fallback = false) => Settings[key] is JsonValue v && v.TryGetValue<bool>(out var result) ? result : fallback;
-    public double Number(string key, double fallback = 0) => Settings[key] is JsonValue v && v.TryGetValue<double>(out var result) && double.IsFinite(result) ? result : fallback;
+    public double Number(string key,double fallback=0)
+    {
+        if(Settings[key] is not JsonValue value||value.GetValueKind()!=JsonValueKind.Number)return fallback;
+        return double.TryParse(value.ToJsonString(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var result)&&double.IsFinite(result)?result:fallback;
+    }
     public string Text(string key, string fallback = "") => Settings[key] is JsonValue v && v.TryGetValue<string>(out var result) ? result : fallback;
     public void Set(string key, bool value) => Settings[key] = value;
     public void Set(string key, double value) => Settings[key] = value;

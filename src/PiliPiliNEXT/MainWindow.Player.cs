@@ -192,7 +192,7 @@ public sealed partial class MainWindow
         var allowRelated=_store.Backup.Bool("showRelatedVideo",true);
         CommentsTab.Visibility=allowReplies?Visibility.Visible:Visibility.Collapsed;RelatedTab.Visibility=allowRelated?Visibility.Visible:Visibility.Collapsed;
         if(initial&&allowReplies&&_store.Backup.Bool("defaultShowComment"))_playerTab="comments";
-        if(_playerTab=="comments"&&!allowReplies||_playerTab=="related"&&!allowRelated)_playerTab=_portraitPlayer?"intro":allowReplies?"comments":"intro";
+        if(_playerTab=="comments"&&!allowReplies||_playerTab=="related"&&!allowRelated)_playerTab=_portraitPlayer?"intro":allowRelated?"related":allowReplies?"comments":"intro";
         SelectPlayerTab();
     }
     private void UpdatePlayerTimer()

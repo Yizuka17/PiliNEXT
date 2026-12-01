@@ -673,6 +673,22 @@
         "source recommendation marker, full PGC and feedback cards, live endpoint regression, source precise retained-list cursor",
         "WebDAV real server authentication/restore validation; intentionally reject insecure remote HTTP"
       ]
+    },
+    {
+      "status": "native integration refinement, not released",
+      "source": "lib/pages/rcmd/controller.dart::onRefresh;lib/utils/storage_pref.dart;lib/pages/setting/view.dart",
+      "target": "src/PiliPiliNEXT.Core/BackupDocument.cs;src/PiliPiliNEXT/MainWindow.xaml.cs,MainWindow.SettingsPort.cs,MainWindow.Player.cs",
+      "ported": [
+        "retain only explicit recommendation refresh, never unrelated previous page content",
+        "read newly written integer and decimal setting values without serialization roundtrip",
+        "initial portrait settings layout uses measured or root width"
+      ],
+      "validation": [
+        "integer/decimal regression fixture added; Windows compile and UI execution pending"
+      ],
+      "pending": [
+        "real account recommendation refresh and touch navigation verification"
+      ]
     }
   ]
 }

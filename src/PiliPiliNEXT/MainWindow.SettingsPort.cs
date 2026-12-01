@@ -25,10 +25,10 @@ public sealed partial class MainWindow
         }
         layout.Children.Add(list);var divider=new Border{Background=(Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"]};Grid.SetColumn(divider,1);layout.Children.Add(divider);
         var host=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};Grid.SetColumn(host,2);layout.Children.Add(host);
-        var portrait=false;
+        var portrait=Root.ActualWidth<720;
         void Layout()
         {
-            var narrow=layout.ActualWidth<720;
+            var narrow=(layout.ActualWidth>0?layout.ActualWidth:Root.ActualWidth)<720;
             if(narrow){layout.ColumnDefinitions[0].Width=new(1,GridUnitType.Star);layout.ColumnDefinitions[1].Width=new(0);layout.ColumnDefinitions[2].Width=new(0);Grid.SetColumn(host,0);list.Visibility=list.SelectedIndex<0?Visibility.Visible:Visibility.Collapsed;host.Visibility=list.SelectedIndex<0?Visibility.Collapsed:Visibility.Visible;divider.Visibility=Visibility.Collapsed;}
             else{layout.ColumnDefinitions[0].Width=new(4,GridUnitType.Star);layout.ColumnDefinitions[1].Width=new(1);layout.ColumnDefinitions[2].Width=new(6,GridUnitType.Star);Grid.SetColumn(host,2);list.Visibility=host.Visibility=divider.Visibility=Visibility.Visible;if(list.SelectedIndex<0)list.SelectedIndex=0;}
             portrait=narrow;
@@ -50,7 +50,7 @@ public sealed partial class MainWindow
         {var toggle=new ToggleSwitch{Header=label,IsOn=backup.Bool(key,fallback)};toggle.Toggled+=(_,_)=>{backup.Set(key,toggle.IsOn);Save(key);};stack.Children.Add(toggle);}
         void Choice(string label,string key,(int Id,string Label)[] options,int fallback,bool video=false)
         {
-            var target=video?backup.Video:backup.Settings;var current=(int)target.Long(key,fallback);
+            var target=video?backup.Video:backup.Settings;var current=(int)Math.Clamp(target.Double(key,fallback),int.MinValue,int.MaxValue);
             var combo=new ComboBox{Header=label,HorizontalAlignment=HorizontalAlignment.Stretch};
             foreach(var option in options)combo.Items.Add(new ComboBoxItem{Content=option.Label,Tag=option.Id});
             if(!options.Any(x=>x.Id==current))combo.Items.Add(new ComboBoxItem{Content="当前值："+current,Tag=current});
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
         {
             var target=video?backup.Video:backup.Settings;var original=target.Double(key,fallback);
             var box=new NumberBox{Header=label,Minimum=min,Maximum=max,SmallChange=step,LargeChange=step*5,Value=Math.Clamp(original,min,max),SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Compact};
-            box.ValueChanged+=(_,e)=>{if(!double.IsFinite(e.NewValue))return;var value=Math.Clamp(e.NewValue,min,max);target[key]=step==1?JsonValue.Create((int)Math.Round(value)):JsonValue.Create(Math.Round(value,3));Save(key);};stack.Children.Add(box);
+            box.ValueChanged+=(_,e)=>{if(!double.IsFinite(e.NewValue))return;var value=Math.Clamp(e.NewValue,min,max);if(step==1)target[key]=(int)Math.Round(value);else target[key]=Math.Round(value,3);Save(key);};stack.Children.Add(box);
         }
         void Pattern(string label,string key)
         {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10" xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap uap10 desktop6 rescap">
-  <Identity Name="PiliPiliNEXT" Publisher="CN=muyan" Version="0.1.7.0" ProcessorArchitecture="x64"/>
+  <Identity Name="PiliPiliNEXT" Publisher="CN=muyan" Version="0.1.8.0" ProcessorArchitecture="x64"/>
   <Properties><DisplayName>PiliPiliNEXT</DisplayName><PublisherDisplayName>Yizuka17</PublisherDisplayName><Description>PiliPiliNEXT</Description><Logo>PackageAssets\StoreLogo.png</Logo><desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization></Properties>
   <Resources><Resource Language="zh-CN"/><Resource Language="en-US"/></Resources>
   <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>

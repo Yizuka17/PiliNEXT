@@ -172,12 +172,12 @@ public sealed partial class MainWindow : Window
         Header.Visibility=_section=="首页"?Visibility.Collapsed:Visibility.Visible;
         MoreButton.Visibility=Visibility.Collapsed;
     }
-    private async Task LoadFeedAsync(bool reset)
+    private async Task LoadFeedAsync(bool reset,bool retainRecommendation=false)
     {
         if(_loading || _closed) return;
         var ct=_pageLoad.Token; _loading=true; Busy.IsActive=true; MoreButton.IsEnabled=false;
         var recommendation=_section=="首页"&&_feed=="推荐";
-        var retained=reset&&recommendation&&_store.Backup.Bool("enableSaveLastData",true)?_videos.ToArray():Array.Empty<VideoCard>();
+        var retained=reset&&retainRecommendation&&recommendation&&_store.Backup.Bool("enableSaveLastData",true)?_videos.ToArray():Array.Empty<VideoCard>();
         if(reset) { _page=0;if(retained.Length==0)_videos.Clear(); EmptyPanel.Visibility=Visibility.Collapsed; }
         try
         {
@@ -282,7 +282,7 @@ public sealed partial class MainWindow : Window
         if(_section=="用户投稿"){await ShowUserAsync(_memberMid,false);return;}
         if(_section=="收藏"&&_folder==0){BeginPage();await ShowFoldersAsync();return;}
         if(_section=="每周必看"&&_weeklyNumber==0){BeginPage();await ShowPopularAsync(false);return;}
-        BeginPage();ShowFeed();await LoadFeedAsync(true);
+        BeginPage();ShowFeed();await LoadFeedAsync(true,retainRecommendation:true);
     }
     private async void More_Click(object sender,RoutedEventArgs e) => await LoadFeedAsync(false);
     private async void VideoGrid_ItemClick(object sender,ItemClickEventArgs e)

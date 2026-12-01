@@ -21,6 +21,8 @@ internal static class SettingsChecks
         Check(filter.Remove(JsonNode.Parse("""{"title":"normal","duration":60,"stat":{"view":1000,"like":10}}""")!),"recommend minimum like ratio");
         Check(!filter.Remove(JsonNode.Parse("""{"title":"blocked","is_followed":true}""")!)&&filter.Remove(JsonNode.Parse("""{"title":"blocked","is_followed":true}""")!,true),"related filtering has no followed exemption");
         Check(settings.Video.Bool("future"),"unknown video setting survives reads");
+        settings.Settings["defaultVideoQa"]=120;settings.Settings["danmakuFontScale"]=1.25;settings.Settings["invalidNumeric"]="120";
+        Check(settings.Number("defaultVideoQa",80)==120&&settings.Number("danmakuFontScale")==1.25&&settings.Number("invalidNumeric",80)==80,"new integer and decimal settings are read immediately without JSON roundtrip; string types are not coerced");
         var app=JsonNode.Parse("""{"items":[{"card_goto":"av","can_play":1,"param":"123","title":"test","cover_left_text_1":"1.2万","cover_left_text_2":"50","player_args":{"duration":60,"cid":456},"args":{"up_name":"fixture","up_id":7,"tname":"科技"},"rcmd_reason":"1000赞"},{"card_goto":"ad_av","can_play":1,"param":"456"}]}""")!;
         Check(BiliClient.DecodeAppRecommendations(app,new()).Single() is {Aid:123,Cid:456,Duration:"1:00",Stats:"1.2万"},"App recommendation card decoding and ad exclusion");
         settings.Set("banWordForZone","科技");Check(BiliClient.DecodeAppRecommendations(app,settings).Count==0,"App recommendation zone regex");
