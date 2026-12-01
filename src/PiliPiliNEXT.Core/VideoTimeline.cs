@@ -41,8 +41,11 @@ public static class VideoTimeline
         =>width>0&&height>0&&width<=8192&&height<=8192&&(ulong)width*height<=36_000_000?((int)width,(int)height):null;
     public static string ScreenshotName(long cid,double seconds)
     {
-        var time=TimeSpan.FromSeconds(double.IsFinite(seconds)?Math.Clamp(seconds,0,365*24*3600):0);
-        var label=time.TotalHours>=1?FormattableString.Invariant($"{(long)time.TotalHours}-{time.Minutes:00}-{time.Seconds:00}"):FormattableString.Invariant($"{(long)time.TotalMinutes}-{time.Seconds:00}");
+        seconds=double.IsFinite(seconds)?Math.Clamp(seconds,0,365*24*3600):0;
+        var ms=(long)Math.Round(seconds*1000,MidpointRounding.AwayFromZero);
+        var time=TimeSpan.FromMilliseconds(ms);
+        // Original formatDuration receives positionInMilliseconds / 1000 (Dart double).
+        var label=ms==0?"00-00":time.TotalHours>=1?FormattableString.Invariant($"{(long)time.TotalHours:00}-{time.Minutes:00}-{time.Seconds:00}.{time.Milliseconds:000}"):FormattableString.Invariant($"{time.Minutes:00}-{time.Seconds:00}.{time.Milliseconds:000}");
         return FormattableString.Invariant($"screenshot_{cid}_{label}");
     }
     public static double HoverSeconds(double x,double width,double duration,double barHeight=3.5)
