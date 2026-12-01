@@ -656,6 +656,23 @@
         "mpv-specific settings, full subtitle/SMTC metadata, hardware capability fallback, live codec selection and cellular policies",
         "WebDAV, comment records/antifraud, dynamic unread scheduler, original navigation customization and typography"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/setting/models/recommend_settings.dart;lib/pages/rcmd/controller.dart::customGetData,handleListResponse;lib/http/video.dart::rcmdVideoListApp,_filterAppRcmd;lib/models/home/rcmd/result.dart;lib/pages/webdav/view.dart,webdav.dart",
+      "target": "src/PiliPiliNEXT.Core/AppRecommendations.cs,WebDavSettings.cs,BiliClient.cs;src/PiliPiliNEXT/MainWindow.SettingsPort.cs,MainWindow.xaml.cs;tests/PiliPiliNEXT.Checks/SettingsChecks.cs",
+      "ported": [
+        "App/Web recommendation switch with upstream parameters and UGC card parsing; App zone regex and ad exclusion",
+        "refresh retention prepends fresh cards and bounds retained history; bounded empty-filter-page recovery",
+        "WebDAV form, explicit confirmation, original directory and desktop file format, HTTPS transport and bounded restore, DPAPI local settings storage"
+      ],
+      "validation": [
+        "offline App parsing and WebDAV URI fixtures added; not run; no live WebDAV upload or authenticated App recommendation executed"
+      ],
+      "pending": [
+        "source recommendation marker, full PGC and feedback cards, live endpoint regression, source precise retained-list cursor",
+        "WebDAV real server authentication/restore validation; intentionally reject insecure remote HTTP"
+      ]
     }
   ]
 }

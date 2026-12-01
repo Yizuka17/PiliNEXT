@@ -99,8 +99,9 @@ public sealed partial class MainWindow
                 codecPanel.Children.Add(ActionButton("保存解码优先级",()=>{backup.Settings["preferCodecs"]=new JsonArray(order.Select(x=>(JsonNode?)JsonValue.Create(x)).ToArray());Save("preferCodecs");Tip("已保存");}));stack.Children.Add(codecPanel);
                 Note("当前为 Windows MediaPlayer 原生播放引擎；画质、音质与格式按可用流回退。硬解、缓冲、CDN、蜂窝网络专属偏好及 mpv 参数尚未实现，原备份字段仍保留。杜比和 Hi-Res 能否播放取决于系统解码支持。");break;
             case "推荐流设置":
-                Group("过滤器");Pattern("标题关键词过滤","banWordForRecommend");Number("最低点赞率 (%)","minLikeRatioForRecommend",0,0,100);Number("最短视频时长 (秒)","minDurationForRcmd",0,0,86400);Number("最低播放量","minPlayForRcmd",0,0,100000000);Switch("已关注UP豁免推荐过滤","exemptFilterForFollowed");Switch("过滤器也应用于详情页相关视频","applyFilterToRelatedVideos");
-                Note("目前仅接入 Web 推荐源；App 端推荐、分区过滤及刷新保留内容尚未实现。已关注豁免依赖接口返回关注标记。");break;
+                Switch("首页使用app端推荐","appRcmd",true);Switch("保留首页推荐刷新","enableSaveLastData",true);
+                Group("过滤器");Pattern("标题关键词过滤","banWordForRecommend");Pattern("分区关键词过滤（App 推荐）","banWordForZone");Number("最低点赞率 (%)","minLikeRatioForRecommend",0,0,100);Number("最短视频时长 (秒)","minDurationForRcmd",0,0,86400);Number("最低播放量","minPlayForRcmd",0,0,100000000);Switch("已关注UP豁免推荐过滤","exemptFilterForFollowed");Switch("过滤器也应用于详情页相关视频","applyFilterToRelatedVideos");
+                Note("App 推荐按原版 Android 请求及卡片结构接入；当前仅支持普通视频卡片。已关注豁免依赖接口返回关注标记，App 端使用推荐理由。上次看到位置的提示标记尚未实现。");break;
             case "评论设置":
                 Switch("显示视频评论","showVideoReply");Switch("显示番剧评论","showBangumiReply");Number("评论折叠行数（0 不折叠）","replyLengthLimit",6,0,100);Switch("屏蔽带货评论","antiGoodsReply",false);Switch("屏蔽只包含@的评论","blockAtOnlyReply",false);
                 var atLimit=new NumberBox{Header="屏蔽评论@数量（0 不限制）",Minimum=0,Maximum=100,Value=Math.Clamp(backup.Number("blockReplyAtCount",0),0,100),SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Compact};atLimit.ValueChanged+=(_,e)=>{if(!double.IsFinite(e.NewValue))return;if(e.NewValue<=0)backup.Settings.Remove("blockReplyAtCount");else backup.Settings["blockReplyAtCount"]=(int)e.NewValue;Save("blockReplyAtCount");};stack.Children.Add(atLimit);
@@ -118,7 +119,33 @@ public sealed partial class MainWindow
             case "其它设置":
                 Switch("显示热门推荐","showHotRcmd",false);Switch("收藏夹播放全部","enablePlayAll");Switch("大家都在搜","enableHotKey");Switch("展示追番时间表","showPgcTimeline");Switch("使用外部浏览器打开链接","openInBrowser",false);Switch("接入 SMTC","enableSmtc",false);
                 var eco=new ToggleSwitch{Header="节能模式",IsOn=_store.Bool("eco",true)};eco.Toggled+=(_,_)=>{_store.Set("eco",eco.IsOn);_playerTimer.Interval=TimeSpan.FromMilliseconds(eco.IsOn?500:250);DanmakuView.Density=eco.IsOn?.7:1;};stack.Children.Add(eco);break;
-            case "WebDAV 设置":Note("WebDAV 同步尚未实现。导入的 WebDAV 配置将原样保留在本地加密设置中。");break;
+            case "WebDAV 设置":
+                var address=new TextBox{Header="地址",Text=backup.Text("webdavUri"),PlaceholderText="https://example.com/dav/"};
+                var user=new TextBox{Header="用户",Text=backup.Text("webdavUsername")};
+                var password=new PasswordBox{Header="密码",Password=backup.Text("webdavPassword")};
+                var directory=new TextBox{Header="路径",Text=backup.Text("webdavDirectory","/")};
+                stack.Children.Add(address);stack.Children.Add(user);stack.Children.Add(password);stack.Children.Add(directory);
+                Note("与原版兼容：路径下的 Pilipili/piliplus_settings_desktop.json。备份文件可能包含 WebDAV 密码等设置字段，不包含账户 Cookie；请使用可信的 HTTPS 服务。");
+                var davBusy=false;var davStatus=Text("",12);stack.Children.Add(davStatus);
+                async Task Dav(string operation)
+                {
+                    if(davBusy)return;var ct=_pageLoad.Token;davBusy=true;
+                    try
+                    {
+                        var config=WebDavConfig.Create(address.Text,user.Text,password.Password,directory.Text);
+                        if(operation=="恢复"&&!await ConfirmLibraryAsync("恢复设置","将覆盖当前设置与视频偏好，账户数据不变。继续？"))return;
+                        if(operation=="备份"&&!await ConfirmLibraryAsync("备份设置","将设置 JSON 上传至配置的 WebDAV 服务，可能包含 WebDAV 密码，并覆盖远端同名备份。继续？"))return;
+                        ct.ThrowIfCancellationRequested();using var client=new WebDavSettingsClient(config);
+                        if(operation=="保存"){await client.EnsureFolderAsync(ct);ct.ThrowIfCancellationRequested();backup.Set("webdavUri",address.Text);backup.Set("webdavUsername",user.Text);backup.Set("webdavPassword",password.Password);backup.Set("webdavDirectory",directory.Text);_store.Save();}
+                        else if(operation=="备份"){backup.Set("webdavUri",address.Text);backup.Set("webdavUsername",user.Text);backup.Set("webdavPassword",password.Password);backup.Set("webdavDirectory",directory.Text);_store.Save();await client.BackupAsync(backup.ExportSettings(),ct);}
+                        else{var json=await client.RestoreAsync(ct);ct.ThrowIfCancellationRequested();backup.ImportSettings(json);_store.Save();_feedCache.Clear();InvalidateSettingsCache("defaultDynamicType");ShowOriginalSettings();}
+                        if(!ct.IsCancellationRequested){davStatus.Text=operation+"成功";Tip(operation+"成功");}
+                    }
+                    catch(OperationCanceledException){if(!ct.IsCancellationRequested)davStatus.Text="请求超时，请重试";}
+                    catch(Exception ex){if(!ct.IsCancellationRequested)davStatus.Text=ex is FormatException or InvalidOperationException?ex.Message:"WebDAV 请求失败，请检查地址、认证和网络。";}
+                    finally{davBusy=false;}
+                }
+                stack.Children.Add(AsyncButton("保存并检查配置",()=>Dav("保存")));stack.Children.Add(AsyncButton("备份设置",()=>Dav("备份")));stack.Children.Add(AsyncButton("恢复设置",()=>Dav("恢复")));break;
             default:Note("此页尚未完成移植。");break;
         }
         return Scroller(stack);
@@ -127,7 +154,7 @@ public sealed partial class MainWindow
     private void InvalidateSettingsCache(string key)
     {
         if(key is "recommendCardWidth" or "smallCardWidth")ReflowCards();
-        if(key is "banWordForRecommend" or "minLikeRatioForRecommend" or "minDurationForRcmd" or "minPlayForRcmd" or "exemptFilterForFollowed" or "applyFilterToRelatedVideos")_feedCache.Clear();
+        if(key is "appRcmd" or "enableSaveLastData" or "banWordForZone" or "banWordForRecommend" or "minLikeRatioForRecommend" or "minDurationForRcmd" or "minPlayForRcmd" or "exemptFilterForFollowed" or "applyFilterToRelatedVideos")_feedCache.Clear();
         if(key is "banWordForDyn" or "antiGoodsDyn" or "defaultDynamicType" or "dynamicsShowAllFollowedUp" or "expandDynLivePanel")
         {
             foreach(var state in _dynamicViews.Values)state.Controller.Dispose();_dynamicViews.Clear();_dynamicTab=null;_dynamicShowLive=null;_dynamicPortalReady=false;

@@ -21,6 +21,12 @@ internal static class SettingsChecks
         Check(filter.Remove(JsonNode.Parse("""{"title":"normal","duration":60,"stat":{"view":1000,"like":10}}""")!),"recommend minimum like ratio");
         Check(!filter.Remove(JsonNode.Parse("""{"title":"blocked","is_followed":true}""")!)&&filter.Remove(JsonNode.Parse("""{"title":"blocked","is_followed":true}""")!,true),"related filtering has no followed exemption");
         Check(settings.Video.Bool("future"),"unknown video setting survives reads");
+        var app=JsonNode.Parse("""{"items":[{"card_goto":"av","can_play":1,"param":"123","title":"test","cover_left_text_1":"1.2万","cover_left_text_2":"50","player_args":{"duration":60,"cid":456},"args":{"up_name":"fixture","up_id":7,"tname":"科技"},"rcmd_reason":"1000赞"},{"card_goto":"ad_av","can_play":1,"param":"456"}]}""")!;
+        Check(BiliClient.DecodeAppRecommendations(app,new()).Single() is {Aid:123,Cid:456,Duration:"1:00",Stats:"1.2万"},"App recommendation card decoding and ad exclusion");
+        settings.Set("banWordForZone","科技");Check(BiliClient.DecodeAppRecommendations(app,settings).Count==0,"App recommendation zone regex");
+        var dav=WebDavConfig.Create("https://example.com/dav/","fixture","not-real","/我的备份/");
+        Check(dav.File.AbsoluteUri=="https://example.com/dav/%E6%88%91%E7%9A%84%E5%A4%87%E4%BB%BD/Pilipili/piliplus_settings_desktop.json","WebDAV source desktop filename and escaped directory");
+        try{WebDavConfig.Create("http://example.com/","","","/");Check(false,"reject unencrypted remote WebDAV");}catch(FormatException){Check(true,"reject unencrypted remote WebDAV");}
         return failures;
     }
 }

@@ -176,7 +176,9 @@ public sealed partial class MainWindow : Window
     {
         if(_loading || _closed) return;
         var ct=_pageLoad.Token; _loading=true; Busy.IsActive=true; MoreButton.IsEnabled=false;
-        if(reset) { _page=0; _videos.Clear(); EmptyPanel.Visibility=Visibility.Collapsed; }
+        var recommendation=_section=="首页"&&_feed=="推荐";
+        var retained=reset&&recommendation&&_store.Backup.Bool("enableSaveLastData",true)?_videos.ToArray():Array.Empty<VideoCard>();
+        if(reset) { _page=0;if(retained.Length==0)_videos.Clear(); EmptyPanel.Visibility=Visibility.Collapsed; }
         try
         {
             List<VideoCard> cards;
@@ -188,12 +190,18 @@ public sealed partial class MainWindow : Window
             else if(_section=="用户投稿")
             {var data=await _api.UserVideosAsync(_memberMid,next,ct);cards=data["list"]?["vlist"].Items().Select(VideoCard.From).ToList()??[];}
             else cards=await _api.FeedAsync(_section=="首页"?_feed:_section,next,_keyword,ct);
+            if(recommendation&&cards.Count==0)
+            {
+                // A filtered page is not the end of the source feed. Bound each attempt.
+                for(var attempt=0;attempt<4&&cards.Count==0;attempt++)cards=await _api.FeedAsync("推荐",++next,_keyword,ct);
+            }
             ct.ThrowIfCancellationRequested();
-            foreach(var card in cards) if(!_videos.Any(x=>x.Bvid==card.Bvid && x.Aid==card.Aid && x.RoomId==card.RoomId && x.SeasonId==card.SeasonId)) _videos.Add(card);
+            if(retained.Length>0&&cards.Count>0){_videos.Clear();cards.AddRange(retained.Length>200?retained.Take(50):retained);}
+            foreach(var card in cards) if(!_videos.Any(x=>card.Aid>0?x.Aid==card.Aid:x.Bvid==card.Bvid && x.RoomId==card.RoomId && x.SeasonId==card.SeasonId)) _videos.Add(card);
             _page=next;
-            _hasMore=cards.Count>0 && (_section!="首页"||_feed is not("排行榜" or "分区")) && _section is not("历史记录" or "稍后再看" or "每周必看");
-            MoreButton.Visibility=Visibility.Collapsed;
-            EmptyText.Text="暂无内容"; EmptyPanel.Visibility=_videos.Count==0?Visibility.Visible:Visibility.Collapsed;
+            _hasMore=(recommendation||cards.Count>0) && (_section!="首页"||_feed is not("排行榜" or "分区")) && _section is not("历史记录" or "稍后再看" or "每周必看");
+            MoreButton.Visibility=recommendation&&cards.Count==0&&_videos.Count>0?Visibility.Visible:Visibility.Collapsed;
+            EmptyText.Text=recommendation&&cards.Count==0?"当前推荐均被过滤或暂无可用视频，可刷新重试":"暂无内容"; EmptyPanel.Visibility=_videos.Count==0?Visibility.Visible:Visibility.Collapsed;
         }
         catch(OperationCanceledException) {}
         catch(Exception ex) { if(!ct.IsCancellationRequested) { EmptyText.Text=Friendly(ex); EmptyPanel.Visibility=_videos.Count==0?Visibility.Visible:Visibility.Collapsed; Report(ex); } }

@@ -105,9 +105,10 @@ public sealed partial class BiliClient : IDisposable
         switch (kind)
         {
             case "推荐":
+                if(_backup.Bool("appRcmd",true))return await AppRecommendationsAsync(page,ct);
                 var filter=new RecommendationFilter(_backup);
                 data = await GetAsync("/x/web-interface/wbi/index/top/feed/rcmd", new() { ["ps"] = "24", ["fresh_idx"] = page.ToString(), ["fresh_type"] = "4", ["version"] = "1", ["feed_version"] = "V8", ["homepage_ver"] = "1", ["brush"] = page.ToString() }, role:2, wbi:true, ct:ct);
-                return data["item"].Items().Where(x => x.Str("bvid").Length > 0 && x.Str("goto") == "av"&&!filter.Remove(x)).Select(VideoCard.From).ToList();
+                return data["item"].Items().Where(x => x.Str("bvid").Length > 0 && x.Str("goto") == "av"&&ReplyBlockedMids?.Contains(x["owner"].Long("mid"))!=true&&!filter.Remove(x)).Select(VideoCard.From).ToList();
             case "搜索":
                 data = await GetAsync("/x/web-interface/wbi/search/type", new() { ["search_type"] = "video", ["keyword"] = keyword, ["page"] = page.ToString(), ["page_size"] = "30" }, role:Incognito?-1:2,wbi:true, ct:ct);
                 return data["result"].Items().Select(VideoCard.From).ToList();
