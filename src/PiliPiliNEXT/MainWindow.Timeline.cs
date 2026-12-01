@@ -59,13 +59,13 @@ public sealed partial class MainWindow
         if(_seekSpriteUrl!=frame.Url){_seekSpriteUrl=frame.Url;SeekSprite.Source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(frame.Url)){DecodePixelWidth=Math.Min(4096,(int)Math.Ceiling(_seekShot.Width*frame.Columns))};}
         SeekPreview.Visibility=Visibility.Visible;
     }
-    private void ResetTimeline(bool live=false)
+    private void ResetTimeline(bool live=false,bool preserveSponsor=false)
     {
-        CancelScreenshotPreview();HideSeekPreview();HideProgressHover();_seekShot=null;_seekShotRequested=false;
+        ResetSponsor(preserveSponsor);CancelScreenshotPreview();HideSeekPreview();HideProgressHover();_seekShot=null;_seekShotRequested=false;
         _timelineLive=live;_chapters=[];_trend=[];_lastBufferWidth=-1;_lastBufferRanges=[];
         ChapterStrip.Children.Clear();ChapterStrip.ColumnDefinitions.Clear();ChapterStrip.Visibility=ChapterMenuButton.Visibility=Visibility.Collapsed;
         TrendChart.Children.Clear();TrendChart.Visibility=TrendToggleButton.Visibility=Visibility.Collapsed;
-        BufferTrack.Children.Clear();BufferTrack.Visibility=live?Visibility.Collapsed:Visibility.Visible;SeekBar.Visibility=live?Visibility.Collapsed:Visibility.Visible;
+        BufferTrack.Children.Clear();TimelineTracks.Visibility=BufferTrack.Visibility=live?Visibility.Collapsed:Visibility.Visible;SeekBar.Visibility=live?Visibility.Collapsed:Visibility.Visible;
     }
     private async Task LoadTimelineAsync(VideoDetails details,long cid,int version,CancellationToken ct)
     {
