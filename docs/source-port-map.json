@@ -957,6 +957,23 @@
       "pending": [
         "actual paused/HDR/DRM/8K/ARM64 capture behavior, exact source overlay geometry and live CID semantics, mpv engine and debug WebP capture"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/sponsor_block/block_mixin.dart::querySponsorBlock,handleSBData,initSkip,onSkip,onAddItem,showSBDetail; lib/models/common/sponsor_block/{segment_type,skip_type,segment_model}.dart; lib/models_new/sponsor_block/segment_item.dart; lib/http/sponsor_block.dart::getSkipSegments; lib/common/widgets/progress_bar/segment_progress_bar.dart; lib/utils/storage_pref.dart",
+      "target": "SponsorBlock.cs, MainWindow.SponsorBlock.cs, Models.cs, BiliClient.cs, MainWindow.Player.cs, MainWindow.Timeline.cs, MainWindow.xaml, MainWindow.SettingsPort.cs, VideoTimelineChecks.cs",
+      "ported": [
+        "12 category IDs, source color defaults and imported color overrides, 5 skip modes, millisecond interval parsing, minimum duration downgrade, original BV/CID read endpoint with HTTPS cookie-free transport",
+        "whole-second auto/once/manual decisions, initial in-segment handling, once state preserved across quality changes, 4-second manual prompt, colored timeline, list and jump action",
+        "PGC OP/ED decode from play response if exposed, original enable/category/minimum/server/toast/PGC preference keys"
+      ],
+      "validation": [
+        "six core fixtures added; not executed; Windows compilation, real server schema and player interactions pending"
+      ],
+      "pending": [
+        "source precise prompt queue and layout, custom color editor, vote/category change/segment submission, user profile and server status, optional view statistics (not transmitted), offline segments, PGC gRPC clip source, exact seek/resume/overlap timing and native UI tests",
+        "explicit deviation: only HTTPS, no automatic redirects, no external writes; unknown PGC clip types ignored"
+      ]
     }
   ]
 }
