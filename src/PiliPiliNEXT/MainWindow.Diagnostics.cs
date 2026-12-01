@@ -62,6 +62,9 @@ public sealed partial class MainWindow
             if(_videos.FirstOrDefault() is {} card)
             {
                 await OpenVideoAsync(card);
+                Check("source-player-core-initializes-independently",_resolvedSource is not null&&_videoStage=="ready");
+                results["relatedState"]=_relatedState;results["relatedCount"]=_relatedCount;results["relatedApiCode"]=_relatedApiCode;results["relatedErrorType"]=_relatedErrorType;
+                Check("related-request-completes",_relatedState is "ready" or "empty");
                 Check("source-player-default-tab",(_portraitPlayer?IntroScroll.Visibility==Visibility.Visible:RelatedList.Visibility==Visibility.Visible) && CommentsContainer.Visibility==Visibility.Collapsed);
                 var timeout=DateTimeOffset.UtcNow.AddSeconds(30);
                 while(_playback.Player.PlaybackSession.Position.TotalSeconds<1 && DateTimeOffset.UtcNow<timeout && !_playerPhase.StartsWith("Failed"))await Task.Delay(250);

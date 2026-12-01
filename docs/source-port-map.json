@@ -689,6 +689,22 @@
       "pending": [
         "real account recommendation refresh and touch navigation verification"
       ]
+    },
+    {
+      "status": "regression fix, not released",
+      "source": "lib/http/video.dart::relatedVideoList;lib/pages/video/introduction/ugc/controller.dart",
+      "target": "MainWindow.Player.cs,MainWindow.xaml;PiliPiliNEXT.Core/BiliClient.cs,Models.cs;SettingsChecks.cs",
+      "ported": [
+        "normalize related arrays and alternate wrappers, ignore malformed rows, deduplicate and apply blacklist",
+        "separate optional related/relation requests from primary video resolution and expose local retry/status",
+        "redacted playback diagnostics include stage and API code"
+      ],
+      "validation": [
+        "offline malformed/empty/duplicate fixture and native related state checks added, not executed"
+      ],
+      "pending": [
+        "reproduce reported error with real response; native compile and actual playback"
+      ]
     }
   ]
 }

@@ -22,6 +22,14 @@ public sealed partial class MainWindow
     private ReplyController? _videoReplies;
     private ReplyViewContext? _videoReplyContext;
     private bool _videoReplyFailed;
+    private bool _relatedLoading,_relatedFailed;
+    private string _relatedState="idle";
+    private int? _relatedApiCode;
+    private string? _relatedErrorType;
+    private string _videoStage="idle";
+    private int? _videoApiCode;
+    private string? _videoErrorType;
+    private int _relatedCount;
     private bool _coined,_favorited,_tripleTriggered,_tripleBusy;
     private long _likeCount,_coinCount,_favoriteCount,_shareCount;
     private DispatcherQueueTimer? _tripleTimer;
@@ -99,13 +107,13 @@ public sealed partial class MainWindow
     private async Task OpenVideoAsync(VideoCard card,bool keepQueue=false,int? part=null,double? progressSeconds=null)
     {
         ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
-        _autoEnteredFullscreen=false;if(!keepQueue)_queue.Clear();
+        _autoEnteredFullscreen=false;_relatedLoading=_relatedFailed=false;_relatedState="idle";_relatedCount=0;_relatedApiCode=null;_relatedErrorType=null;_videoApiCode=null;_videoErrorType=null;_videoStage="details";if(!keepQueue)_queue.Clear();
         _sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
         _danmakuSegments.Reset(0,ct);DanmakuView.Load([]);_danmakuNeedsDisplay=false;
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;if(_holding){_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;}
         PlayerPanel.Visibility=Visibility.Visible;Navigation.Visibility=Visibility.Collapsed;
-        PlayerCover.Source=string.IsNullOrEmpty(card.Cover)?null:new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(card.Cover));PlayerCover.Visibility=Visibility.Visible;
+        PlayerCover.Source=card.CoverUri is {} cover?new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(cover):null;PlayerCover.Visibility=Visibility.Visible;
         if(Animate)DispatcherQueue.TryEnqueue(()=>Microsoft.UI.Xaml.Media.Animation.ConnectedAnimationService.GetForCurrentView().GetAnimation("VideoCover")?.TryStart(PlayerCover));
         PlayingTitle.Text=card.Title;PlayerBusy.IsActive=true;DanmakuView.Clear();CommentsList.ItemsSource=null;
         RelatedList.ItemsSource=null;_playerTab=_portraitPlayer?"intro":"related";ApplyDefaultSpeed();SelectPlayerTab();ShowPlayerControls();
@@ -117,19 +125,34 @@ public sealed partial class MainWindow
             {
                 var live=await _api.LiveStreamAsync(card.RoomId,ct);await _playback.OpenAsync(live,"",ct);OwnerNameText.Text=card.Owner;VideoDescription.Text="";VideoBvid.Text="直播间 "+card.RoomId;VideoStats.Text=card.Stats;_details=null;PartBox.Visibility=Visibility.Collapsed;return;
             }
-            _details=await _api.DetailsAsync(card,ct);ct.ThrowIfCancellationRequested();
-            PlayingTitle.Text=_details.Card.Title;
+            var details=await _api.DetailsAsync(card,ct);ct.ThrowIfCancellationRequested();_details=details;_videoStage="introduction";
+            PlayingTitle.Text=details.Card.Title;
             UpdateVideoIntroduction();ConfigurePlayerTabs(true);
             var requestedCid=card.Cid>0?card.Cid:part is >0&&part<=_details.Parts.Count?_details.Parts[part.Value-1].Cid:_details.Card.Cid;_cid=_details.Parts.FirstOrDefault(x=>x.Cid==requestedCid)?.Cid??_details.Parts.FirstOrDefault()?.Cid??_details.Card.Cid;
             _changingSource=true;PartBox.ItemsSource=_details.Parts;PartBox.SelectedItem=_details.Parts.FirstOrDefault(x=>x.Cid==_cid);PartBox.Visibility=_details.Parts.Count>1?Visibility.Visible:Visibility.Collapsed;_changingSource=false;
             QueueButton.Visibility=_queue.Source is null?Visibility.Collapsed:Visibility.Visible;
             PreviousVideoButton.Visibility=NextVideoButton.Visibility=_queue.Source is not null||_details.Parts.Count>1?Visibility.Visible:Visibility.Collapsed;
-            await Task.WhenAll(OpenPartAsync(ct),LoadRelatedAsync(ct));
+            // Optional data must never determine whether native playback can initialize.
+            var related=LoadRelatedAsync(ct);var relation=LoadVideoRelationAsync(details,ct);
+            _videoStage="resolve";await OpenPartAsync(ct);ct.ThrowIfCancellationRequested();
+            _videoStage="ready";WritePlaybackDiagnostic();
             if(_playerTab=="comments")await LoadCommentsAsync(false,ct);
-            if(_details.Card.Bvid.Length>0){var relation=await _api.GetAsync("/x/web-interface/archive/relation",new(){["bvid"]=_details.Card.Bvid},ct:ct);ct.ThrowIfCancellationRequested();_liked=relation.Bool("like");_coined=relation.Long("coin")>0;_favorited=relation.Bool("favorite");UpdateVideoActions();}
+            await Task.WhenAll(related,relation);
         }
         catch(OperationCanceledException){}
-        catch(Exception ex){if(!ct.IsCancellationRequested){Report(ex);PlayerBusy.IsActive=false;}}
+        catch(Exception ex){if(!ct.IsCancellationRequested){_videoErrorType=ex.GetType().Name;_videoApiCode=(ex as BiliApiException)?.Code;_playerPhase="Failed:"+_videoStage;Report(ex);PlayerBusy.IsActive=false;WritePlaybackDiagnostic();}}
+    }
+    private async Task LoadVideoRelationAsync(VideoDetails details,CancellationToken ct)
+    {
+        if(details.Card.Bvid.Length==0||!_api.HasMainAccount)return;
+        try
+        {
+            var relation=await _api.GetAsync("/x/web-interface/archive/relation",new(){["bvid"]=details.Card.Bvid},ct:ct);
+            ct.ThrowIfCancellationRequested();if(!ReferenceEquals(details,_details))return;
+            _liked=relation.Bool("like");_coined=relation.Long("coin")>0;_favorited=relation.Bool("favorite");UpdateVideoActions();
+        }
+        catch(OperationCanceledException){}
+        catch(Exception){/* Relation is optional, including guests and unsupported video types. */}
     }
     private async Task OpenPartAsync(CancellationToken ct,int? quality=null)
     {
@@ -316,7 +339,7 @@ public sealed partial class MainWindow
     private void ClosePlayer()
     {
         ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
-        _sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
+        _relatedLoading=_relatedFailed=false;_relatedState="idle";UpdateRelatedStatus();_sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
         _playerPageLoad?.Cancel();PlayerSubPage.Visibility=Visibility.Collapsed;PlayerSubPage.Content=null;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;PlayerBusy.IsActive=false;RelatedList.ItemsSource=null;_changingSource=true;PartBox.ItemsSource=null;QualityBox.Items.Clear();_changingSource=false;
         _quickSeekTimer?.Stop();_mouseTapTimer?.Stop();QuickSeekButton.Visibility=Visibility.Collapsed;if(_holding)_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;
         _queue.Clear();_resolvedSource=null;_resumePosition=_linkPosition=null;_resumeAfterMinimize=false;_playerPhase="Idle";
@@ -449,13 +472,34 @@ public sealed partial class MainWindow
         if(selected!="comments"&&ReferenceEquals(_replySheetHost,CommentsContainer))
         {while(_closeReplySheet is {} close)close();_replySheetHost=null;_replyMainCompose=null;_videoReplies?.Cancel();}
         _playerTab=selected;SelectPlayerTab();
+        if(selected=="related"&&_relatedFailed&&_playerLoad is not null)await LoadRelatedAsync(_playerLoad.Token);
         if(selected=="comments"&&_playerLoad is not null){if(!_videoReplyFailed&&_videoReplies is {Ready:true}&&_videoReplyContext is {} context){_replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=context;}else await LoadCommentsAsync(_videoReplyFailed,_playerLoad.Token);}
     }
     private void SelectPlayerTab()
-    {RelatedTab.IsChecked=_playerTab=="related";CommentsTab.IsChecked=_playerTab=="comments";IntroTab.IsChecked=_playerTab=="intro";RelatedList.Visibility=_playerTab=="related"&&_store.Backup.Bool("showRelatedVideo",true)?Visibility.Visible:Visibility.Collapsed;CommentsContainer.Visibility=_playerTab=="comments"?Visibility.Visible:Visibility.Collapsed;if(_portraitPlayer)IntroScroll.Visibility=_playerTab=="intro"?Visibility.Visible:Visibility.Collapsed;}
+    {RelatedTab.IsChecked=_playerTab=="related";CommentsTab.IsChecked=_playerTab=="comments";IntroTab.IsChecked=_playerTab=="intro";RelatedList.Visibility=_playerTab=="related"&&_store.Backup.Bool("showRelatedVideo",true)?Visibility.Visible:Visibility.Collapsed;CommentsContainer.Visibility=_playerTab=="comments"?Visibility.Visible:Visibility.Collapsed;if(_portraitPlayer)IntroScroll.Visibility=_playerTab=="intro"?Visibility.Visible:Visibility.Collapsed;UpdateRelatedStatus();}
     private async void Related_ItemClick(object sender,ItemClickEventArgs e){if(e.ClickedItem is VideoCard card)await OpenVideoAsync(card);}
+    private void UpdateRelatedStatus()
+    {
+        if(RelatedStatusPanel is null)return;
+        var visible=_playerTab=="related"&&_store.Backup.Bool("showRelatedVideo",true)&&_relatedState is "loading" or "empty" or "failed";
+        RelatedStatusPanel.Visibility=visible?Visibility.Visible:Visibility.Collapsed;RelatedBusy.IsActive=visible&&_relatedLoading;RelatedBusy.Visibility=_relatedLoading?Visibility.Visible:Visibility.Collapsed;RelatedRetryButton.Visibility=_relatedFailed?Visibility.Visible:Visibility.Collapsed;
+        RelatedStatusText.Text=_relatedState switch{"loading"=>"正在加载相关视频","empty"=>"暂无相关视频（可能已被过滤）","failed"=>"相关视频加载失败"+(_relatedApiCode is {} code?$"（{code}）":"")+"，不影响播放",_=>""};
+    }
+    private async void RelatedRetry_Click(object sender,RoutedEventArgs e){if(_playerLoad is not null)await LoadRelatedAsync(_playerLoad.Token);}
     private async Task LoadRelatedAsync(CancellationToken ct)
-    {if(_details is null||string.IsNullOrEmpty(_details.Card.Bvid)||!_store.Backup.Bool("showRelatedVideo",true)&&_store.Backup.Video.Long("playRepeat")!=4)return;try{var data=await _api.RelatedAsync(_details.Card.Bvid,ct);ct.ThrowIfCancellationRequested();RelatedList.ItemsSource=data.Items().Select(VideoCard.From).ToList();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}}
+    {
+        if(_relatedLoading||_details is not {} details||!_store.Backup.Bool("showRelatedVideo",true)&&_store.Backup.Video.Long("playRepeat")!=4)return;
+        _relatedState="loading";_relatedLoading=true;_relatedFailed=false;_relatedErrorType=null;_relatedApiCode=null;UpdateRelatedStatus();
+        try
+        {
+            if(details.Card.Bvid.Length==0){_relatedState="empty";return;}
+            var data=await _api.RelatedAsync(details.Card.Bvid,ct);ct.ThrowIfCancellationRequested();if(!ReferenceEquals(details,_details))return;
+            var cards=BiliClient.DecodeRelatedCards(data);RelatedList.ItemsSource=cards;_relatedCount=cards.Count;_relatedState=cards.Count==0?"empty":"ready";
+        }
+        catch(OperationCanceledException) when(ct.IsCancellationRequested){}
+        catch(Exception ex){if(!ct.IsCancellationRequested&&ReferenceEquals(details,_details)){_relatedFailed=true;_relatedState="failed";_relatedApiCode=(ex as BiliApiException)?.Code;_relatedErrorType=ex.GetType().Name;}}
+        finally{if(!ct.IsCancellationRequested&&ReferenceEquals(details,_details)){_relatedLoading=false;UpdateRelatedStatus();WritePlaybackDiagnostic();}}
+    }
     private void UpdateVideoIntroduction()
     {
         if(_details is null)return;var raw=_details.Raw;OwnerNameText.Text=_details.Card.Owner;OwnerMetaText.Text="";
@@ -555,7 +599,7 @@ public sealed partial class MainWindow
     }
     private void WritePlaybackDiagnostic()
     {
-        var diagnostic=new JsonObject{["phase"]=_playerPhase,["positionSeconds"]=_playback.Player.PlaybackSession.Position.TotalSeconds,["durationSeconds"]=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds};
-        File.WriteAllText(Path.Combine(AppStore.Root,"playback-diagnostic.json"),diagnostic.ToJsonString());
+        var diagnostic=new JsonObject{["phase"]=_playerPhase,["stage"]=_videoStage,["errorType"]=_videoErrorType,["apiCode"]=_videoApiCode,["relatedState"]=_relatedState,["relatedCount"]=_relatedCount,["relatedErrorType"]=_relatedErrorType,["relatedApiCode"]=_relatedApiCode,["positionSeconds"]=_playback.Player.PlaybackSession.Position.TotalSeconds,["durationSeconds"]=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds};
+        try{AppStore.AtomicWrite(Path.Combine(AppStore.Root,"playback-diagnostic.json"),System.Text.Encoding.UTF8.GetBytes(diagnostic.ToJsonString(BackupDocument.JsonOptions)));}catch(IOException){}catch(UnauthorizedAccessException){}
     }
 }

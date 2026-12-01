@@ -29,6 +29,11 @@ internal static class SettingsChecks
         var dav=WebDavConfig.Create("https://example.com/dav/","fixture","not-real","/我的备份/");
         Check(dav.File.AbsoluteUri=="https://example.com/dav/%E6%88%91%E7%9A%84%E5%A4%87%E4%BB%BD/Pilipili/piliplus_settings_desktop.json","WebDAV source desktop filename and escaped directory");
         try{WebDavConfig.Create("http://example.com/","","","/");Check(false,"reject unencrypted remote WebDAV");}catch(FormatException){Check(true,"reject unencrypted remote WebDAV");}
+        var related=JsonNode.Parse("""{"Related":[null,42,{"aid":1,"title":"ordinary","duration":60,"stat":{"view":1000,"like":100}},{"aid":1,"title":"duplicate","duration":60},{"aid":2,"title":"blocked"},{"aid":3,"title":"hidden author","owner":{"mid":99}},{"title":"no id"}]}""")!;
+        var normalized=BiliClient.NormalizeRelated(related,settings,new HashSet<long>{99});
+        Check(BiliClient.DecodeRelatedCards(normalized).Single().Aid==1,"related list tolerates null and non-object rows, deduplicates, applies filters and blacklist");
+        Check(BiliClient.NormalizeRelated(null,settings).Count==0,"missing related payload is an empty list");
+        Check(BiliClient.DecodeRelatedCards(JsonNode.Parse("""[{"aid":5,"title":"bad date","pubdate":9999999999999999},{"aid":6,"title":"next"}]""")).Single().Aid==6,"one malformed related row does not hide remaining cards");
         return failures;
     }
 }

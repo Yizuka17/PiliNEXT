@@ -229,8 +229,39 @@ public sealed partial class BiliClient : IDisposable
     public async Task<JsonNode> RelatedAsync(string bvid,CancellationToken ct)
     {
         var data=await GetAsync("/x/web-interface/archive/related",new(){["bvid"]=bvid},role:2,ct:ct);
-        if(!_backup.Bool("applyFilterToRelatedVideos",true))return data;
-        var filter=new RecommendationFilter(_backup);return new JsonArray(data.Items().Where(x=>!filter.Remove(x,true)).Select(x=>x.DeepClone()).ToArray());
+        return NormalizeRelated(data,_backup,ReplyBlockedMids);
+    }
+    public static JsonArray NormalizeRelated(JsonNode? data,BackupDocument backup,IReadOnlySet<long>? blocked=null)
+    {
+        var rows=data as JsonArray??(data as JsonObject)?["Related"] as JsonArray??(data as JsonObject)?["related"] as JsonArray??(data as JsonObject)?["list"] as JsonArray;
+        if(rows is null)return new();
+        var filter=backup.Bool("applyFilterToRelatedVideos",true)?new RecommendationFilter(backup):null;
+        var result=new JsonArray();
+        foreach(var row in rows.OfType<JsonObject>())
+        {
+            var archive=row["archive"] as JsonObject??row;
+            if(archive.Long("aid",archive.Long("id"))<=0&&archive.Str("bvid").Length==0)continue;
+            if(blocked?.Contains(archive["owner"].Long("mid"))==true)continue;
+            if(filter?.Remove(archive,true)==true)continue;
+            result.Add(row.DeepClone());
+        }
+        return result;
+    }
+    public static List<VideoCard> DecodeRelatedCards(JsonNode? data)
+    {
+        var result=new List<VideoCard>();var seen=new HashSet<string>();
+        foreach(var row in data.Items().OfType<JsonObject>())
+        {
+            try
+            {
+                var card=VideoCard.From(row);
+                if(card.Aid<=0&&card.Bvid.Length==0)continue;
+                var key=card.Aid>0?"av"+card.Aid:card.Bvid;
+                if(seen.Add(key))result.Add(card);
+            }
+            catch(InvalidOperationException){}catch(ArgumentOutOfRangeException){}
+        }
+        return result;
     }
     public static string BuildManifest(JsonNode video, JsonNode? audio, double duration)
     {
