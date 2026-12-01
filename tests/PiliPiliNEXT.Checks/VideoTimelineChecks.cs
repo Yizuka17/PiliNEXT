@@ -24,6 +24,14 @@ internal static class VideoTimelineChecks
         Check(VideoTimeline.ScreenshotName(123,65.9)=="screenshot_123_01-05.900"&&VideoTimeline.ScreenshotName(123,3661)=="screenshot_123_01-01-01.000"&&VideoTimeline.ScreenshotName(123,0)=="screenshot_123_00-00","source screenshot filename");
         Check(VideoTimeline.ScreenshotSize(1920,1080)==(1920,1080)&&VideoTimeline.ScreenshotSize(0,1080) is null&&VideoTimeline.ScreenshotSize(16384,8640) is null,"bounded native screenshot dimensions");
         Check(VideoTimeline.ScreenshotButtonVisible(true,true,true,false)&&!VideoTimeline.ScreenshotButtonVisible(false,true,true,false)&&!VideoTimeline.ScreenshotButtonVisible(true,false,true,false)&&!VideoTimeline.ScreenshotButtonVisible(true,true,false,false)&&!VideoTimeline.ScreenshotButtonVisible(true,true,true,true),"source screenshot fullscreen and control visibility");
+        var backup=new BackupDocument();backup.Set("blockLimit",2d);backup.Settings["blockSettings"]=new JsonArray(0,1,4,2);
+        var segments=SponsorBlock.Decode(JsonNode.Parse("""[{"category":"sponsor","segment":[10.125,20],"UUID":"a"},{"category":"selfpromo","segment":[30,31],"UUID":"b"},{"category":"exclusive_access","segment":[0,0],"UUID":"c"},{"category":"interaction","segment":[40,45],"UUID":"d"},{"category":"intro","segment":[50,60],"UUID":"e"},{"category":"unknown","segment":[0,1]},{"category":"sponsor","segment":[20,10]}]"""),backup);
+        Check(segments.Length==4&&segments[0].Start==10.125&&segments[0].Mode==SponsorSkip.Always&&segments[1].Mode==SponsorSkip.ShowOnly&&segments[2].Mode==SponsorSkip.Manual&&segments[3].Mode==SponsorSkip.Once,"source sponsor categories, skip modes, minimum length and invalid filtering");
+        var playback=new SponsorPlayback(segments);Check(playback.Poll(10)?.Uuid=="a"&&playback.Poll(10.5) is null&&playback.Poll(21) is null&&playback.Poll(10)?.Uuid=="a","source always skip and same-second suppression");
+        Check(playback.Poll(40)?.Uuid=="d"&&playback.Poll(50)?.Uuid=="e"&&playback.Poll(61) is null&&playback.Poll(50) is null,"source manual prompt and once-only skip");
+        Check(new SponsorPlayback(segments).Poll(15)?.Uuid=="a","source initial position inside sponsor");
+        Check(SponsorBlock.Decode(JsonNode.Parse("""[{"clipType":"CLIP_TYPE_OP","start":0,"end":90},{"clip_type":"CLIP_TYPE_ED","start":1200,"end":1290}]"""),backup,true).Length==2,"PGC clip decoding");
+        Check(SponsorBlock.QueryUri("https://example.com/","BVfixture",42).AbsoluteUri=="https://example.com/api/skipSegments?videoID=BVfixture&cid=42","source sponsor endpoint");
         return failures;
     }
 }
