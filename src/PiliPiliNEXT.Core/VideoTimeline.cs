@@ -6,8 +6,39 @@ public sealed record VideoChapter(double From,double To,string Title,string Imag
 {
     public override string ToString()=>Title;
 }
+public sealed record VideoShotFrame(string Url,int Column,int Row,int Columns,int Rows,double Aspect);
+public sealed record VideoShot(int Columns,int Rows,double Width,double Height,string[] Images,int[] Index)
+{
+    // Flutter updatePreviewIndex counts timestamps <= target and subtracts two.
+    public VideoShotFrame? At(double seconds)
+    {
+        if(!double.IsFinite(seconds)||Index.Length==0||Images.Length==0||Columns<=0||Rows<=0)return null;
+        var lo=0;var hi=Index.Length;
+        while(lo<hi){var mid=lo+(hi-lo)/2;if(Index[mid]<=seconds)lo=mid+1;else hi=mid;}
+        var capacity=Columns*Rows;var index=Math.Clamp(lo-2,0,capacity*Images.Length-1);
+        var local=index%capacity;
+        return new(Images[index/capacity],local%Columns,local/Columns,Columns,Rows,Width/Height);
+    }
+    public static VideoShot? Decode(JsonNode data)
+    {
+        if(data is not JsonObject)return null;
+        var cols=data.Long("img_x_len");var rows=data.Long("img_y_len");
+        var width=data.Double("img_x_size");var height=data.Double("img_y_size");
+        if(cols is <1 or >32||rows is <1 or >32||!double.IsFinite(width)||!double.IsFinite(height)||width<1||height<1||cols*width>4096||rows*height>4096)return null;
+        var images=data["image"].Items().Take(257).Select(x=>Json.ImageUrl(x.ToString())).ToArray();
+        if(images.Length is <1 or >256||images.Any(x=>!Uri.TryCreate(x,UriKind.Absolute,out var u)||u.Scheme!=Uri.UriSchemeHttps))return null;
+        var index=new List<int>();
+        foreach(var node in data["index"].Items().Take(20001))
+        {if(!int.TryParse(node.ToString(),NumberStyles.Integer,CultureInfo.InvariantCulture,out var value)||value<0||index.Count>0&&value<index[^1])return null;index.Add(value);}
+        if(index.Count is <1 or >20000)return null;
+        return new((int)cols,(int)rows,width,height,images,index.ToArray());
+    }
+}
 public static class VideoTimeline
 {
+    public static double HoverSeconds(double x,double width,double duration,double barHeight=3.5)
+        =>double.IsFinite(x)&&double.IsFinite(width)&&double.IsFinite(duration)&&duration>0&&width>barHeight
+        ?Math.Round(Math.Clamp((x-barHeight/2)/(width-barHeight),0,1)*duration,MidpointRounding.AwayFromZero):0;
     public static bool BottomVisible(int mode,bool controls,bool fullscreen,bool seeking,bool live)
         =>!live&&!controls&&(seeking||(mode switch{1=>false,2=>fullscreen,3=>!fullscreen,_=>true}));
     public static VideoChapter[] DecodeChapters(JsonNode data)
@@ -34,6 +65,12 @@ public static class VideoTimeline
 }
 public sealed partial class BiliClient
 {
+    public async Task<VideoShot?> VideoShotAsync(VideoDetails details,long cid,CancellationToken ct)
+    {
+        var part=details.Parts.FirstOrDefault(x=>x.Cid==cid);var bvid=part?.Bvid is {Length:>0} bv?bv:details.Card.Bvid;
+        if(bvid.Length==0||cid<=0)return null;
+        return VideoShot.Decode(await GetAsync("/x/player/videoshot",new(){["bvid"]=bvid,["cid"]=cid.ToString(CultureInfo.InvariantCulture),["index"]="1"},ct:ct,headers:new(){["Referer"]="https://www.bilibili.com/video/"+Uri.EscapeDataString(bvid)}));
+    }
     public async Task<VideoChapter[]> VideoChaptersAsync(VideoDetails details,long cid,CancellationToken ct)
     {
         var part=details.Parts.FirstOrDefault(x=>x.Cid==cid);var aid=part?.Aid is >0?part.Aid:details.Card.Aid;var bvid=part?.Bvid is {Length:>0} bv?bv:details.Card.Bvid;
