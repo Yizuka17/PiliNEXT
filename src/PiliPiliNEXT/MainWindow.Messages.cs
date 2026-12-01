@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         var send=new Button{Content="发送",VerticalAlignment=VerticalAlignment.Bottom};Grid.SetColumn(send,1);composer.Children.Add(send);Grid.SetRow(composer,2);root.Children.Add(composer);ShowPage(root);
         var messages=new List<PrivateMessage>();long before=0;var hasMore=true;var loading=false;var sending=false;var status=Text("",12);
         var account=_store.Backup.Mid();var enabled=type==1&&!_store.Bool("incognito")&&account!="0";input.IsEnabled=send.IsEnabled=enabled;
-        var more=AsyncButton("加载更多",()=>Load(false));top.Children.Add(more);top.Children.Add(AsyncButton("刷新",()=>Load(true)));
+        Button more=null!;more=AsyncButton("加载更多",()=>Load(false));top.Children.Add(more);top.Children.Add(AsyncButton("刷新",()=>Load(true)));
         void Render()
         {
             list.Children.Clear();list.Children.Add(status);
@@ -100,7 +100,7 @@ public sealed partial class MainWindow
                 if(own&&message.Key>0&&message.Status==0&&message.Type!=5&&enabled)
                 {
                     var menu=new MenuFlyout();var recall=new MenuFlyoutItem{Text="撤回"};menu.Items.Add(recall);card.ContextFlyout=menu;
-                    recall.Click+=async(_,_)=>{if(sending||ct.IsCancellationRequested||!await ConfirmLibraryAsync("撤回消息","确认撤回该条私信？"))return;try{sending=true;await _api.RecallPrivateMessageAsync(mid,message,ct);ct.ThrowIfCancellationRequested();var index=messages.IndexOf(message);if(index>=0)messages[index]=message with{Status=1};Render();}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{sending=false;}};
+                    recall.Click+=async(_,_)=>{if(sending||ct.IsCancellationRequested||account!=_store.Backup.Mid()||!await ConfirmLibraryAsync("撤回消息","确认撤回该条私信？"))return;try{sending=true;await _api.RecallPrivateMessageAsync(mid,message,ct);ct.ThrowIfCancellationRequested();var index=messages.IndexOf(message);if(index>=0)messages[index]=message with{Status=1};Render();}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{sending=false;}};
                 }
                 list.Children.Add(card);
             }

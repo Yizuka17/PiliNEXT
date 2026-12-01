@@ -142,16 +142,16 @@ public sealed partial class MainWindow
         var acknowledged=false;var busy=false;
         dialog.PrimaryButtonClick+=async(_,args)=>
         {
-            args.Cancel=true;if(busy)return;var deferral=args.GetDeferral();busy=true;dialog.IsPrimaryButtonEnabled=false;dialog.IsSecondaryButtonEnabled=false;
+            args.Cancel=true;if(busy)return;var deferral=args.GetDeferral();busy=true;dialog.IsPrimaryButtonEnabled=false;
             try
             {
                 token.ThrowIfCancellationRequested();if(account!=_store.Backup.Mid())throw new InvalidOperationException("账号已切换，请重新打开发布页面。");
                 long? publishTime=null;
                 if(scheduled.IsOn){var local=(date.Date??throw new ArgumentException("请选择日期")).Date+time.Time;if(local<DateTime.Now.AddMinutes(6))throw new ArgumentException("时间设置错误，至少选择6分钟之后");publishTime=new DateTimeOffset(local).ToUnixTimeSeconds();}
-                await _api.PublishDynamicAsync(new(input.Text,title.Text,privacy.SelectedIndex==1,reply.SelectedIndex,publishTime,mentions,selectedEmotes),token);acknowledged=true;dialog.Hide();
+                await _api.PublishDynamicAsync(new(input.Text,title.Text,privacy.SelectedIndex==1,reply.SelectedIndex,publishTime,mentions,selectedEmotes),token);acknowledged=true;args.Cancel=false;
             }
             catch(OperationCanceledException){}catch(Exception ex){status.Text=Friendly(ex);}
-            finally{busy=false;dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(input.Text);dialog.IsSecondaryButtonEnabled=true;deferral.Complete();}
+            finally{busy=false;dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(input.Text);deferral.Complete();}
         };
         dialog.Closing+=(_,args)=>{if(busy&&!acknowledged)args.Cancel=true;};
         await dialog.ShowAsync();
