@@ -805,6 +805,23 @@
         "native text outline approximation instead of upstream raster paragraph, special/VIP/self-sent drawing, preserve current tracks during resize/settings changes, exact time bucket and text metrics; bounded 512 active visual cap",
         "further page layout tree translation and screenshot parity"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/grpc/im.dart::syncFetchSessionMsgs,sendMsg,getTotalUnread; lib/grpc/url.dart; lib/grpc/bilibili/im/interfaces/v1.pb.dart; lib/grpc/bilibili/im/type.pb.dart; lib/pages/whisper_detail/controller.dart; lib/utils/config_archive.dart; lib/common/widgets/dialog/export_import.dart",
+      "target": "PrivateMessages.cs,MainWindow.Messages.cs,MainWindow.Member.cs,ConfigArchive.cs,MainWindow.ConfigArchive.cs,MainWindow.SettingsPort.cs,ParityChecks.cs",
+      "ported": [
+        "original gRPC private text conversation, 20-message cursor, explicit send and recall, total unread count; member message entry",
+        "source ZIP meta/version and supported settings/accounts/blacklist/search files; size and duplicate-entry checks; explicit confirmation for plaintext account export"
+      ],
+      "validation": [
+        "wire and archive fixtures added; not run; Windows compile and authenticated endpoint verification pending"
+      ],
+      "pending": [
+        "gRPC session list, pin/unpin, clear unread, session filtering and management, images, rich messages, exact conversation layout",
+        "reply proto3 JSON conversion and custom font archive, clipboard and typed import, source minor version warnings",
+        "all remaining route and settings parity"
+      ]
     }
   ]
 }

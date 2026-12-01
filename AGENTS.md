@@ -8,3 +8,5 @@
 - Preserve PiliPili settings/account JSON fields and account-role semantics. Keep credentials encrypted locally; never place user backups, cookies, or private keys in source, logs, or packages.
 - Use native virtualized lists and bounded media resources. Stop hidden UI updates and cancel stale requests.
 - Do not claim full feature or interaction parity while pending source-port entries remain. A successfully fetched API response alone does not establish UI or behavior parity.
+
+- Current milestone: complete all original functional behavior first, then perform page-by-page visual parity, then consider new features. BiliUWP-Lite recommendation is the explicit exception. Do not silently replace an original feature with an approximate alternative; document unsupported subfeatures and validation gaps.

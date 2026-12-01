@@ -11,8 +11,9 @@ public sealed partial class MainWindow
         try
         {
             if(_store.Backup.Mid()=="0"||_store.Bool("incognito")){RailUnread.Visibility=PortraitUnread.Visibility=Visibility.Collapsed;return;}
-            var mid=_store.Backup.Mid();var data=await _api.MessageUnreadAsync(ct);ct.ThrowIfCancellationRequested();if(_closed||mid!=_store.Backup.Mid())return;
-            var count=data.Long("reply")+data.Long("at")+data.Long("like")+data.Long("sys_msg");RailUnread.Text=PortraitUnread.Text=count>99?"99+":count.ToString();RailUnread.Visibility=PortraitUnread.Visibility=count>0?Visibility.Visible:Visibility.Collapsed;
+            var mid=_store.Backup.Mid();long count;
+            try{count=await _api.TotalMessageUnreadAsync(ct);}catch(OperationCanceledException){throw;}catch(Exception){var data=await _api.MessageUnreadAsync(ct);count=data.Long("reply")+data.Long("at")+data.Long("like")+data.Long("sys_msg");}
+            ct.ThrowIfCancellationRequested();if(_closed||mid!=_store.Backup.Mid())return;RailUnread.Text=PortraitUnread.Text=count>99?"99+":count.ToString();RailUnread.Visibility=PortraitUnread.Visibility=count>0?Visibility.Visible:Visibility.Collapsed;
         }
         catch(OperationCanceledException){}catch(Exception){}
     }
@@ -78,15 +79,54 @@ public sealed partial class MainWindow
     private async Task ShowConversationAsync(long mid,int type,string name)
     {
         BeginSourceRoute(name);_restoreSourcePage=()=>ShowConversationAsync(mid,type,name);var ct=_pageLoad.Token;
-        var panel=new StackPanel{Spacing=10,Padding=new(10)};ShowPage(Scroller(panel));
-        panel.Children.Add(AsyncButton("查看用户主页",()=>ShowUserAsync(mid)));panel.Children.Add(Text("正在加载…",12));
-        try
+        var root=new Grid{RowSpacing=6,Padding=new(8)};
+        root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        var top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};top.Children.Add(AsyncButton("查看用户主页",()=>ShowUserAsync(mid)));root.Children.Add(top);
+        var list=new StackPanel{Spacing=8};var scroll=Scroller(list);Grid.SetRow(scroll,1);root.Children.Add(scroll);
+        var composer=new Grid{ColumnSpacing=8};composer.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});composer.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        var input=new TextBox{PlaceholderText="输入消息",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MaxHeight=130};composer.Children.Add(input);
+        var send=new Button{Content="发送",VerticalAlignment=VerticalAlignment.Bottom};Grid.SetColumn(send,1);composer.Children.Add(send);Grid.SetRow(composer,2);root.Children.Add(composer);ShowPage(root);
+        var messages=new List<PrivateMessage>();long before=0;var hasMore=true;var loading=false;var sending=false;var status=Text("",12);
+        var account=_store.Backup.Mid();var enabled=type==1&&!_store.Bool("incognito")&&account!="0";input.IsEnabled=send.IsEnabled=enabled;
+        var more=AsyncButton("加载更多",()=>Load(false));top.Children.Add(more);top.Children.Add(AsyncButton("刷新",()=>Load(true)));
+        void Render()
         {
-            var data=await _api.GetAsync("https://api.vc.bilibili.com/svr_sync/v1/svr_sync/fetch_session_msgs",new(){["talker_id"]=mid.ToString(),["session_type"]=type.ToString(),["size"]="30",["sender_device_id"]="1",["build"]="0",["mobi_app"]="web"},ct:ct);ct.ThrowIfCancellationRequested();
-            panel.Children.RemoveAt(1);
-            foreach(var row in data["messages"].Items().Reverse()){var bubble=new TextBlock{Text=MessageText(row),TextWrapping=TextWrapping.Wrap};var card=Card(bubble);card.MaxWidth=640;card.HorizontalAlignment=row.Long("sender_uid").ToString()==_store.Backup.Mid()?HorizontalAlignment.Right:HorizontalAlignment.Left;panel.Children.Add(card);}
-            if(panel.Children.Count==1)panel.Children.Add(Text("暂无消息"));
+            list.Children.Clear();list.Children.Add(status);
+            foreach(var message in messages)
+            {
+                var own=message.Sender.ToString()==account;
+                var bubble=new TextBlock{Text=message.DisplayText,TextWrapping=TextWrapping.Wrap,MaxWidth=Math.Max(140,Math.Min(600,root.ActualWidth*.72))};
+                var card=Card(bubble);card.HorizontalAlignment=own?HorizontalAlignment.Right:HorizontalAlignment.Left;
+                if(own&&message.Key>0&&message.Status==0&&message.Type!=5&&enabled)
+                {
+                    var menu=new MenuFlyout();var recall=new MenuFlyoutItem{Text="撤回"};menu.Items.Add(recall);card.ContextFlyout=menu;
+                    recall.Click+=async(_,_)=>{if(sending||ct.IsCancellationRequested||!await ConfirmLibraryAsync("撤回消息","确认撤回该条私信？"))return;try{sending=true;await _api.RecallPrivateMessageAsync(mid,message,ct);ct.ThrowIfCancellationRequested();var index=messages.IndexOf(message);if(index>=0)messages[index]=message with{Status=1};Render();}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{sending=false;}};
+                }
+                list.Children.Add(card);
+            }
+            more.IsEnabled=hasMore&&!loading;
         }
-        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)panel.Children.Add(Text(Friendly(ex)));}
+        async Task Load(bool reset)
+        {
+            if(loading||ct.IsCancellationRequested||!reset&&!hasMore)return;loading=true;more.IsEnabled=false;status.Text="正在加载…";
+            try
+            {
+                var page=await _api.PrivateMessagesAsync(mid,type,reset?0:before,ct);ct.ThrowIfCancellationRequested();
+                if(reset){messages.Clear();before=0;}
+                var seen=messages.Where(x=>x.Sequence>0).Select(x=>x.Sequence).ToHashSet();
+                messages.InsertRange(0,page.Messages.Where(x=>x.Sequence<=0||seen.Add(x.Sequence)));
+                messages.Sort((a,b)=>a.Sequence.CompareTo(b.Sequence));
+                var cursor=page.MinSequence>0?page.MinSequence:page.Messages.FirstOrDefault()?.Sequence??0;
+                hasMore=page.HasMore&&cursor>0&&cursor!=before;before=cursor;
+                status.Text=messages.Count==0?"暂无消息":"";
+                Render();if(reset){scroll.UpdateLayout();scroll.ChangeView(null,scroll.ScrollableHeight,null,true);}
+            }
+            catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){status.Text=Friendly(ex);Render();}}
+            finally{loading=false;if(!ct.IsCancellationRequested)more.IsEnabled=hasMore;}
+        }
+        send.Click+=async(_,_)=>{if(sending||ct.IsCancellationRequested||string.IsNullOrWhiteSpace(input.Text)||account!=_store.Backup.Mid())return;var draft=input.Text;sending=true;send.IsEnabled=false;
+            try{var message=await _api.SendPrivateMessageAsync(mid,draft,ct);ct.ThrowIfCancellationRequested();if(input.Text==draft)input.Text="";messages.Add(message);Render();scroll.UpdateLayout();scroll.ChangeView(null,scroll.ScrollableHeight,null,true);Tip("发送成功");await Load(true);}
+            catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{sending=false;if(!ct.IsCancellationRequested)send.IsEnabled=enabled;}};
+        Render();await Load(true);
     }
 }
