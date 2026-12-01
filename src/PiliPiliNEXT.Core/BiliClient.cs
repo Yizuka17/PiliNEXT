@@ -183,6 +183,7 @@ public sealed partial class BiliClient : IDisposable
             data=UnwrapOgv(await GetAsync("/ogv/player/playview",query,role:3,wbi:true,ct:ct));
         }
         else data=await GetAsync(episode?.EpisodeId>0?"/pgc/player/web/v2/playurl":"/x/player/wbi/playurl",query,role:3,wbi:episode?.EpisodeId is not >0,ct:ct);
+        var clips=SponsorBlock.Decode(data["clip_info_list"]??data["clipInfoList"],_backup,true);
         var ids = data["accept_quality"].Items().Select(x => int.TryParse(x.ToString(), out var n) ? n : 0).ToList();
         var names = data["accept_description"].Items().Select(x => x.ToString()).ToList();
         var qualities = ids.Select((id, i) => (id, i < names.Count ? names[i] : id.ToString())).ToList();
@@ -193,10 +194,10 @@ public sealed partial class BiliClient : IDisposable
             var availableAudio=dash["audio"].Items().Concat(dash["dolby"]?["audio"].Items()??[]).ToList();
             if(dash["flac"]?["audio"] is JsonObject lossless)availableAudio.Add(lossless);
             var audio=SourceSettings.SelectAudio(availableAudio,audioQuality??(int)_backup.Number("defaultAudioQa",30251));
-            return new(chosen.Str("baseUrl", chosen.Str("base_url")), audio?.Str("baseUrl", audio.Str("base_url")), details.Card.Title, (int)chosen.Long("id"), chosen.Str("codecs"), qualities, true, BuildManifest(chosen, audio, dash.Double("duration", details.Raw.Double("duration"))));
+            return new(chosen.Str("baseUrl", chosen.Str("base_url")), audio?.Str("baseUrl", audio.Str("base_url")), details.Card.Title, (int)chosen.Long("id"), chosen.Str("codecs"), qualities, true, BuildManifest(chosen, audio, dash.Double("duration", details.Raw.Double("duration"))),clips);
         }
         var direct = data["durl"].Items().FirstOrDefault() ?? throw new InvalidOperationException("没有可播放的视频流。");
-        return new(direct.Str("url"), null, details.Card.Title, (int)data.Long("quality"), "", qualities, false);
+        return new(direct.Str("url"), null, details.Card.Title, (int)data.Long("quality"), "", qualities, false,SponsorClips:clips);
     }
     public async Task<List<Comment>> CommentsAsync(long aid, int page, CancellationToken ct,int type=1)
     {
