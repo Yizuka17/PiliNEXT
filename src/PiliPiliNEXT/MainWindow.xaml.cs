@@ -66,7 +66,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Changed += AppWindow_Changed;
         Closed += (_,_) =>
         {
-            _closed=true; _pageLoad.Cancel(); _playerLoad?.Cancel(); _qrLoad?.Cancel(); _appearanceSave?.Stop(); _playerTimer.Stop(); DanmakuView.Clear(); _store.Save();
+            _closed=true; _tripleTimer?.Stop();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop(); _pageLoad.Cancel(); _playerLoad?.Cancel(); _qrLoad?.Cancel(); _appearanceSave?.Stop(); _playerTimer.Stop(); DanmakuView.Clear(); _store.Save();
             foreach(var view in _libraryViews.Values)view.Controller.Dispose();
             _queue.Dispose();
             _danmakuSegments.Dispose();
@@ -312,6 +312,7 @@ public sealed partial class MainWindow : Window
     private async void Account_Click(object sender,RoutedEventArgs e) { await NavigateAsync("我的"); }
     private void Root_KeyDown(object sender,KeyRoutedEventArgs e)
     {
+        if(e.Handled)return;if(e.Key==VirtualKey.Escape&&_closeReplySheet is {} closeReply){closeReply();e.Handled=true;return;}
         if(e.Key==VirtualKey.Escape&&_closePlayerSubPage is {} close){close();e.Handled=true;return;}
         if(e.Key==VirtualKey.Escape && PlayerPanel.Visibility==Visibility.Visible) { ClosePlayer();e.Handled=true; }
     }
@@ -322,7 +323,7 @@ public sealed partial class MainWindow : Window
         if(hidden==_isHidden)return;_isHidden=hidden;
         if(hidden)
         {
-            _playerTimer.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();
+            _playerTimer.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
             _resumeAfterMinimize=_store.Backup.Bool("pauseOnMinimize",false)&&_playback.Player.PlaybackSession.PlaybackState==Windows.Media.Playback.MediaPlaybackState.Playing;
             if(_resumeAfterMinimize)_playback.Player.Pause();
         }

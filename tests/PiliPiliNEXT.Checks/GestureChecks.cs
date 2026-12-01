@@ -16,6 +16,9 @@ internal static class GestureChecks
         var normal=DanmakuPreferences.From(settings);var full=DanmakuPreferences.From(settings,true);
         Check(normal.FontSize==30&&full.FontSize==45&&normal is {HideScroll:true,HideBottom:true,HideTop:false,HideColored:true,FontWeight:5,LineHeight:1.8},"danmaku imported settings preserve original scale, block-type ids and font-weight alias");
         var defaults=DanmakuPreferences.From(new(),true);Check(defaults.FontSize==25.5&&defaults.Duration==7&&defaults.Area==.5,"danmaku desktop fullscreen defaults match source preferences");
+        Check(PlayerGesturePolicy.CompactControls(619)&&!PlayerGesturePolicy.CompactControls(620),"compact transport hides the wide volume slider before it crowds touch targets");
+        Check(!PlayerGesturePolicy.IsScaleGesture(1.01)&&PlayerGesturePolicy.IsScaleGesture(1.1)&&PlayerGesturePolicy.IsScaleGesture(.9),"pinch threshold avoids interpreting translation jitter as zoom");
+        Check(PlayerGesturePolicy.Scale(.5,true)==.75&&PlayerGesturePolicy.Scale(.5,false)==1&&PlayerGesturePolicy.Scale(3,true)==2,"pinch limits preserve the original optional shrink and maximum scale");
         return failures;
     }
 }

@@ -580,6 +580,26 @@
         "rich composer including mention picker, emoji picker, images, LaTeX, dynamic sync and antifraud",
         "full replyCast metadata and native thread/conversation/scroll regression"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/video/introduction/ugc/view.dart::actionGrid;lib/pages/video/introduction/ugc/widgets/action_item.dart;lib/pages/video/introduction/ugc/controller.dart::actionTriple;lib/http/video.dart::ugcTriple;lib/plugin/pl_player/view/view.dart::_onTapUp,_onPanUpdate,_onScaleUpdate;lib/pages/video/reply/controller.dart;lib/pages/video/reply_reply/view.dart",
+      "target": "src/PiliPiliNEXT/App.xaml,MainWindow.xaml,MainWindow.Player.cs,MainWindow.Replies.cs,MainWindow.ReplyThread.cs;src/PiliPiliNEXT.Core/PlayerGesturePolicy.cs",
+      "ported": [
+        "non-clipping dedicated two-line action button layout with original icon sizing and Font Awesome glyphs",
+        "UGC long-press triple endpoint and acknowledged action counts",
+        "dedicated hit-test surface isolates touch gestures from transport controls; mouse-only hover, cancellation and compact layout",
+        "pinch scale and restore, optional shrink and clamped source zoom",
+        "video gRPC comment list, lazy loading, sort, compose, pagination and nested sheet back handling"
+      ],
+      "validation": [
+        "offline scale and compact policy fixtures added; native compile and real touch tests not executed"
+      ],
+      "pending": [
+        "full original action grid including dislike and cache, animated triple arc, PGC triple",
+        "source full transport placement and gesture lock, touch danmaku interaction and fullscreen hardware regression",
+        "dynamic/article gRPC comment wiring and complete rich composer"
+      ]
     }
   ]
 }

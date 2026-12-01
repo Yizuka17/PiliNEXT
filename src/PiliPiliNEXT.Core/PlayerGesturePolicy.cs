@@ -23,5 +23,8 @@ public static class PlayerGesturePolicy
         if(!quickSeek)return PlayerDoubleTap.TogglePlay;
         return x<width/4?PlayerDoubleTap.Backward:x>=width*3/4?PlayerDoubleTap.Forward:PlayerDoubleTap.TogglePlay;
     }
+    public static bool CompactControls(double width)=>width<620;
+    public static bool IsScaleGesture(double cumulativeScale)=>double.IsFinite(cumulativeScale)&&Math.Abs(cumulativeScale-1)>.04;
+    public static double Scale(double scale,bool allowShrink)=>Math.Clamp(double.IsFinite(scale)?scale:1,allowShrink ? .75 : 1,2);
     public static double SeekTarget(double start,double dx,double width,double duration,double setting,bool relative)=>Math.Clamp(start+dx/Math.Max(1,width)*setting*(relative?duration/100:1),0,Math.Max(0,duration));
 }

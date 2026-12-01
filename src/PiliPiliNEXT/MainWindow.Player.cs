@@ -19,7 +19,15 @@ public sealed partial class MainWindow
     private DispatcherQueueTimer _playerTimer=null!;
     private VideoDetails? _details;
     private long _cid;
-    private int _commentPage;
+    private ReplyController? _videoReplies;
+    private ReplyViewContext? _videoReplyContext;
+    private bool _videoReplyFailed;
+    private bool _coined,_favorited,_tripleTriggered,_tripleBusy;
+    private long _likeCount,_coinCount,_favoriteCount,_shareCount;
+    private DispatcherQueueTimer? _tripleTimer;
+    private double _videoScale=1,_gestureScale=1;
+    private bool _scaling;
+    private double _gestureWidth,_gestureHeight;
     private bool _syncSeek,_seeking,_changingSource,_liked,_fullScreen;
     private double _gesturePosition,_gestureVolume,_gestureX,_gestureY;
     private double? _resumePosition;
@@ -50,7 +58,8 @@ public sealed partial class MainWindow
         DanmakuView.Density=_store.Bool("eco",true)?.7:1;
         SeekBar.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler(SeekBar_PointerPressed),true);
         SeekBar.AddHandler(UIElement.PointerReleasedEvent,new PointerEventHandler(SeekBar_PointerReleased),true);
-        SeekBar.PointerCaptureLost+=(_,_)=>{if(_seeking){_seeking=false;Seek(SeekBar.Value);}};
+        SeekBar.PointerCaptureLost+=(_,_)=>{if(_seeking){_seeking=false;Seek(SeekBar.Value);ShowPlayerControls();}};
+        SeekBar.PointerCanceled+=(_,_)=>{_seeking=false;UpdatePlayer();};
         _playerTimer.Tick+=(_,_)=>UpdatePlayer();
         _= _brightness.InitializeAsync();
         VideoSurface.PointerWheelChanged+=(_,e)=>{if(!_store.Backup.Bool("enableScrollVolume",true)||IsPlayerControl(e.OriginalSource))return;var point=e.GetCurrentPoint(VideoSurface);_playback.Player.Volume=Math.Clamp(_playback.Player.Volume+point.Properties.MouseWheelDelta/4000d,0,1);VolumeBar.Value=_playback.Player.Volume*100;ShowPlayerControls();e.Handled=true;};
@@ -77,15 +86,19 @@ public sealed partial class MainWindow
         });
         var more=new MenuFlyout();var modes=new MenuFlyoutSubItem{Text="播放顺序"};var modeNames=new[]{"播完暂停","顺序播放","单个循环","列表循环","自动连播"};
         for(var i=0;i<modeNames.Length;i++){var mode=i;var item=new RadioMenuFlyoutItem{Text=modeNames[i],IsChecked=_store.Backup.Video.Long("playRepeat")==i,GroupName="PlaybackOrder"};item.Click+=(_,_)=>{_store.Backup.Video["playRepeat"]=mode;_store.Save();};modes.Items.Add(item);}more.Items.Add(modes);var danmaku=new MenuFlyoutItem{Text="弹幕设置"};danmaku.Click+=DanmakuSettings_Click;more.Items.Add(danmaku);PlaybackOrderButton.Flyout=more;
-        VideoSurface.Holding+=(_,e)=>
+        InitializeVideoActionHold();
+        PlayerGestureSurface.PointerCanceled+=(_,_)=>CancelPlayerGesture();
+        PlayerGestureSurface.PointerReleased+=(_,_)=>EndPlayerHold();
+        PlayerGestureSurface.Holding+=(_,e)=>
         {
-            if(IsPlayerControl(e.OriginalSource)||_details is null)return;
-            if(e.HoldingState==Microsoft.UI.Input.HoldingState.Started&&_playback.Player.PlaybackSession.PlaybackState==MediaPlaybackState.Playing){_holding=true;_holdRate=_playback.Player.PlaybackSession.PlaybackRate;var speed=_store.Backup.Bool("enableAutoLongPressSpeed")?_holdRate*2:_store.Backup.Video.Double("longPressSpeedDefault",3);_playback.Player.PlaybackSession.PlaybackRate=Math.Clamp(speed,.25,5);GestureText.Text=$"{speed:0.##}x";GestureText.Visibility=Visibility.Visible;}
-            else if(_holding){_holding=false;_playback.Player.PlaybackSession.PlaybackRate=_holdRate;GestureText.Visibility=Visibility.Collapsed;}
+            if(_details is null)return;
+            if(e.HoldingState==Microsoft.UI.Input.HoldingState.Started&&_pan==PlayerPan.Pending&&!_scaling&&_playback.Player.PlaybackSession.PlaybackState==MediaPlaybackState.Playing){_holding=true;_holdRate=_playback.Player.PlaybackSession.PlaybackRate;var speed=_store.Backup.Bool("enableAutoLongPressSpeed")?_holdRate*2:_store.Backup.Video.Double("longPressSpeedDefault",3);_playback.Player.PlaybackSession.PlaybackRate=Math.Clamp(speed,.25,5);GestureText.Text=$"{speed:0.##}x";GestureText.Visibility=Visibility.Visible;}
+            else if(_holding)EndPlayerHold();
         };
     }
     private async Task OpenVideoAsync(VideoCard card,bool keepQueue=false,int? part=null,double? progressSeconds=null)
     {
+        ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
         if(!keepQueue)_queue.Clear();
         _sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
@@ -111,8 +124,9 @@ public sealed partial class MainWindow
             _changingSource=true;PartBox.ItemsSource=_details.Parts;PartBox.SelectedItem=_details.Parts.FirstOrDefault(x=>x.Cid==_cid);PartBox.Visibility=_details.Parts.Count>1?Visibility.Visible:Visibility.Collapsed;_changingSource=false;
             QueueButton.Visibility=_queue.Source is null?Visibility.Collapsed:Visibility.Visible;
             PreviousVideoButton.Visibility=NextVideoButton.Visibility=_queue.Source is not null||_details.Parts.Count>1?Visibility.Visible:Visibility.Collapsed;
-            await Task.WhenAll(OpenPartAsync(ct),LoadCommentsAsync(true,ct),LoadRelatedAsync(ct));
-            if(_details.Card.Bvid.Length>0){var relation=await _api.GetAsync("/x/web-interface/archive/relation",new(){["bvid"]=_details.Card.Bvid},ct:ct);ct.ThrowIfCancellationRequested();_liked=relation["like"]?.GetValue<bool>()??false;}
+            await Task.WhenAll(OpenPartAsync(ct),LoadRelatedAsync(ct));
+            if(_playerTab=="comments")await LoadCommentsAsync(false,ct);
+            if(_details.Card.Bvid.Length>0){var relation=await _api.GetAsync("/x/web-interface/archive/relation",new(){["bvid"]=_details.Card.Bvid},ct:ct);ct.ThrowIfCancellationRequested();_liked=relation.Bool("like");_coined=relation.Long("coin")>0;_favorited=relation.Bool("favorite");UpdateVideoActions();}
         }
         catch(OperationCanceledException){}
         catch(Exception ex){if(!ct.IsCancellationRequested){Report(ex);PlayerBusy.IsActive=false;}}
@@ -184,7 +198,7 @@ public sealed partial class MainWindow
         if(!_seeking){_syncSeek=true;SeekBar.Maximum=Math.Max(1,session.NaturalDuration.TotalSeconds);SeekBar.Value=session.Position.TotalSeconds;_syncSeek=false;}
         TimeText.Text=$"{FormatTime(session.Position.TotalSeconds)} / {FormatTime(session.NaturalDuration.TotalSeconds)}";
         if(DanmakuSwitch.IsOn && session.PlaybackState==MediaPlaybackState.Playing){DanmakuView.Tick(session.Position.TotalSeconds);if(_details is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
-        if(session.PlaybackState==MediaPlaybackState.Playing && !_seeking && DateTimeOffset.UtcNow>_controlsUntil)PlayerControls.Visibility=Visibility.Collapsed;
+        if(session.PlaybackState==MediaPlaybackState.Playing&&!_seeking&&!_holding&&!_scaling&&_pan==PlayerPan.Pending&&!SpeedBox.IsDropDownOpen&&!QualityBox.IsDropDownOpen&&DateTimeOffset.UtcNow>_controlsUntil)PlayerControls.Visibility=Visibility.Collapsed;
     }
     private static string FormatTime(double seconds)
     {var t=TimeSpan.FromSeconds(Math.Max(0,seconds));return t.TotalHours>=1?$"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}":$"{(int)t.TotalMinutes}:{t.Seconds:00}";}
@@ -200,10 +214,11 @@ public sealed partial class MainWindow
         if(_syncSeek || _seeking || !_initialized)return;
         Seek(e.NewValue);
     }
-    private void SeekBar_PointerPressed(object sender,PointerRoutedEventArgs e)=>_seeking=true;
-    private void SeekBar_PointerReleased(object sender,PointerRoutedEventArgs e){_seeking=false;Seek(SeekBar.Value);}
+    private void SeekBar_PointerPressed(object sender,PointerRoutedEventArgs e){_seeking=true;ShowPlayerControls();}
+    private void SeekBar_PointerReleased(object sender,PointerRoutedEventArgs e){if(!_seeking)return;_seeking=false;Seek(SeekBar.Value);ShowPlayerControls();}
     private void Seek(double seconds)
     {
+        if(_playback.Player.Source is null)return;
         seconds=Math.Clamp(seconds,0,Math.Max(0,_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds));
         _playback.Player.PlaybackSession.Position=TimeSpan.FromSeconds(seconds);DanmakuView.Seek(seconds);
     }
@@ -231,19 +246,58 @@ public sealed partial class MainWindow
         if(!DanmakuSwitch.IsOn)DanmakuView.Clear();else DanmakuView.Seek(_playback.Player.PlaybackSession.Position.TotalSeconds);
         if(_initialized&&_store.Backup.Bool("enableShowDanmaku",true)!=DanmakuSwitch.IsOn){_store.Backup.Set("enableShowDanmaku",DanmakuSwitch.IsOn);_store.Save();if(DanmakuSwitch.IsOn&&_playback.Player.Source is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
     }
+    private void ResetVideoReplies()
+    {
+        if(ReferenceEquals(_replySheetHost,CommentsContainer))
+        {
+            while(_closeReplySheet is {} close)close();
+            _replySheetHost=null;_replyMainCompose=null;
+        }
+        if(ReferenceEquals(_activeReplies,_videoReplyContext))_activeReplies=null;
+        _videoReplies?.Dispose();_videoReplies=null;_videoReplyContext=null;_videoReplyFailed=false;CommentsList.ItemsSource=null;CommentsList.Tag=null;
+    }
     private async Task LoadCommentsAsync(bool reset,CancellationToken ct)
     {
-        if(_details is null)return;
-        if(reset){_commentPage=0;CommentsList.ItemsSource=new ObservableCollection<Comment>();}
-        var part=_details.Parts.FirstOrDefault(x=>x.Cid==_cid);var comments=await _api.CommentsAsync(_details.Card.CourseId>0?part?.Aid??_details.Card.Aid:_details.Card.Aid,_commentPage+1,ct,_details.Card.CourseId>0?33:1);ct.ThrowIfCancellationRequested();
-        if(CommentsList.ItemsSource is ObservableCollection<Comment> list)foreach(var item in comments)list.Add(item);
-        _commentPage++;MoreCommentsButton.Visibility=comments.Count==0?Visibility.Collapsed:Visibility.Visible;
+        if(_details is null||ct.IsCancellationRequested||_playerTab!="comments")return;
+        var part=_details.Parts.FirstOrDefault(x=>x.Cid==_cid);var oid=_details.Card.CourseId>0?part?.Aid??_details.Card.Aid:_details.Card.Aid;var type=_details.Card.CourseId>0?33:1;
+        if(_videoReplies is null||_videoReplies.Oid!=oid||_videoReplies.Type!=type)
+        {
+            ResetVideoReplies();_videoReplies=new(_api,oid,type,PreferredReplySort());_videoReplyContext=BindReplies(_videoReplies,ct,1,CommentsList);
+            _videoReplyContext.RefreshHeader=UpdateVideoReplyHeader;CommentsList.ItemsSource=_videoReplies.Items;
+        }
+        _replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=_videoReplyContext;
+        var controller=_videoReplies;if(controller.Loading&&!reset||_videoReplyFailed&&!reset)return;
+        _videoReplyFailed=false;MoreCommentsButton.IsEnabled=false;
+        try{await controller.LoadAsync(ct,reset);if(!ct.IsCancellationRequested&&ReferenceEquals(controller,_videoReplies))UpdateVideoReplyHeader();}
+        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested&&ReferenceEquals(controller,_videoReplies)){_videoReplyFailed=true;MoreCommentsButton.Content="重试";MoreCommentsButton.Visibility=Visibility.Visible;Report(ex);}}
+        finally{if(ReferenceEquals(controller,_videoReplies))MoreCommentsButton.IsEnabled=true;}
     }
-    private async void MoreComments_Click(object sender,RoutedEventArgs e)
-    {if(_playerLoad is null)return;MoreCommentsButton.IsEnabled=false;try{await LoadCommentsAsync(false,_playerLoad.Token);}catch(Exception ex){Report(ex);}finally{MoreCommentsButton.IsEnabled=true;}}
+    private void UpdateVideoReplyHeader()
+    {
+        if(_videoReplies is not {} controller)return;
+        VideoReplyCount.Text=controller.LastPage is {} page?"评论 "+Json.Count(page.Subject.Count):"评论";
+        VideoReplySort.Content=controller.LastPage?.Subject.Title=="精选评论"?"精选评论":controller.Sort==ReplySort.Hot?"按热度":"按时间";
+        VideoReplySort.IsEnabled=controller.LastPage?.Subject.Title!="精选评论";
+        MoreCommentsButton.Content="加载更多";MoreCommentsButton.Visibility=controller.HasMore?Visibility.Visible:Visibility.Collapsed;
+        foreach(var pair in _replyViews.ToArray())if(ReferenceEquals(pair.Value.Controller,controller))ConfigureReply(pair.Key,pair.Value);
+    }
+    private async void MoreComments_Click(object sender,RoutedEventArgs e){if(_playerLoad is not null)await LoadCommentsAsync(_videoReplyFailed,_playerLoad.Token);}
+    private async void VideoReplyRefresh_Requested(object sender,RefreshRequestedEventArgs e)
+    {var deferral=e.GetDeferral();try{if(_playerLoad is not null)await LoadCommentsAsync(true,_playerLoad.Token);}finally{deferral.Complete();}}
+    private async void VideoReplySort_Click(object sender,RoutedEventArgs e)
+    {
+        if(_videoReplies is not {} controller||_playerLoad is null||controller.Loading||controller.LastPage?.Subject.Title=="精选评论")return;
+        var ct=_playerLoad.Token;try{await controller.ChangeSortAsync(controller.Sort==ReplySort.Hot?ReplySort.Time:ReplySort.Hot,ct);if(ReferenceEquals(controller,_videoReplies)&&!ct.IsCancellationRequested){_videoReplyFailed=false;UpdateVideoReplyHeader();}}
+        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){_videoReplyFailed=true;MoreCommentsButton.Content="重试";MoreCommentsButton.Visibility=Visibility.Visible;Report(ex);}}
+    }
+    private void VideoReplies_ContainerContentChanging(ListViewBase sender,ContainerContentChangingEventArgs e)
+    {if(!e.InRecycleQueue&&_playerTab=="comments"&&_closeReplySheet is null&&_videoReplies is {Ready:true,Loading:false,HasMore:true} controller&&!_videoReplyFailed&&e.ItemIndex==controller.Items.Count-1&&_playerLoad is not null)_=LoadCommentsAsync(false,_playerLoad.Token);}
+    private async void VideoReplyCompose_Click(object sender,RoutedEventArgs e)
+    {if(_videoReplyContext is {} context)try{await ComposeSourceReplyAsync(context);}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}}
     private void ClosePlayer_Click(object sender,RoutedEventArgs e)=>ClosePlayer();
     private void ClosePlayer()
     {
+        ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_tripleTimer?.Stop();_quickSeekSeconds=0;
         _sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
         _playerPageLoad?.Cancel();PlayerSubPage.Visibility=Visibility.Collapsed;PlayerSubPage.Content=null;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;PlayerBusy.IsActive=false;RelatedList.ItemsSource=null;_changingSource=true;PartBox.ItemsSource=null;QualityBox.Items.Clear();_changingSource=false;
         _quickSeekTimer?.Stop();_mouseTapTimer?.Stop();QuickSeekButton.Visibility=Visibility.Collapsed;if(_holding)_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;
@@ -260,17 +314,17 @@ public sealed partial class MainWindow
     {
         if(width<1||height<1)return;
         var narrow=height>width || width<720;
-        _portraitPlayer=narrow;
+        var wasPortrait=_portraitPlayer;_portraitPlayer=narrow;
         if(_fullScreen)
-        {CommentsColumn.Width=new(0);CommentsPanel.Visibility=Visibility.Collapsed;VideoSurface.Height=height;IntroScroll.Visibility=Visibility.Collapsed;return;}
+        {CommentsColumn.Width=new(0);PlayerLayout.RowDefinitions[0].Height=new(1,GridUnitType.Star);PlayerLayout.RowDefinitions[1].Height=new(0);CommentsPanel.Visibility=Visibility.Collapsed;VideoSurface.Height=height;IntroScroll.Visibility=Visibility.Collapsed;return;}
         CommentsPanel.Visibility=Visibility.Visible;
         if(narrow)
         {
             CommentsColumn.Width=new(0);PlayerLayout.RowDefinitions[0].Height=GridLength.Auto;PlayerLayout.RowDefinitions[1].Height=new(1,GridUnitType.Star);
             Grid.SetRow(CommentsPanel,1);Grid.SetColumn(CommentsPanel,0);VideoSurface.Height=Math.Max(160,width*9/16);
             if(PlayerLeft.Children.Contains(IntroScroll)){PlayerLeft.Children.Remove(IntroScroll);SidePages.Children.Add(IntroScroll);Grid.SetRow(IntroScroll,0);}
-            IntroTab.Visibility=Visibility.Visible;if(_playerTab=="related")_playerTab="intro";
-            Grid.SetColumn(VideoActions,0);Grid.SetRow(VideoActions,1);Grid.SetColumnSpan(OwnerBlock,2);
+            IntroTab.Visibility=Visibility.Visible;if(!wasPortrait&&_playerTab=="related")_playerTab="intro";
+            Grid.SetColumn(VideoActions,0);Grid.SetRow(VideoActions,1);Grid.SetColumnSpan(VideoActions,2);Grid.SetColumnSpan(OwnerBlock,2);VideoActions.Width=double.NaN;
         }
         else
         {
@@ -279,7 +333,7 @@ public sealed partial class MainWindow
             CommentsColumn.Width=new(width-left);PlayerLayout.RowDefinitions[0].Height=new(1,GridUnitType.Star);PlayerLayout.RowDefinitions[1].Height=new(0);Grid.SetRow(CommentsPanel,0);Grid.SetColumn(CommentsPanel,1);VideoSurface.Height=Math.Min(height,left*9/16);
             if(SidePages.Children.Contains(IntroScroll)){SidePages.Children.Remove(IntroScroll);PlayerLeft.Children.Add(IntroScroll);Grid.SetRow(IntroScroll,1);}
             IntroScroll.Visibility=Visibility.Visible;IntroTab.Visibility=Visibility.Collapsed;if(_playerTab=="intro")_playerTab="related";
-            Grid.SetColumn(VideoActions,1);Grid.SetRow(VideoActions,0);Grid.SetColumnSpan(OwnerBlock,1);
+            var inline=left>=720;Grid.SetColumn(VideoActions,inline?1:0);Grid.SetRow(VideoActions,inline?0:1);Grid.SetColumnSpan(VideoActions,inline?1:2);Grid.SetColumnSpan(OwnerBlock,inline?1:2);VideoActions.Width=inline?300:double.NaN;
         }
         SelectPlayerTab();
     }
@@ -300,7 +354,7 @@ public sealed partial class MainWindow
         if(e.Key==VirtualKey.Space){PlayPause_Click(sender,new());e.Handled=true;}
         if(e.Key is VirtualKey.Left or VirtualKey.Right){Seek(_playback.Player.PlaybackSession.Position.TotalSeconds+(e.Key==VirtualKey.Left?-5:5));e.Handled=true;}
         if(e.Key==VirtualKey.F){ToggleFullscreen();e.Handled=true;}
-        if(e.Key==VirtualKey.Escape){if(_fullScreen)ToggleFullscreen();else ClosePlayer();e.Handled=true;}
+        if(e.Key==VirtualKey.Escape){if(_closeReplySheet is {} close)close();else if(_fullScreen)ToggleFullscreen();else ClosePlayer();e.Handled=true;}
     }
     private void Surface_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e)
     {
@@ -315,21 +369,47 @@ public sealed partial class MainWindow
         if(IsPlayerControl(e.OriginalSource))return;
         if(e.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse)
         {_mouseTapTimer??=DispatcherQueue.CreateTimer();_mouseTapTimer.IsRepeating=false;_mouseTapTimer.Interval=TimeSpan.FromMilliseconds(250);_mouseTapTimer.Tick-=MouseTap;_mouseTapTimer.Tick+=MouseTap;_mouseTapTimer.Stop();_mouseTapTimer.Start();}
-        else{PlayerControls.Visibility=PlayerControls.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:4);}e.Handled=true;
+        else{if(PlayerControls.Visibility==Visibility.Visible)PlayerControls.Visibility=Visibility.Collapsed;else ShowPlayerControls();}e.Handled=true;
     }
     private void MouseTap(DispatcherQueueTimer sender,object args){PlayPause_Click(VideoSurface,new());ShowPlayerControls();}
     private void QueueQuickSeek(bool forward)
     {
+        if(_playback.Player.Source is null||_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds<=0)return;
         var step=_store.Backup.Number("fastForBackwardDuration",10)*(forward?1:-1);if(Math.Sign(_quickSeekSeconds)!=Math.Sign(step))_quickSeekSeconds=0;_quickSeekSeconds+=step;
         QuickSeekButton.HorizontalAlignment=forward?HorizontalAlignment.Right:HorizontalAlignment.Left;QuickSeekButton.Width=VideoSurface.ActualWidth/4;QuickSeekButton.Content=$"{(forward?"⏩ 快进":"⏪ 快退")}{Math.Abs(_quickSeekSeconds):0}秒";QuickSeekButton.Visibility=Visibility.Visible;
         _quickSeekTimer??=DispatcherQueue.CreateTimer();_quickSeekTimer.IsRepeating=false;_quickSeekTimer.Interval=TimeSpan.FromMilliseconds(400);_quickSeekTimer.Tick-=SubmitQuickSeek;_quickSeekTimer.Tick+=SubmitQuickSeek;_quickSeekTimer.Stop();_quickSeekTimer.Start();
     }
-    private void SubmitQuickSeek(DispatcherQueueTimer sender,object args){Seek(_playback.Player.PlaybackSession.Position.TotalSeconds+_quickSeekSeconds);_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_playback.Player.Play();}
+    private void SubmitQuickSeek(DispatcherQueueTimer sender,object args){var seconds=_quickSeekSeconds;_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;if(_playback.Player.Source is null||PlayerPanel.Visibility!=Visibility.Visible||_isHidden)return;Seek(_playback.Player.PlaybackSession.Position.TotalSeconds+seconds);_playback.Player.Play();}
     private void QuickSeek_Click(object sender,RoutedEventArgs e)=>QueueQuickSeek(_quickSeekSeconds>0);
-    private void Surface_PointerMoved(object sender,PointerRoutedEventArgs e)=>ShowPlayerControls();
+    private void Surface_PointerMoved(object sender,PointerRoutedEventArgs e)
+    {if(e.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse){ShowPlayerControls();}}
+    private void VideoSurface_SizeChanged(object sender,SizeChangedEventArgs e)
+    {
+        VideoSurface.Clip=new Microsoft.UI.Xaml.Media.RectangleGeometry{Rect=new Windows.Foundation.Rect(0,0,e.NewSize.Width,e.NewSize.Height)};
+        var compact=PlayerGesturePolicy.CompactControls(e.NewSize.Width);VolumeBar.Visibility=compact?Visibility.Collapsed:Visibility.Visible;DanmakuSwitch.OnContent=DanmakuSwitch.OffContent=compact?"":"弹幕";QualityBox.Width=compact?88:108;
+    }
+    private void SetVideoScale(double scale)
+    {
+        _videoScale=PlayerGesturePolicy.Scale(scale,_store.Backup.Bool("enableShrinkVideoSize"));
+        Media.RenderTransformOrigin=PlayerCover.RenderTransformOrigin=new Windows.Foundation.Point(.5,.5);
+        Media.RenderTransform=new Microsoft.UI.Xaml.Media.ScaleTransform{ScaleX=_videoScale,ScaleY=_videoScale};
+        PlayerCover.RenderTransform=new Microsoft.UI.Xaml.Media.ScaleTransform{ScaleX=_videoScale,ScaleY=_videoScale};
+        ResetVideoScaleButton.Visibility=Math.Abs(_videoScale-1)>.01?Visibility.Visible:Visibility.Collapsed;
+    }
+    private void ResetVideoScale()=>SetVideoScale(1);
+    private void ResetVideoScale_Click(object sender,RoutedEventArgs e)=>ResetVideoScale();
+    private void EndPlayerHold(){if(!_holding)return;_holding=false;_playback.Player.PlaybackSession.PlaybackRate=_holdRate;GestureText.Visibility=Visibility.Collapsed;}
+    private void CancelPlayerGesture(){EndPlayerHold();_pan=PlayerPan.Pending;_scaling=false;_seekCanceled=true;_seeking=false;GestureText.Visibility=Visibility.Collapsed;}
     private void ShowPlayerControls(){PlayerControls.Visibility=Visibility.Visible;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:4);}
     private async void PlayerHome_Click(object sender,RoutedEventArgs e){ClosePlayer();await NavigateAsync("首页");}
-    private void PlayerTab_Click(object sender,RoutedEventArgs e){_playerTab=((ToggleButton)sender).Tag.ToString()!;SelectPlayerTab();}
+    private async void PlayerTab_Click(object sender,RoutedEventArgs e)
+    {
+        var selected=((ToggleButton)sender).Tag.ToString()!;
+        if(selected!="comments"&&ReferenceEquals(_replySheetHost,CommentsContainer))
+        {while(_closeReplySheet is {} close)close();_replySheetHost=null;_replyMainCompose=null;_videoReplies?.Cancel();}
+        _playerTab=selected;SelectPlayerTab();
+        if(selected=="comments"&&_playerLoad is not null){if(_videoReplies is {Ready:true}&&_videoReplyContext is {} context){_replySheetHost=CommentsContainer;_replyMainCompose=VideoReplyCompose;_activeReplies=context;}else await LoadCommentsAsync(false,_playerLoad.Token);}
+    }
     private void SelectPlayerTab()
     {RelatedTab.IsChecked=_playerTab=="related";CommentsTab.IsChecked=_playerTab=="comments";IntroTab.IsChecked=_playerTab=="intro";RelatedList.Visibility=_playerTab=="related"?Visibility.Visible:Visibility.Collapsed;CommentsContainer.Visibility=_playerTab=="comments"?Visibility.Visible:Visibility.Collapsed;if(_portraitPlayer)IntroScroll.Visibility=_playerTab=="intro"?Visibility.Visible:Visibility.Collapsed;}
     private async void Related_ItemClick(object sender,ItemClickEventArgs e){if(e.ClickedItem is VideoCard card)await OpenVideoAsync(card);}
@@ -340,40 +420,84 @@ public sealed partial class MainWindow
         if(_details is null)return;var raw=_details.Raw;OwnerNameText.Text=_details.Card.Owner;OwnerMetaText.Text="";
         if(Uri.TryCreate(raw["owner"].Str("face"),UriKind.Absolute,out var face))OwnerFace.ProfilePicture=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(face){DecodePixelWidth=80};
         VideoDescription.Text=_details.Description;VideoBvid.Text=_details.Card.Bvid;VideoStats.Text=$"▷ {_details.Card.Stats}   ▤ {_details.Card.DanmakuCount}   {_details.Card.PublishDate}";CommentsTab.Content="评论 "+raw["stat"].Str("reply");
-        SetAction(LikeButton,"\uE8E1",Json.Count(raw["stat"].Long("like")));SetAction(CoinButton,"\uE7C6",Json.Count(raw["stat"].Long("coin")));SetAction(FavoriteButton,"\uE734",Json.Count(raw["stat"].Long("favorite")));SetAction(LaterButton,"\uE823","再看");SetAction(ShareButton,"\uE72D",Json.Count(raw["stat"].Long("share")));
+        _liked=_coined=_favorited=false;_likeCount=raw["stat"].Long("like");_coinCount=raw["stat"].Long("coin");_favoriteCount=raw["stat"].Long("favorite");_shareCount=raw["stat"].Long("share");UpdateVideoActions();
     }
-    private static void SetAction(Button button,string glyph,string label)
-    {var stack=new StackPanel{Spacing=6};stack.Children.Add(new FontIcon{Glyph=glyph,FontSize=20});stack.Children.Add(new TextBlock{Text=label,FontSize=12,HorizontalAlignment=HorizontalAlignment.Center});button.Content=stack;}
+    private void UpdateVideoActions()
+    {
+        SetAction(LikeButton,"\uF164",Json.Count(_likeCount),_liked);
+        SetAction(CoinButton,"B",Json.Count(_coinCount),_coined,true);
+        SetAction(FavoriteButton,"\uF005",Json.Count(_favoriteCount),_favorited);
+        SetAction(LaterButton,"\uF017","再看");
+        SetAction(ShareButton,"\uF14D",Json.Count(_shareCount),solid:true);
+    }
+    private static void SetAction(Button button,string glyph,string label,bool selected=false,bool solid=false)
+    {
+        var stack=new StackPanel{Spacing=1,HorizontalAlignment=HorizontalAlignment.Center};
+        var icon=new FontIcon{Glyph=glyph,FontSize=18,FontFamily=(Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources[selected||solid?"PiliAwesomeSolid":"PiliAwesomeRegular"]};
+        stack.Children.Add(new Grid{Width=32,Height=28,Children={icon}});
+        stack.Children.Add(new TextBlock{Text=label,FontSize=11,TextTrimming=TextTrimming.CharacterEllipsis,MaxLines=1,HorizontalAlignment=HorizontalAlignment.Center});
+        ThemeBinding.Foreground(button,selected?"AccentTextFillColorPrimaryBrush":"PiliMutedBrush");button.Content=stack;
+    }
+    private void InitializeVideoActionHold()
+    {
+        _tripleTimer=DispatcherQueue.CreateTimer();_tripleTimer.IsRepeating=false;_tripleTimer.Interval=TimeSpan.FromMilliseconds(650);
+        _tripleTimer.Tick+=async(_,_)=>{_tripleTriggered=true;await TripleVideoAsync();};
+        LikeButton.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler((_,e)=>{_tripleTriggered=false;if(_details is not null&&_details.Card.Bvid.Length>0&&_details.Card.SeasonId==0&&_details.Card.CourseId==0&&!_tripleBusy&&(e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse||e.GetCurrentPoint(LikeButton).Properties.IsLeftButtonPressed)){_tripleTimer.Stop();_tripleTimer.Start();}}),true);
+        LikeButton.AddHandler(UIElement.PointerReleasedEvent,new PointerEventHandler((_,_)=>_tripleTimer.Stop()),true);
+        LikeButton.PointerCanceled+=(_,_)=>_tripleTimer.Stop();LikeButton.PointerCaptureLost+=(_,_)=>_tripleTimer.Stop();
+        LikeButton.PointerMoved+=(_,e)=>{var point=e.GetCurrentPoint(LikeButton).Position;if(point.X<0||point.Y<0||point.X>LikeButton.ActualWidth||point.Y>LikeButton.ActualHeight)_tripleTimer.Stop();};
+    }
+    private async Task TripleVideoAsync()
+    {
+        if(_details is not {} details||_playerLoad is null||_tripleBusy)return;if(_liked&&_coined&&_favorited){Tip("已三连");return;}
+        var ct=_playerLoad.Token;_tripleBusy=true;
+        try
+        {
+            var result=await _api.PostAsync("/x/web-interface/archive/like/triple",new(){["aid"]=details.Card.Aid.ToString(),["eab_x"]="2",["ramval"]="0",["source"]="web_normal",["ga"]="1",["spmid"]="333.788.0.0",["statistics"]="{\"appId\":100,\"platform\":5}"},ct:ct);
+            if(ct.IsCancellationRequested||!ReferenceEquals(details,_details))return;
+            if(result.Bool("like")&&!_liked){_liked=true;_likeCount++;}
+            if(result.Bool("coin")&&!_coined){_coined=true;_coinCount+=2;}
+            if(result.Bool("fav")&&!_favorited){_favorited=true;_favoriteCount++;}
+            UpdateVideoActions();Tip(_liked&&_coined&&_favorited?"三连成功":"三连部分完成，请检查投币与收藏状态");
+        }
+        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{_tripleBusy=false;}
+    }
     private async void Follow_Click(object sender,RoutedEventArgs e)
     {if(_details is null)return;await PlayerActionAsync(async()=>{await _api.PostAsync("/x/relation/modify",new(){["fid"]=_details.Card.Mid.ToString(),["act"]="1",["re_src"]="11"});FollowButton.Content="已关注";});}
     private void Share_Click(object sender,RoutedEventArgs e)
     {if(_details is null)return;var data=new Windows.ApplicationModel.DataTransfer.DataPackage();data.SetText("https://www.bilibili.com/video/"+_details.Card.Bvid);Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);Tip("已复制链接");}
     private void Surface_ManipulationStarted(object sender,ManipulationStartedRoutedEventArgs e)
-    {_pan=IsPlayerControl(e.OriginalSource)?PlayerPan.Disabled:PlayerPan.Pending;_gestureStartX=e.Position.X;_gestureBrightness=_brightness.Value;_gesturePosition=_playback.Player.PlaybackSession.Position.TotalSeconds;_gestureVolume=_playback.Player.Volume;_gestureX=_gestureY=0;_panFullscreenChanged=false;_seekCanceled=false;}
+    {_pan=PlayerPan.Pending;_scaling=false;_gestureScale=_videoScale;_gestureStartX=e.Position.X;_gestureWidth=VideoSurface.ActualWidth;_gestureHeight=VideoSurface.ActualHeight;_gestureBrightness=_brightness.Value;_gesturePosition=_playback.Player.PlaybackSession.Position.TotalSeconds;_gestureVolume=_playback.Player.Volume;_gestureX=_gestureY=0;_panFullscreenChanged=false;_seekCanceled=false;}
     private void Surface_ManipulationDelta(object sender,ManipulationDeltaRoutedEventArgs e)
     {
+        if(_holding)return;
+        if(_scaling||PlayerGesturePolicy.IsScaleGesture(e.Cumulative.Scale))
+        {
+            _scaling=true;_pan=PlayerPan.Disabled;_seekCanceled=true;SetVideoScale(_gestureScale*e.Cumulative.Scale);GestureText.Text=$"{_videoScale:P0}";GestureText.Visibility=Visibility.Visible;return;
+        }
         _gestureX+=e.Delta.Translation.X;_gestureY+=e.Delta.Translation.Y;
-        if(_pan==PlayerPan.Pending)_pan=PlayerGesturePolicy.Pan(_gestureX,_gestureY,_gestureStartX,VideoSurface.ActualWidth,_brightness.Supported,_store.Backup.Bool("enableSlideVolumeBrightness",true),_store.Backup.Bool("enableSlideFS",true));
-        if(_pan is PlayerPan.Pending or PlayerPan.Disabled)return;
+        if(_pan==PlayerPan.Pending)_pan=PlayerGesturePolicy.Pan(_gestureX,_gestureY,_gestureStartX,_gestureWidth,_brightness.Supported,_store.Backup.Bool("enableSlideVolumeBrightness",true),_store.Backup.Bool("enableSlideFS",true));
+        if(_pan is PlayerPan.Pending or PlayerPan.Disabled)return;if(_pan==PlayerPan.Seek&&_playback.Player.Source is null){_pan=PlayerPan.Disabled;return;}
         GestureText.Visibility=Visibility.Visible;
-        if(_pan==PlayerPan.Seek){if(_details is null)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,VideoSurface.ActualWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));}
-        else if(_pan==PlayerPan.Volume){var volume=Math.Clamp(_gestureVolume-_gestureY/Math.Max(1,VideoSurface.ActualHeight*.5),0,1);_playback.Player.Volume=volume;VolumeBar.Value=volume*100;GestureText.Text=$"音量 {volume:P0}";}
-        else if(_pan==PlayerPan.Brightness){var level=Math.Clamp(_gestureBrightness-_gestureY/Math.Max(1,VideoSurface.ActualHeight*3),0,1);_brightness.Set(level);GestureText.Text=$"亮度 {level:P0}";}
+        if(_pan==PlayerPan.Seek){if(_details is null)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));}
+        else if(_pan==PlayerPan.Volume){var volume=Math.Clamp(_gestureVolume-_gestureY/Math.Max(1,_gestureHeight*.5),0,1);_playback.Player.Volume=volume;VolumeBar.Value=volume*100;GestureText.Text=$"音量 {volume:P0}";}
+        else if(_pan==PlayerPan.Brightness){var level=Math.Clamp(_gestureBrightness-_gestureY/Math.Max(1,_gestureHeight*3),0,1);_brightness.Set(level);GestureText.Text=$"亮度 {level:P0}";}
         else if(!_panFullscreenChanged&&Math.Abs(_gestureY)>2.5){_panFullscreenChanged=true;var target=(_gestureY<0)^_store.Backup.Bool("fullScreenGestureReverse");if(target!=_fullScreen)ToggleFullscreen();}
     }
     private void Surface_ManipulationCompleted(object sender,ManipulationCompletedRoutedEventArgs e)
-    {if(_pan==PlayerPan.Seek&&!_seekCanceled&&_details is not null)Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,VideoSurface.ActualWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;GestureText.Visibility=Visibility.Collapsed;}
+    {if(_pan==PlayerPan.Seek&&!_seekCanceled&&!_scaling&&_details is not null)Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;_scaling=false;EndPlayerHold();GestureText.Visibility=Visibility.Collapsed;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(4);}
     private async Task PlayerActionAsync(Func<Task> action)
-    {try{await action();Tip("已完成");}catch(Exception ex){Report(ex);}}
+    {try{await action();Tip("已完成");}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}}
     private async void Like_Click(object sender,RoutedEventArgs e)
-    {if(_details is null)return;await PlayerActionAsync(async()=>{await _api.PostAsync("/x/web-interface/archive/like",new(){["aid"]=_details.Card.Aid.ToString(),["like"]=_liked?"2":"1"});_liked=!_liked;((Button)sender).Content=_liked?"已点赞":"点赞";});}
+    {if(_tripleTriggered){_tripleTriggered=false;return;}if(_details is not {} details||_tripleBusy||_playerLoad is null)return;var ct=_playerLoad.Token;var liked=_liked;await PlayerActionAsync(async()=>{await _api.PostAsync("/x/web-interface/archive/like",new(){["aid"]=details.Card.Aid.ToString(),["like"]=liked?"0":"1"},ct:ct);if(ct.IsCancellationRequested||!ReferenceEquals(details,_details))return;_liked=!liked;_likeCount=Math.Max(0,_likeCount+(_liked?1:-1));UpdateVideoActions();});}
     private async void Later_Click(object sender,RoutedEventArgs e)
     {if(_details is null)return;await PlayerActionAsync(async()=>await _api.PostAsync("/x/v2/history/toview/add",new(){["aid"]=_details.Card.Aid.ToString()}));}
     private async void Coin_Click(object sender,RoutedEventArgs e)
     {
         if(_details is null)return;
         var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="投币",Content="投 1 枚硬币给这个视频？",PrimaryButtonText="投币",CloseButtonText="取消",DefaultButton=ContentDialogButton.Close};
-        if(await dialog.ShowAsync()==ContentDialogResult.Primary)await PlayerActionAsync(async()=>await _api.PostAsync("/x/web-interface/coin/add",new(){["aid"]=_details.Card.Aid.ToString(),["multiply"]="1",["select_like"]="0"}));
+        var details=_details;var ct=_playerLoad?.Token??CancellationToken.None;
+        if(await dialog.ShowAsync()==ContentDialogResult.Primary&&!ct.IsCancellationRequested&&ReferenceEquals(details,_details))await PlayerActionAsync(async()=>{await _api.PostAsync("/x/web-interface/coin/add",new(){["aid"]=details.Card.Aid.ToString(),["multiply"]="1",["select_like"]="0"},ct:ct);if(ct.IsCancellationRequested||!ReferenceEquals(details,_details))return;_coined=true;_coinCount++;UpdateVideoActions();});
     }
     private async void Favorite_Click(object sender,RoutedEventArgs e)
     {

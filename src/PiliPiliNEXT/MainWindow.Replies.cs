@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     }
     private void ConfigureReply(ReplyItemView view,ReplyViewContext context)
     {
-        _replyViews.Remove(view);_replyViews.Add(view,context);view.ReplyLevel=context.Level;view.UpMid=context.Controller.LastPage?.Subject.UpMid??0;view.MaximumLines=(int)_store.Backup.Number("replyLengthLimit",6);view.ShowDecorate=_store.Backup.Bool("showDecorate",true);view.ShowMedal=_store.Backup.Bool("showMedal",true);view.WordLinks=_store.Backup.Bool("enableWordRe");view.Refresh();
+        _replyViews.Remove(view);_replyViews.Add(view,context);view.ReplyLevel=context.Level;view.UpMid=context.Controller.LastPage?.Subject.UpMid??0;view.MaximumLines=(int)_store.Backup.Number("replyLengthLimit",6);view.ShowDecorate=_store.Backup.Bool("showDecorate",true);view.ShowMedal=_store.Backup.Bool("showMedal",true);view.WordLinks=_store.Backup.Bool("enableWordRe");view.VideoDuration=PlayerPanel.Visibility==Visibility.Visible&&_details is not null&&context.Controller.Oid==_details.Card.Aid?(_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds>0?(double?)_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds:null):null;view.Refresh();
     }
     private void UpdateReplyEverywhere(ReplyEntry item)
     {
