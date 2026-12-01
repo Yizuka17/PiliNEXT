@@ -942,6 +942,21 @@
       "pending": [
         "native Slider geometry versus Flutter cap, exact overlay and chapter sheet layout, image decode failures, actual gesture/resize/device tests, screenshot capture; rectangular sprite row uses column count rather than source square-grid assumption"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/plugin/pl_player/controller.dart::takeScreenshot; lib/plugin/pl_player/view/view.dart::showFsScreenshotBtn; lib/utils/image_utils.dart::saveByteImg; lib/utils/storage_pref.dart::showFsScreenshotBtn",
+      "target": "MainWindow.Screenshot.cs, MainWindow.Player.cs, MainWindow.xaml, MainWindow.SettingsPort.cs, VideoTimeline.cs, VideoTimelineChecks.cs",
+      "ported": [
+        "fullscreen/PiP screenshot button preference, native decoded frame copy to PNG, right-aligned preview, tap/Enter/S confirmation and Escape/outside dismissal, original filename and desktop save picker",
+        "on-demand GPU frame only; bounded dimensions, one-shot frame-server fallback for playing media, cancellation on source change and minimize"
+      ],
+      "validation": [
+        "offline filename/dimensions/button policy fixtures added; native dependency restore, frame copy, playback continuity, PNG content and UI interactions not executed"
+      ],
+      "pending": [
+        "actual paused/HDR/DRM/8K/ARM64 capture behavior, exact source overlay geometry and live CID semantics, mpv engine and debug WebP capture"
+      ]
     }
   ]
 }
