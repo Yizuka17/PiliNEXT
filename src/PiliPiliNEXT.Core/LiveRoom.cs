@@ -8,7 +8,7 @@ public sealed record LiveLine(string Protocol,string Format,string Codec,int Qua
 }
 public sealed record LiveRoomStreams(long RoomId,long Owner,int Status,LiveLine[] Lines);
 public sealed record LiveRoomToken(string Token,long User,Uri[] Servers);
-public sealed record LiveEvent(string Kind,string Text,string Name="",long Mid=0,uint Color=0xffffff)
+public sealed record LiveEvent(string Kind,string Text,string Name="",long Mid=0,uint Color=0xffffff,LiveMedal? Medal=null,LiveEmote? UniqueEmote=null,LiveEmote[]? Emotes=null,LiveReply? Reply=null,string Id="",LivePaidMessage? Paid=null)
 {
     public string Display=>Name.Length==0?Text:Name+"： "+Text;
 }
@@ -56,19 +56,20 @@ public static class LiveRoomPolicy
             var mid=user.Long("uid");if(mid<=0)long.TryParse(At(legacy,0)?.ToString(),out mid);
             var name=user is JsonObject obj?obj["base"].Str("name"):At(legacy,1)?.ToString()??"";
             var text=At(info,1)?.ToString()??"";uint.TryParse(At(first,3)?.ToString(),out var color);
-            return text.Length==0?null:new("chat",text,name,mid,color==0?0xffffff:color);
+            var extra=LiveRich.Extra((At(first,15) as JsonObject)?["extra"]);
+            return text.Length==0?null:LiveRich.Chat("chat",text,name,mid,(uint)Math.Clamp(extra.Long("color",color==0?0xffffff:color),0,0xffffff),user,extra,At(first,13));
         }
         return cmd switch
         {
             "WATCHED_CHANGE"=>new("watched",data.Str("text_large")),
             "ONLINE_RANK_COUNT"=>new("online",Json.Count(data.Long("count"))),
             "ROOM_CHANGE"=>new("title",data.Str("title")),
-            "SUPER_CHAT_MESSAGE" when data is JsonObject sc=>new("superchat",sc.Str("message"),sc["user_info"].Str("uname"),sc.Long("uid")),
+            "SUPER_CHAT_MESSAGE" when data is JsonObject sc=>LiveRich.Paid(sc),
             _=>null
         };
     }
     public static LiveEvent[] DecodePrefetch(JsonNode data)=>data["room"].Items().OfType<JsonObject>()
-        .Select(x=>new LiveEvent("history",x.Str("text"),x["user"]?["base"].Str("name",x.Str("nickname"))??x.Str("nickname"),x["user"].Long("uid",x.Long("uid"))))
+        .Select(x=>{var extra=new JsonObject{["emots"]=x["emots"]?.DeepClone(),["reply_mid"]=x["reply"].Long("reply_mid"),["reply_uname"]=x["reply"].Str("reply_uname")};return LiveRich.Chat("history",x.Str("text"),x["user"]?["base"].Str("name",x.Str("nickname"))??x.Str("nickname"),x["user"].Long("uid",x.Long("uid")),0xffffff,x["user"],extra,x["emoticon"],x.Str("id_str"));})
         .Where(x=>x.Text.Length>0).TakeLast(100).ToArray();
     public static Uri[] Servers(JsonNode data)
     {
