@@ -80,7 +80,7 @@ public sealed partial class MainWindow
         _screenshotSaving=true;var name=_screenshotName;CancelScreenshotPreview();
         try
         {
-            var picker=new FileSavePicker();InitializeWithWindow.Initialize(picker,WindowNative.GetWindowHandle(this));picker.FileTypeChoices.Add("PNG",[".png"]);picker.SuggestedFileName=name;
+            var picker=new FileSavePicker();InitializeWithWindow.Initialize(picker,WindowNative.GetWindowHandle(this));picker.FileTypeChoices.Add("PNG",[".png"]);picker.SuggestedFileName=name+".png";
             var file=await picker.PickSaveFileAsync();if(file is null){if(!_closed)Tip("取消保存");return;}
             await FileIO.WriteBytesAsync(file,bytes);if(!_closed)Tip("已保存");
         }
