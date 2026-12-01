@@ -71,7 +71,8 @@ public sealed partial class MainWindow
         SeekBar.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler(SeekBar_PointerPressed),true);
         SeekBar.AddHandler(UIElement.PointerReleasedEvent,new PointerEventHandler(SeekBar_PointerReleased),true);
         SeekBar.PointerCaptureLost+=(_,_)=>{if(_seeking){_seeking=false;Seek(SeekBar.Value);ShowPlayerControls();}};
-        SeekBar.PointerCanceled+=(_,_)=>{_seeking=false;UpdatePlayer();};
+        SeekBar.PointerCanceled+=(_,_)=>{_seeking=false;HideProgressHover();UpdatePlayer();};
+        SeekBar.PointerEntered+=ProgressHover;SeekBar.PointerMoved+=ProgressHover;SeekBar.PointerExited+=(_,_)=>HideProgressHover();
         _playerTimer.Tick+=(_,_)=>UpdatePlayer();
         _controlsTimer=DispatcherQueue.CreateTimer();_controlsTimer.Interval=TimeSpan.FromMilliseconds(200);_controlsTimer.Tick+=(_,_)=>CheckControlsTimeout();
         VideoSurface.PointerEntered+=(_,e)=>{if(e.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Mouse)ShowPlayerControls();};
@@ -275,7 +276,7 @@ public sealed partial class MainWindow
         if(_closed||_syncSeek || _seeking || !_initialized)return;
         Seek(e.NewValue);
     }
-    private void SeekBar_PointerPressed(object sender,PointerRoutedEventArgs e){_seeking=true;ShowPlayerControls();}
+    private void SeekBar_PointerPressed(object sender,PointerRoutedEventArgs e){HideProgressHover();_seeking=true;ShowPlayerControls();}
     private void SeekBar_PointerReleased(object sender,PointerRoutedEventArgs e){if(!_seeking)return;_seeking=false;Seek(SeekBar.Value);ShowPlayerControls();}
     private void Seek(double seconds)
     {
@@ -500,7 +501,7 @@ public sealed partial class MainWindow
     private void ResetVideoScale()=>SetVideoScale(1);
     private void ResetVideoScale_Click(object sender,RoutedEventArgs e)=>ResetVideoScale();
     private void EndPlayerHold(){if(!_holding)return;_holding=false;_playback.Player.PlaybackSession.PlaybackRate=_holdRate;GestureText.Visibility=Visibility.Collapsed;}
-    private void CancelPlayerGesture(){EndPlayerHold();_pendingMouseFullscreen=null;_pan=PlayerPan.Pending;_scaling=false;_seekCanceled=true;_seeking=false;GestureText.Visibility=Visibility.Collapsed;}
+    private void CancelPlayerGesture(){HideSeekPreview();HideProgressHover();EndPlayerHold();_pendingMouseFullscreen=null;_pan=PlayerPan.Pending;_scaling=false;_seekCanceled=true;_seeking=false;GestureText.Visibility=Visibility.Collapsed;}
     private void UpdateTransportOptions()
     {
         if(TransportOptionsToggle is null||TransportOptions is null)return;
@@ -511,6 +512,7 @@ public sealed partial class MainWindow
     private void SetPlayerControlsVisible(bool visible)
     {
         PlayerControls.Visibility=visible&&!_controlsLocked?Visibility.Visible:Visibility.Collapsed;
+        if(PlayerControls.Visibility!=Visibility.Visible)HideProgressHover();
         RefreshBottomProgress();
         if(visible)_controlsTimer?.Start();else _controlsTimer?.Stop();
         PlayerLockButton.Visibility=visible&&(_controlsLocked||(_fullScreen||AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay)&&_store.Backup.Bool("showFsLockBtn",true))?Visibility.Visible:Visibility.Collapsed;
@@ -639,19 +641,19 @@ public sealed partial class MainWindow
         if(_holding||_controlsLocked)return;
         if(_scaling||PlayerGesturePolicy.IsScaleGesture(e.Cumulative.Scale))
         {
-            _scaling=true;_pan=PlayerPan.Disabled;_seekCanceled=true;SetVideoScale(_gestureScale*e.Cumulative.Scale);GestureText.Text=$"{_videoScale:P0}";GestureText.Visibility=Visibility.Visible;return;
+            _scaling=true;_pan=PlayerPan.Disabled;_seekCanceled=true;HideSeekPreview();SetVideoScale(_gestureScale*e.Cumulative.Scale);GestureText.Text=$"{_videoScale:P0}";GestureText.Visibility=Visibility.Visible;return;
         }
         _gestureX+=e.Delta.Translation.X;_gestureY+=e.Delta.Translation.Y;
         if(_pan==PlayerPan.Pending)_pan=PlayerGesturePolicy.Pan(_gestureX,_gestureY,_gestureStartX,_gestureWidth,_brightness.Supported,_store.Backup.Bool("enableSlideVolumeBrightness",true),_store.Backup.Bool("enableSlideFS",true));
         if(_pan is PlayerPan.Pending or PlayerPan.Disabled)return;if(_pan==PlayerPan.Seek&&_playback.Player.Source is null){_pan=PlayerPan.Disabled;return;}
         GestureText.Visibility=Visibility.Visible;
-        if(_pan==PlayerPan.Seek){if(_details is null&&!_offlinePlayback)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));}
+        if(_pan==PlayerPan.Seek){if(_details is null&&!_offlinePlayback)return;_seekCanceled=e.Position.Y<=VideoSurface.ActualHeight*.125&&(e.Position.X>=VideoSurface.ActualWidth*.875||e.Position.X<=VideoSurface.ActualWidth*.125);var target=PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide"));GestureText.Text=_seekCanceled?"松开手指，取消进退":FormatTime(target);if(_seekCanceled)HideSeekPreview();else UpdateSeekPreview(target);}
         else if(_pan==PlayerPan.Volume){var volume=Math.Clamp(_gestureVolume-_gestureY/Math.Max(1,_gestureHeight*.5),0,1);_playback.Player.Volume=volume;VolumeBar.Value=volume*100;GestureText.Text=$"音量 {volume:P0}";}
         else if(_pan==PlayerPan.Brightness){var level=Math.Clamp(_gestureBrightness-_gestureY/Math.Max(1,_gestureHeight*3),0,1);_brightness.Set(level);GestureText.Text=$"亮度 {level:P0}";}
         else if(!_panFullscreenChanged&&Math.Abs(_gestureY)>2.5){_panFullscreenChanged=true;var target=(_gestureY<0)^_store.Backup.Bool("fullScreenGestureReverse");if(target!=_fullScreen)ToggleFullscreen();}
     }
     private void Surface_ManipulationCompleted(object sender,ManipulationCompletedRoutedEventArgs e)
-    {if(_pan==PlayerPan.Seek&&!_seekCanceled&&!_scaling&&(_details is not null||_offlinePlayback))Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;_scaling=false;EndPlayerHold();GestureText.Visibility=Visibility.Collapsed;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:3);}
+    {HideSeekPreview();if(_pan==PlayerPan.Seek&&!_seekCanceled&&!_scaling&&(_details is not null||_offlinePlayback))Seek(PlayerGesturePolicy.SeekTarget(_gesturePosition,_gestureX,_gestureWidth,SeekBar.Maximum,_store.Backup.Number("sliderDuration",90),_store.Backup.Bool("useRelativeSlide")));_pan=PlayerPan.Pending;_scaling=false;EndPlayerHold();GestureText.Visibility=Visibility.Collapsed;_controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:3);}
     private async Task PlayerActionAsync(Func<Task> action)
     {try{await action();Tip("已完成");}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}}
     private async void Like_Click(object sender,RoutedEventArgs e)
