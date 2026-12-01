@@ -23,6 +23,8 @@ internal static class LiveChecks
         var room=LiveRoomPolicy.DecodeStreams(JsonNode.Parse("""{"room_id":12,"uid":34,"live_status":1,"playurl_info":{"playurl":{"stream":[{"protocol_name":"http_hls","format":[{"format_name":"fmp4","codec":[{"codec_name":"avc","current_qn":400,"accept_qn":[400,80],"base_url":"/a.m3u8","url_info":[{"host":"https://fixture.invalid","extra":"?x=1"},{"host":"https://fixture2.invalid","extra":"?x=2"}]}]}]}]}}}""")!);
         Check(room.RoomId==12&&LiveRoomPolicy.Choose(room,["http_hls","fmp4","avc"],1) is {Index:1,Quality:400}&&room.Lines[0].Qualities.SequenceEqual(new[]{400,80}),"source live stream hierarchy and CDN selection");
         Check(LiveRoomPolicy.Servers(JsonNode.Parse("""{"host_list":[{"host":"broadcastlv.chat.bilibili.com","wss_port":443},{"host":"evil.invalid","wss_port":443}]}""")!).Length==1,"live authentication token only sent to allowed websocket servers");
+        var history=LiveRoomPolicy.DecodePrefetch(JsonNode.Parse("""{"room":[{"user":{"uid":42,"base":{"name":"fixture"}},"text":"previous"}]}""")!);
+        Check(history.Length==1&&history[0] is {Kind:"history",Mid:42,Name:"fixture",Text:"previous"},"source live prefetch decode without replay as scrolling overlay");
         return failures;
     }
 }

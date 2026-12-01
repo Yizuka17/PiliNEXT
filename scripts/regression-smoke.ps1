@@ -75,7 +75,7 @@ try {
                         if($json.PSObject.Properties.Name -contains 'errorType'){$detail['reportStatus']='FAIL';$detail['reportErrorType']=$json.errorType}
                         elseif($bad.Count){$detail['reportStatus']='FAIL'}
                         elseif($mode -eq 'ui' -and ($json.feedReturns -ne $true -or $json.'no-unhandled-xaml-errors' -ne $true -or $json.'idle-native-media-released' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
-                        elseif($mode -eq 'content-ui' -and ($json.'native-content-no-unhandled' -ne $true -or $json.'native-source-list-first-page' -ne $true -or $json.'native-source-list-load-more-click' -ne $true -or $json.'native-source-list-refresh-click' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
+                        elseif($mode -eq 'content-ui' -and ($json.'native-content-no-unhandled' -ne $true -or $json.'native-source-list-first-page' -ne $true -or $json.'native-source-list-load-more-click' -ne $true -or $json.'native-source-list-refresh-click' -ne $true -or $json.'native-live-chat-fixture' -ne $true -or $json.'native-live-auto-scroll-toggle' -ne $true -or $json.'native-live-close-clears-chat' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
                         elseif($mode -eq 'detail-ui' -and $json.'no-unhandled-xaml-errors' -ne $true){$detail['reportStatus']='INCOMPLETE'}
                         elseif($mode -eq 'idle-ui' -and @('visibleHome','hiddenHome','Mica','Acrylic','Solid'|Where-Object{$null -eq $json.$_}).Count){$detail['reportStatus']='INCOMPLETE'}
                         else{$detail['reportStatus']='PASS'}

@@ -37,7 +37,7 @@ public static class LiveWire
                 while((count=decoder.Read(buffer))>0){if(expanded.Length+count>budget)throw new FormatException("直播解压超限。");expanded.Write(buffer,0,count);}
                 Parse(expanded.ToArray(),depth+1,output,ref budget);
             }
-            else if(version is 0 or 1&&operation is 5 or 8)
+            else if((version is 0 or 1)&&(operation is 5 or 8))
             {
                 try{if(JsonNode.Parse(body) is {} node)output.Add(new(operation,node));}catch(System.Text.Json.JsonException){}
                 if(output.Count>4096)throw new FormatException("直播消息数超限。");

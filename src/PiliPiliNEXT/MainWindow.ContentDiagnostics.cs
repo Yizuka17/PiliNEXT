@@ -66,6 +66,7 @@ public sealed partial class MainWindow
             var labels=ContentDescendants<TextBlock>(articles).Select(x=>x.Text).ToList();Check("native-article-all-ten-link-card-branches",articles.Children.Count==10&&articles.Children.OfType<FrameworkElement>().All(x=>x.ActualHeight>20)&&new[]{"投稿说明","直播次行","专栏作者 · 23阅读","音乐说明","视频统计","1:23","专栏投票标题","商品说明","12.00起"}.All(labels.Contains));
             Check("native-article-source-horizontal-cover-size",ContentDescendants<ViewportImage>(articles).All(x=>x.ActualWidth==104&&x.ActualHeight==65));
             await VerifyUserListInteractionAsync(results);
+            await VerifyLiveInteractionAsync(results);
             Check("native-content-no-unhandled",App.UiUnhandledCount==unhandled);
         }
         catch(Exception ex){results["errorType"]=ex.GetType().Name;}

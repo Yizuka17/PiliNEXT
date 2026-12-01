@@ -50,7 +50,7 @@ public sealed partial class MainWindow
         _closePlayerSubPage=()=>
         {
             _playerPageLoad?.Cancel();_danmakuRules=new(controller.Rules);var rules=new JsonArray(controller.Rules.Select(x=>(JsonNode?)new JsonObject{["id"]=x.Id,["type"]=x.Type,["filter"]=x.Filter}).ToArray());_store.SaveDanmakuRules(new JsonObject{["mid"]=_ruleAccount,["rules"]=rules});
-            PlayerSubPage.Content=null;PlayerSubPage.Visibility=Visibility.Collapsed;PlayerPanel.Visibility=Visibility.Visible;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;ApplyCurrentDanmaku(true);DanmakuView.Seek(_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();
+            PlayerSubPage.Content=null;PlayerSubPage.Visibility=Visibility.Collapsed;PlayerPanel.Visibility=Visibility.Visible;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;if(!_timelineLive)ApplyCurrentDanmaku(true);DanmakuView.Seek(_timelineLive?_liveClock.Elapsed.TotalSeconds:_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();
         };
         var names=new[]{"关键词","正则","用户"};
         async Task Edit(DanmakuRule? rule=null)

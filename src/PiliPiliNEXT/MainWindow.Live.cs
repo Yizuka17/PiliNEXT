@@ -17,13 +17,16 @@ public sealed partial class MainWindow
     private readonly ObservableCollection<string> _liveMessages=[];
     private readonly System.Diagnostics.Stopwatch _liveClock=new();
     private bool _liveSending,_liveLiking;
+    private DispatcherQueueTimer? _liveLikeTimer;
+    private int _liveLikeCount;
+    private string _liveLikeAccount="";
     private void ResetLive()
     {
         _liveChatLoad?.Cancel();_liveChatLoad=null;_liveSwitchLoad?.Cancel();_liveSwitchLoad=null;
-        _liveTimer?.Stop();_liveEvents=null;_liveClock.Reset();_liveRoom=_liveOwner=0;_liveStreams=null;_liveLine=null;_liveMessages.Clear();
+        _liveTimer?.Stop();_liveLikeTimer?.Stop();_liveLikeCount=0;_liveLikeAccount="";_liveEvents=null;_liveClock.Reset();_liveRoom=_liveOwner=0;_liveStreams=null;_liveLine=null;_liveMessages.Clear();
         LiveChatTab.Visibility=LiveChatPanel.Visibility=LiveLineButton.Visibility=Visibility.Collapsed;
         SpeedMenuButton.Visibility=SubtitleMenuButton.Visibility=Visibility.Visible;
-        LiveInput.Text="";LiveStatus.Text="";_liveSending=_liveLiking=false;
+        LiveInput.Text="";LiveStatus.Text="";LiveSend.IsEnabled=true;_liveSending=_liveLiking=false;
     }
     private async Task OpenLiveRoomAsync(VideoCard card,CancellationToken ct)
     {
@@ -94,6 +97,11 @@ public sealed partial class MainWindow
         {
             try
             {
+                if(_liveMessages.Count==0)
+                {
+                    using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(3));
+                    try{var history=await _api.LivePrefetchAsync(room,timeout.Token);ct.ThrowIfCancellationRequested();foreach(var item in history)events.Writer.TryWrite(item);}catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}catch(Exception){}
+                }
                 var token=await _api.LiveTokenAsync(room,ct);ct.ThrowIfCancellationRequested();
                 await Task.Run(()=>LiveSocket.RunAsync(room,token,value=>events.Writer.TryWrite(value),state=>events.Writer.TryWrite(new("status",state)),ct),ct);
             }
@@ -131,10 +139,47 @@ public sealed partial class MainWindow
         catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}
         finally{if(!ct.IsCancellationRequested){_liveSending=false;LiveSend.IsEnabled=true;}}
     }
-    private async void LiveLike_Click(object sender,RoutedEventArgs e)
+    private void LiveLike_Click(object sender,RoutedEventArgs e)
     {
-        if(_liveLiking||_liveRoom<=0||_playerLoad is null)return;
-        var ct=_playerLoad.Token;_liveLiking=true;try{await _api.LikeLiveRoomAsync(_liveRoom,_liveOwner,1,ct);if(!ct.IsCancellationRequested)Tip("点赞成功");}
-        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{if(!ct.IsCancellationRequested)_liveLiking=false;}
+        if(_liveRoom<=0||_playerLoad is null||_api.Incognito||_store.Backup.Mid(1)=="0"){Tip("记录观看账号未登录");return;}
+        var account=_store.Backup.Mid(1);if(_liveLikeAccount!=account){_liveLikeCount=0;_liveLikeAccount=account;}
+        _liveLikeCount=Math.Min(100,_liveLikeCount+1);
+        if(_liveLikeTimer is null){_liveLikeTimer=DispatcherQueue.CreateTimer();_liveLikeTimer.Interval=TimeSpan.FromMilliseconds(800);_liveLikeTimer.Tick+=SubmitLiveLikes;}
+        _liveLikeTimer.Stop();_liveLikeTimer.Start();
+    }
+    private async void SubmitLiveLikes(DispatcherQueueTimer timer,object args)
+    {
+        timer.Stop();
+        if(_closed||_liveRoom<=0||_playerLoad is null||_liveLikeAccount!=_store.Backup.Mid(1)||_api.Incognito){_liveLikeCount=0;return;}
+        if(_liveLiking){timer.Start();return;}
+        var count=_liveLikeCount;_liveLikeCount=0;if(count<=0)return;
+        var ct=_playerLoad.Token;_liveLiking=true;
+        try{await _api.LikeLiveRoomAsync(_liveRoom,_liveOwner,count,ct);if(!ct.IsCancellationRequested)Tip("点赞成功");}
+        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}
+        finally{if(!ct.IsCancellationRequested){_liveLiking=false;if(_liveLikeCount>0)timer.Start();}}
+    }
+    // Native fixture: no websocket, no account request and no real message.
+    private async Task VerifyLiveInteractionAsync(System.Text.Json.Nodes.JsonObject results)
+    {
+        var previousTab=_playerTab;var previousNav=Navigation.Visibility;var previousPanel=PlayerPanel.Visibility;
+        var previousScroll=LiveAutoScroll.IsOn;
+        try
+        {
+            ResetLive();ResetTimeline(true);_liveRoom=1;_playerTab="live";_liveClock.Restart();
+            PlayerPanel.Visibility=Visibility.Visible;Navigation.Visibility=Visibility.Collapsed;
+            LiveMessages.ItemsSource=_liveMessages;ConfigurePlayerTabs();
+            _liveEvents=Channel.CreateBounded<LiveEvent>(512);var queue=_liveEvents;
+            queue.Writer.TryWrite(new("history","prefetch fixture","tester"));queue.Writer.TryWrite(new("chat","live fixture","tester"));
+            queue.Writer.TryWrite(new("watched","123人看过"));
+            LiveTick(DispatcherQueue.CreateTimer(),new object());
+            results["native-live-chat-fixture"]=LiveChatPanel.Visibility==Visibility.Visible&&LiveChatTab.IsChecked==true&&_liveMessages.Count==2&&VideoStats.Text=="123人看过"&&SeekBar.Visibility==Visibility.Collapsed;
+            LiveAutoScroll.IsOn=true;await Task.Delay(100);
+            var peer=new Microsoft.UI.Xaml.Automation.Peers.ToggleSwitchAutomationPeer(LiveAutoScroll);
+            var toggle=peer.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Toggle) as Microsoft.UI.Xaml.Automation.Provider.IToggleProvider;
+            toggle?.Toggle();await Task.Delay(100);
+            results["native-live-auto-scroll-toggle"]=toggle is not null&&!LiveAutoScroll.IsOn;
+            ResetLive();results["native-live-close-clears-chat"]=LiveChatPanel.Visibility==Visibility.Collapsed&&_liveRoom==0&&_liveEvents is null&&_liveMessages.Count==0&&_liveTimer?.IsRunning!=true;
+        }
+        finally{ResetLive();ResetTimeline();LiveAutoScroll.IsOn=previousScroll;PlayerPanel.Visibility=previousPanel;Navigation.Visibility=previousNav;_playerTab=previousTab;ConfigurePlayerTabs();}
     }
 }

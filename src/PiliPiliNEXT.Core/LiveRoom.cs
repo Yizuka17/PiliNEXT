@@ -48,6 +48,7 @@ public static class LiveRoomPolicy
     private static JsonNode? At(JsonNode? node,int i)=>node is JsonArray array&&i>=0&&i<array.Count?array[i]:null;
     public static LiveEvent? DecodeEvent(JsonNode node)
     {
+        if(node is not JsonObject)return null;
         var cmd=node.Str("cmd").Split(':')[0];var data=node["data"];
         if(cmd=="DANMU_MSG")
         {
@@ -66,6 +67,9 @@ public static class LiveRoomPolicy
             _=>null
         };
     }
+    public static LiveEvent[] DecodePrefetch(JsonNode data)=>data["room"].Items().OfType<JsonObject>()
+        .Select(x=>new LiveEvent("history",x.Str("text"),x["user"]?["base"].Str("name",x.Str("nickname"))??x.Str("nickname"),x["user"].Long("uid",x.Long("uid"))))
+        .Where(x=>x.Text.Length>0).TakeLast(100).ToArray();
     public static Uri[] Servers(JsonNode data)
     {
         var result=new List<Uri>();
@@ -87,6 +91,8 @@ public sealed partial class BiliClient
         var data=await GetAsync(LiveBase+"/xlive/web-room/v2/index/getRoomPlayInfo",new(){["room_id"]=room.ToString(),["protocol"]="0,1",["format"]="0,1,2",["codec"]="0,1,2",["qn"]=quality.ToString(),["platform"]="web",["ptype"]="8",["dolby"]="5",["panorama"]="1",["web_location"]="444.8"},wbi:true,ct:ct);
         return LiveRoomPolicy.DecodeStreams(data);
     }
+    public async Task<LiveEvent[]> LivePrefetchAsync(long room,CancellationToken ct)
+        =>LiveRoomPolicy.DecodePrefetch(await GetAsync(LiveBase+"/xlive/web-room/v1/dM/gethistory",new(){["roomid"]=room.ToString()},ct:ct,headers:new(){["referer"]="https://live.bilibili.com/"+room}));
     public async Task<LiveRoomToken> LiveTokenAsync(long room,CancellationToken ct)
     {
         var data=await GetAsync(LiveBase+"/xlive/web-room/v1/index/getDanmuInfo",new(){["id"]=room.ToString(),["web_location"]="444.8"},role:1,wbi:true,ct:ct);

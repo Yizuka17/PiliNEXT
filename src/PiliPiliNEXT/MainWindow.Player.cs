@@ -243,7 +243,7 @@ public sealed partial class MainWindow
         var playing=_playback.Player.PlaybackSession.PlaybackState==MediaPlaybackState.Playing;
         if(playing&&!_autoEnteredFullscreen&&_store.Backup.Bool("enableAutoEnter")&&PlayerPanel.Visibility==Visibility.Visible){_autoEnteredFullscreen=true;if(!_fullScreen&&AppWindow.Presenter.Kind!=AppWindowPresenterKind.CompactOverlay)ToggleFullscreen();}
         PlayPauseIcon.Glyph=playing?"\uE769":"\uE768";
-        if(!playing)CaptureHistory(true);DanmakuView.SetPaused(!playing);
+        if(!playing){CaptureHistory(true);if(_timelineLive)DanmakuView.Clear();}DanmakuView.SetPaused(!playing);
         if(playing && PlayerPanel.Visibility==Visibility.Visible && !_isHidden)_playerTimer.Start();else _playerTimer.Stop();
         UpdatePlayer();
     }
@@ -306,7 +306,7 @@ public sealed partial class MainWindow
         DanmakuView.Visibility=DanmakuSwitch.IsOn?Visibility.Visible:Visibility.Collapsed;
         if(!DanmakuSwitch.IsOn)DanmakuView.Clear();else DanmakuView.Seek(_timelineLive?_liveClock.Elapsed.TotalSeconds:_playback.Player.PlaybackSession.Position.TotalSeconds);
         UpdateSubtitleTimer();
-        if(_initialized&&_store.Backup.Bool("enableShowDanmaku",true)!=DanmakuSwitch.IsOn){_store.Backup.Set("enableShowDanmaku",DanmakuSwitch.IsOn);_store.Save();if(DanmakuSwitch.IsOn&&_playback.Player.Source is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
+        if(_initialized&&_store.Backup.Bool("enableShowDanmaku",true)!=DanmakuSwitch.IsOn){_store.Backup.Set("enableShowDanmaku",DanmakuSwitch.IsOn);_store.Save();if(!_timelineLive&&!_offlinePlayback&&DanmakuSwitch.IsOn&&_playback.Player.Source is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
     }
     private void ResetVideoReplies()
     {

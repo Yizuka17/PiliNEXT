@@ -913,6 +913,20 @@
       "pending": [
         "FLV and other source protocols until MPV, prefetch, live shield rules, medals/emotes/reply, paid-message cards and rank panel, original 800ms like batching, room entry reporting, exact source layout, reconnect token refresh and real interaction tests"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/live_room/controller.dart::prefetch,onLikeTapDown,onLikeTapUp,onLike; lib/http/live.dart::liveRoomDmPrefetch; lib/models_new/live/live_danmaku/danmaku_msg.dart::fromPrefetch",
+      "target": "LiveRoom.cs,MainWindow.Live.cs,MainWindow.Player.cs,MainWindow.Danmaku.cs,MainWindow.xaml.cs,LiveChecks.cs,MainWindow.ContentDiagnostics.cs,regression-smoke.ps1",
+      "ported": [
+        "prefetch recent chat without replaying it as overlay; source 800ms click aggregation, role and account guards; cancel pending likes on room exit; native fixture checks chat, timeline suppression, auto-scroll toggle via AutomationPeer and cleanup"
+      ],
+      "validation": [
+        "new UI and core tests required by regression runner; not run"
+      ],
+      "pending": [
+        "real authenticated write, websocket lifecycle on devices and exact source interactions; history/real-time deduplication by original message ID"
+      ]
     }
   ]
 }
