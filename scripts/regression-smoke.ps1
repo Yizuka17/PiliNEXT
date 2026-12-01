@@ -77,12 +77,18 @@ try {
                         elseif($mode -eq 'idle-ui' -and @('visibleHome','hiddenHome','Mica','Acrylic','Solid'|Where-Object{$null -eq $json.$_}).Count){$detail['reportStatus']='INCOMPLETE'}
                         else{$detail['reportStatus']='PASS'}
                     }
+                    $shutdownPath=$path+'.shutdown.json'
+                    if(Test-Path -LiteralPath $shutdownPath -PathType Leaf){
+                        $shutdown=Get-Content -LiteralPath $shutdownPath -Raw|ConvertFrom-Json -ErrorAction Stop
+                        $detail['shutdown']=$shutdown
+                    }
                     Write-Host "Report=$($detail.reportStatus); Checks=$($detail.passedChecks); ExitCode=$($detail.exitCode); Timeout=$($detail.timedOut)"
                     if($detail.failedChecks.Count){Write-Warning ('Failed checks: '+($detail.failedChecks -join ', '))}
                     if(!$exited){throw "UI process timed out after $TimeoutSeconds seconds (report: $($detail.reportStatus))."}
                     if($null -eq $detail.exitCode){throw "UI exit code unavailable (report: $($detail.reportStatus))."}
                     if($detail.exitCode -ne 0){throw "UI process exited with code $($detail.exitCode) (report: $($detail.reportStatus))."}
                     if($detail.reportStatus -ne 'PASS'){throw "UI report status: $($detail.reportStatus)."}
+                    if($detail.Contains('shutdown') -and ($detail.shutdown.stage -ne 'closed' -or !$detail.shutdown.prepared -or @($detail.shutdown.errors).Count -gt 0)){throw 'Window shutdown did not complete cleanly. See shutdown trace.'}
                 }finally{
                     $detail['elapsedSeconds']=[Math]::Round($watch.Elapsed.TotalSeconds,2)
                     if(!$process.HasExited){$process.Kill();$process.WaitForExit()}

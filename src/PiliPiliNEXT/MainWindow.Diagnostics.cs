@@ -188,7 +188,7 @@ public sealed partial class MainWindow
             var path=index>=0 && index+1<args.Length?args[index+1]:Path.Combine(AppStore.Root,"ui-check.json");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));
-            if(args.Contains("--verify-exit"))Close();
+            if(args.Contains("--verify-exit"))await RequestShutdownAsync();
         }
     }
 }

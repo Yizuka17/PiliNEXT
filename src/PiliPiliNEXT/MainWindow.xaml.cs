@@ -64,27 +64,13 @@ public sealed partial class MainWindow : Window
         Root.ActualThemeChanged += (_,_)=> ApplyAppearance();
         _store.Changed += ApplyAppearance;
         AppWindow.Changed += AppWindow_Changed;
-        Closed += (_,_) =>
-        {
-            _closed=true; _tripleTimer?.Stop();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop(); _pageLoad.Cancel(); _playerLoad?.Cancel(); _qrLoad?.Cancel(); _appearanceSave?.Stop(); _playerTimer.Stop(); DanmakuView.Clear(); _store.Save();
-            foreach(var view in _libraryViews.Values)view.Controller.Dispose();
-            _queue.Dispose();
-            _danmakuSegments.Dispose();
-            _brightness.Dispose();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();
-            _playerPageLoad?.Cancel();_playerPageLoad?.Dispose();
-            _danmakuPrepare?.Cancel();_danmakuPrepare?.Dispose();
-            _rankLoad?.Cancel();_rankLoad?.Dispose();
-            foreach(var state in _pgcViews.Values)state.Controller.Dispose();
-            foreach(var state in _pgcFollowViews.Values)state.Controller.Dispose();
-            foreach(var state in _otherFavoriteViews.Values)state.Controller.Dispose();_favoriteChildLoad?.Cancel();_favoriteChildLoad?.Dispose();_activeNoteWeb?.Close();
-            foreach(var view in _dynamicViews.Values)view.Controller.Dispose();
-            _api.Dispose(); _contentFixtureApi?.Dispose(); _playback.Dispose();
-        };
+        AppWindow.Closing += MainWindow_Closing;
+        Closed += (_,_) => WriteShutdownTrace("closed");
         ApplyAppearance();
     }
     private async void Root_Loaded(object sender,RoutedEventArgs e)
     {
-        if(_initialized) return;
+        if(_initialized||_closed) return;
         _initialized=true;
         var work=DisplayArea.GetFromWindowId(AppWindow.Id,DisplayAreaFallback.Nearest).WorkArea;
         var scale=Root.XamlRoot.RasterizationScale;
@@ -97,7 +83,7 @@ public sealed partial class MainWindow : Window
             if(import>=0 && import+1<args.Length) { _store.Backup.ImportAccounts(await File.ReadAllTextAsync(args[import+1])); _store.Save(); }
             await _api.InitializeAsync(_pageLoad.Token);
             await Task.WhenAll(LoadFeedAsync(true),RefreshAccountAsync());
-            AttachFeedScroll();
+            if(_closed)return;AttachFeedScroll();
             if(args.Contains("--verify-ui"))_ = RunDiagnosticsAsync();
             else if(args.Contains("--verify-content-ui"))_ = RunContentDiagnosticsAsync();
             else if(args.Contains("--verify-detail-ui"))_ = RunDynamicDetailDiagnosticsAsync();
@@ -328,7 +314,7 @@ public sealed partial class MainWindow : Window
     }
     private void AppWindow_Changed(AppWindow sender,AppWindowChangedEventArgs e)
     {
-        if(sender.Presenter is not OverlappedPresenter presenter)return;
+        if(_closed||sender.Presenter is not OverlappedPresenter presenter)return;
         var hidden=presenter.State==OverlappedPresenterState.Minimized;
         if(hidden==_isHidden)return;_isHidden=hidden;
         if(hidden)

@@ -55,7 +55,7 @@ public sealed partial class MainWindow
         catch(Exception ex){results["errorType"]=ex.GetType().Name;}
         finally
         {
-            var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-detail-ui");var path=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))Close();
+            var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-detail-ui");var path=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))await RequestShutdownAsync();
         }
     }
 }

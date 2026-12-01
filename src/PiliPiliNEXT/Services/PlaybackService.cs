@@ -14,11 +14,15 @@ internal sealed class PlaybackService : IDisposable
     private AdaptiveMediaSource? _adaptive;
     private Windows.Web.Http.HttpClient? _http;
     private readonly SemaphoreSlim _gate = new(1,1);
+    private bool _closing,_disposed;
     internal async Task OpenAsync(StreamSource source, string cookies, CancellationToken ct,bool autoPlay=true)
     {
+        if(_closing||_disposed)throw new OperationCanceledException(ct);
         await _gate.WaitAsync(ct);
         try
         {
+            ct.ThrowIfCancellationRequested();
+            if(_closing||_disposed)throw new OperationCanceledException(ct);
             Player.Pause(); Player.Source = null;
             _source?.Dispose(); _source = null; _adaptive?.Dispose(); _adaptive = null; _http?.Dispose(); _http = null;
             if (source.Manifest is { } manifest)
@@ -37,12 +41,27 @@ internal sealed class PlaybackService : IDisposable
             }
             else _source = MediaSource.CreateFromUri(new Uri(source.Video));
             ct.ThrowIfCancellationRequested();
+            if(_closing)throw new OperationCanceledException(ct);
             Player.AutoPlay=autoPlay;
             Player.Source = _source;
             if(autoPlay)Player.Play();
         }
         finally { _gate.Release(); }
     }
-    internal void Stop() { Player.Pause(); Player.Source = null; _source?.Dispose(); _source=null; _adaptive?.Dispose(); _adaptive=null; _http?.Dispose(); _http=null; }
-    public void Dispose() { Stop(); Player.Dispose(); _gate.Dispose(); }
+    internal void Stop() { if(_disposed)return;Player.Pause(); Player.Source = null; _source?.Dispose(); _source=null; _adaptive?.Dispose(); _adaptive=null; _http?.Dispose(); _http=null; }
+    internal async Task ShutdownAsync()
+    {
+        if(_disposed)return;_closing=true;
+        // Cancellation is requested by the owner before entering shutdown.
+        // Never dispose the WinRT player while an adaptive source open holds the gate.
+        if(!await _gate.WaitAsync(TimeSpan.FromSeconds(5)))throw new TimeoutException("Media source open did not quiesce.");
+        try{Dispose();}
+        finally{_gate.Release();}
+    }
+    public void Dispose()
+    {
+        if(_disposed)return;_closing=true;
+        try{Stop();}finally{_disposed=true;Player.Dispose();}
+        // The gate is managed-only; disposing it would race canceled waiters.
+    }
 }

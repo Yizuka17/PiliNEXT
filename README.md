@@ -58,7 +58,7 @@ dotnet run --project tests/PiliPiliNEXT.Checks -c Release
 ./scripts/regression-smoke.ps1 -Ui -Package
 ```
 
-默认运行 Core 离线回归、图标与 Release 编译；-Ui 发布并顺序执行四种 UI 诊断。UI 诊断需要预先登录或导入账户，包含真实服务读取；结果位于 verification/regression-*/；summary.json 保留阶段结果，stage-details.json 另记应用报告状态、失败检查、进程退出码、超时和耗时。即使应用检查全部通过，进程退出失败仍标为失败。-UiOnly 复用上次发布的程序，不会编译新源码。回归不会主动发布评论、投币、收藏或上传 WebDAV。真实触摸、解码、字幕显示、功耗和写入操作需另做人工检查。若发生视频页错误，可查看本机数据目录 playback-diagnostic.json 中的 stage、relatedState、relatedApiCode 等脱敏字段。
+默认运行 Core 离线回归、图标与 Release 编译；-Ui 发布并顺序执行四种 UI 诊断。UI 诊断需要预先登录或导入账户，包含真实服务读取；结果位于 verification/regression-*/；summary.json 保留阶段结果，stage-details.json 另记应用报告状态、失败检查、进程退出码、超时和耗时。即使应用检查全部通过，进程退出失败仍标为失败。-UiOnly 复用上次发布的程序，不会编译新源码。每个 UI 报告旁的 .shutdown.json 记录关闭窗口阶段、隐藏耗时及清理异常；正常退出同样写入本机数据目录 shutdown-diagnostic.json。回归不会主动发布评论、投币、收藏或上传 WebDAV。真实触摸、解码、字幕显示、功耗和写入操作需另做人工检查。若发生视频页错误，可查看本机数据目录 playback-diagnostic.json 中的 stage、relatedState、relatedApiCode 等脱敏字段。
 
 传入 `--account <JSON 路径>` 运行真实账户只读检查，报告只包含通过状态和错误类型，不包含 Cookie、令牌、UID、用户名或响应正文。
 

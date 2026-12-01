@@ -70,7 +70,7 @@ public sealed partial class MainWindow
         catch(Exception ex){results["errorType"]=ex.GetType().Name;}
         finally
         {
-            Root.RequestedTheme=original;var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-content-ui");var path=index>=0&&index+1<args.Length?Path.GetFullPath(args[index+1]):Path.Combine(Services.AppStore.Root,"content-check.json");Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))Close();else{var fixture=BuildContentFixture();ShowPage(fixture.Page);}
+            Root.RequestedTheme=original;var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-content-ui");var path=index>=0&&index+1<args.Length?Path.GetFullPath(args[index+1]):Path.Combine(Services.AppStore.Root,"content-check.json");Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))await RequestShutdownAsync();else{var fixture=BuildContentFixture();ShowPage(fixture.Page);}
         }
     }
 }

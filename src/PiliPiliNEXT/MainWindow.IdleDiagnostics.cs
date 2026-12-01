@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         catch(Exception ex){results["errorType"]=ex.GetType().Name;}
         finally
         {
-            _store.RestoreVerification();ApplyAppearance();var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-idle-ui");var path=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))Close();
+            _store.RestoreVerification();ApplyAppearance();var args=Environment.GetCommandLineArgs();var index=Array.IndexOf(args,"--verify-idle-ui");var path=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,results.ToJsonString(BackupDocument.JsonOptions));if(args.Contains("--verify-exit"))await RequestShutdownAsync();
         }
     }
 }
