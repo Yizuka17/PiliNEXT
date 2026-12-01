@@ -927,6 +927,21 @@
       "pending": [
         "real authenticated write, websocket lifecycle on devices and exact source interactions; history/real-time deduplication by original message ID"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/common/widgets/progress_bar/progress_hover_time.dart; lib/plugin/pl_player/controller.dart::updatePreviewIndex,getVideoShot,_clearPreview; lib/plugin/pl_player/view/view.dart::_onHorizontalDrag; view/widgets.dart::buildSeekPreviewWidget; lib/models_new/video/video_shot/data.dart; lib/http/video.dart::videoshot; lib/pages/video/view_point/view.dart::_buildItem",
+      "target": "VideoTimeline.cs, MainWindow.Timeline.cs, MainWindow.Player.cs, MainWindow.xaml, MainWindow.SettingsPort.cs, VideoTimelineChecks.cs",
+      "ported": [
+        "source timestamp count minus two, sprite page selection and cropped frame on horizontal seek, lazy request with source generation guards and bounded metadata, showSeekPreview default true",
+        "desktop noninteractive hover time using source rounded-cap math; chapter cover 160x100, title and time, current chapter emphasis"
+      ],
+      "validation": [
+        "offline timestamp/page/rectangular tile/invalid metadata/hover fixtures added; Windows build and real API not run"
+      ],
+      "pending": [
+        "native Slider geometry versus Flutter cap, exact overlay and chapter sheet layout, image decode failures, actual gesture/resize/device tests, screenshot capture; rectangular sprite row uses column count rather than source square-grid assumption"
+      ]
     }
   ]
 }
