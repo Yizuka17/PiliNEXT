@@ -95,7 +95,7 @@ public sealed partial class MainWindow
             PlayerBusy.IsActive=false;
             PlayerCover.Visibility=Visibility.Collapsed;
             if((_resumePosition??_linkPosition) is double position){var duration=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds;_playback.Player.PlaybackSession.Position=TimeSpan.FromSeconds(Math.Clamp(position,0,Math.Max(0,duration)));_resumePosition=_linkPosition=null;}
-            RenderChapterStrip();if(PlayerControls.Visibility==Visibility.Visible)ShowPlayerControls();
+            RenderChapterStrip();RenderSponsorTrack();if(PlayerControls.Visibility==Visibility.Visible)ShowPlayerControls();
             UpdatePlayerTimer();if(_videoReplies is not null)UpdateVideoReplyHeader();
         });
         _playback.Player.MediaFailed+=(_,e)=>playerDispatcher.TryEnqueue(()=>
@@ -110,7 +110,7 @@ public sealed partial class MainWindow
             try{var repeat=(int)_store.Backup.Video.Long("playRepeat");var continued=false;if(repeat==2){Seek(0);_playback.Player.Play();continued=true;}else if(repeat is 1 or 3 or 4)continued=await AdvancePlaybackAsync(false,repeat==3,repeat==4);if(!continued&&_fullScreen&&_store.Backup.Bool("enableAutoExit",true))ToggleFullscreen();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}
         });
         var more=new MenuFlyout();var modes=new MenuFlyoutSubItem{Text="播放顺序"};var modeNames=SourceSettings.RepeatLabels;
-        for(var i=0;i<modeNames.Length;i++){var mode=i;var item=new RadioMenuFlyoutItem{Text=modeNames[i],IsChecked=_store.Backup.Video.Long("playRepeat")==i,GroupName="PlaybackOrder"};item.Click+=(_,_)=>{_store.Backup.Video["playRepeat"]=mode;_store.Save();};modes.Items.Add(item);}more.Opening+=(_,_)=>{foreach(var item in modes.Items.OfType<RadioMenuFlyoutItem>().Select((value,index)=>(value,index)))item.value.IsChecked=_store.Backup.Video.Long("playRepeat")==item.index;};more.Items.Add(modes);var danmaku=new MenuFlyoutItem{Text="弹幕设置"};danmaku.Click+=DanmakuSettings_Click;more.Items.Add(danmaku);PlaybackOrderButton.Flyout=more;
+        for(var i=0;i<modeNames.Length;i++){var mode=i;var item=new RadioMenuFlyoutItem{Text=modeNames[i],IsChecked=_store.Backup.Video.Long("playRepeat")==i,GroupName="PlaybackOrder"};item.Click+=(_,_)=>{_store.Backup.Video["playRepeat"]=mode;_store.Save();};modes.Items.Add(item);}more.Opening+=(_,_)=>{foreach(var item in modes.Items.OfType<RadioMenuFlyoutItem>().Select((value,index)=>(value,index)))item.value.IsChecked=_store.Backup.Video.Long("playRepeat")==item.index;};more.Items.Add(modes);var danmaku=new MenuFlyoutItem{Text="弹幕设置"};danmaku.Click+=DanmakuSettings_Click;more.Items.Add(danmaku);var sponsor=new MenuFlyoutItem{Text="跳过片段"};sponsor.Click+=SponsorDetails_Click;more.Items.Add(sponsor);PlaybackOrderButton.Flyout=more;
         InitializeVideoActionHold();InitializeFavoriteHold();
         PlayerGestureSurface.PointerCanceled+=(_,_)=>CancelPlayerGesture();
         PlayerGestureSurface.PointerReleased+=(_,_)=>EndPlayerHold();
@@ -176,7 +176,7 @@ public sealed partial class MainWindow
     {
         if(_closed||_details is null)return;
         CaptureHistory(true);var version=++_sourceVersion;
-        ResetTimeline();ResetSubtitles();_danmakuSegments.Reset(_cid,ct);
+        ResetTimeline(preserveSponsor:quality is not null);ResetSubtitles();_danmakuSegments.Reset(_cid,ct);
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;
         _playerPhase="Resolving";_resolvedSource=null;_playback.Stop();_playerTimer.Stop();PlayerBusy.IsActive=true;DanmakuView.Clear();
         var source=await _api.PlayAsync(_details,_cid,quality??(int)_store.Backup.Number("defaultVideoQa",127),ct);
@@ -184,7 +184,7 @@ public sealed partial class MainWindow
         _changingSource=true;QualityBox.Items.Clear();
         foreach(var (id,name) in source.Qualities)QualityBox.Items.Add(new ComboBoxItem{Content=name,Tag=id});
         QualityBox.SelectedItem=QualityBox.Items.OfType<ComboBoxItem>().FirstOrDefault(x=>(int)x.Tag==source.Quality);QualityMenuButton.Content=QualityLabel(source.Quality);_changingSource=false;
-        _resolvedSource=source;
+        _resolvedSource=source;_=LoadSponsorAsync(_details,source,_cid,version,ct);
         var autoPlay=_resumePosition is not null||_queueTransition||_store.Backup.Bool("autoPlayEnable",false);
         if(autoPlay||_store.Backup.Bool("preInitPlayer"))await StartResolvedPlaybackAsync(autoPlay,ct);
         else{_playback.Stop();_playerPhase="Ready";PlayerBusy.IsActive=false;PlayerCover.Visibility=Visibility.Visible;}
@@ -260,7 +260,7 @@ public sealed partial class MainWindow
         MiniPlaybackProgress.Maximum=Math.Max(1,session.NaturalDuration.TotalSeconds);MiniPlaybackProgress.Value=Math.Clamp(session.Position.TotalSeconds,0,MiniPlaybackProgress.Maximum);
         var showDanmaku=DanmakuSwitch.IsOn&&!(AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay&&_store.Backup.Bool("pipNoDanmaku"));DanmakuView.Visibility=showDanmaku?Visibility.Visible:Visibility.Collapsed;
         if(!_timelineLive&&showDanmaku && session.PlaybackState==MediaPlaybackState.Playing){DanmakuView.Tick(session.Position.TotalSeconds);if(_details is not null&&_playerLoad is not null)_=LoadDanmakuAsync(_cid,_sourceVersion,_playerLoad.Token);}
-        UpdateBufferedTrack();RefreshBottomProgress();CheckControlsTimeout();
+        TickSponsor();RenderSponsorTrack();UpdateBufferedTrack();RefreshBottomProgress();CheckControlsTimeout();
     }
     private static string FormatTime(double seconds)
     {var t=TimeSpan.FromSeconds(Math.Max(0,seconds));return t.TotalHours>=1?$"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}":$"{(int)t.TotalMinutes}:{t.Seconds:00}";}
