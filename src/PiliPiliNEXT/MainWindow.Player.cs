@@ -106,7 +106,7 @@ public sealed partial class MainWindow
     }
     private async Task OpenVideoAsync(VideoCard card,bool keepQueue=false,int? part=null,double? progressSeconds=null)
     {
-        ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
+        ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
         _autoEnteredFullscreen=false;_relatedLoading=_relatedFailed=false;_relatedState="idle";_relatedCount=0;_relatedApiCode=null;_relatedErrorType=null;_videoApiCode=null;_videoErrorType=null;_videoStage="details";if(!keepQueue)_queue.Clear();
         _sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
     {
         if(_details is null)return;
         var version=++_sourceVersion;
-        _danmakuSegments.Reset(_cid,ct);
+        ResetSubtitles();_danmakuSegments.Reset(_cid,ct);
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;
         _playerPhase="Resolving";_resolvedSource=null;_playback.Stop();_playerTimer.Stop();PlayerBusy.IsActive=true;DanmakuView.Clear();
         var source=await _api.PlayAsync(_details,_cid,quality??(int)_store.Backup.Number("defaultVideoQa",127),ct);
@@ -170,7 +170,7 @@ public sealed partial class MainWindow
         var autoPlay=_resumePosition is not null||_queueTransition||_store.Backup.Bool("autoPlayEnable",false);
         if(autoPlay||_store.Backup.Bool("preInitPlayer"))await StartResolvedPlaybackAsync(autoPlay,ct);
         else{_playback.Stop();_playerPhase="Ready";PlayerBusy.IsActive=false;PlayerCover.Visibility=Visibility.Visible;}
-        UpdatePlayerTimer();
+        UpdatePlayerTimer();_=LoadSubtitleTracksAsync(true);
     }
     private async Task StartResolvedPlaybackAsync(bool autoPlay,CancellationToken ct)
     {
@@ -231,6 +231,7 @@ public sealed partial class MainWindow
     private void UpdatePlayer()
     {
         if(PlayerPanel.Visibility!=Visibility.Visible || _isHidden)return;
+        UpdateSubtitleText();
         if(_danmakuNeedsDisplay)ApplyCurrentDanmaku();
         var session=_playback.Player.PlaybackSession;
         PlayPauseIcon.Glyph=session.PlaybackState==MediaPlaybackState.Playing?"\uE769":"\uE768";
@@ -338,7 +339,7 @@ public sealed partial class MainWindow
     private void ClosePlayer_Click(object sender,RoutedEventArgs e)=>ClosePlayer();
     private void ClosePlayer()
     {
-        ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
+        ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
         _relatedLoading=_relatedFailed=false;_relatedState="idle";UpdateRelatedStatus();_sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
         _playerPageLoad?.Cancel();PlayerSubPage.Visibility=Visibility.Collapsed;PlayerSubPage.Content=null;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;PlayerBusy.IsActive=false;RelatedList.ItemsSource=null;_changingSource=true;PartBox.ItemsSource=null;QualityBox.Items.Clear();_changingSource=false;
         _quickSeekTimer?.Stop();_mouseTapTimer?.Stop();QuickSeekButton.Visibility=Visibility.Collapsed;if(_holding)_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;

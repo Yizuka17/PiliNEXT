@@ -722,6 +722,22 @@
       "pending": [
         "original search tile layout and recommendation fallback, full comment record navigation and original archive, exact quick-favorite removal semantics, proxy and HTTP/2 POST configuration, native verification"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/video/controller.dart::_setSubtitle;lib/models_new/video/video_play_info/subtitle.dart;lib/models/common/video/subtitle_pref_type.dart;lib/http/video.dart::getSubtitles;lib/utils/subtitle_utils.dart",
+      "target": "PiliPiliNEXT.Core/Subtitles.cs;MainWindow.Subtitles.cs,MainWindow.Player.cs,MainWindow.xaml,MainWindow.SettingsPort.cs;scripts/regression-smoke.ps1",
+      "ported": [
+        "source player metadata and subtitle track list; off/on/no AI/auto modes, manual selection",
+        "bounded cookie-free HTTPS subtitle download and cue lookup, existing player clock refresh only with selected cues",
+        "unified local offline/compile/optional UI/read-only account/MSIX smoke entry"
+      ],
+      "validation": [
+        "subtitle preference, cue boundary, URL fixtures added; scripts and Windows application not run"
+      ],
+      "pending": [
+        "native timed metadata presentation, drag subtitle and original layout, actual server and decoder verification; remaining original settings/modules"
+      ]
     }
   ]
 }

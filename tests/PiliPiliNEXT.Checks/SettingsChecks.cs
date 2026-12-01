@@ -34,6 +34,12 @@ internal static class SettingsChecks
         Check(BiliClient.DecodeRelatedCards(normalized).Single().Aid==1,"related list tolerates null and non-object rows, deduplicates, applies filters and blacklist");
         Check(BiliClient.NormalizeRelated(null,settings).Count==0,"missing related payload is an empty list");
         Check(BiliClient.DecodeRelatedCards(JsonNode.Parse("""[{"aid":5,"title":"bad date","pubdate":9999999999999999},{"aid":6,"title":"next"}]""")).Single().Aid==6,"one malformed related row does not hide remaining cards");
+        var trackData=JsonNode.Parse("""{"subtitle":{"subtitles":[{"lan":"ai-zh","lan_doc":"自动","subtitle_url":"//aisubtitle.hdslb.com/test","type":1},{"lan":"en","lan_doc":"英文","subtitle_url":"//aisubtitle.hdslb.com/test2","type":0}]}}""")!;
+        var tracks=SubtitlePreferences.DecodeTracks(trackData);
+        Check(tracks.Length==2&&SubtitlePreferences.Select(tracks,0,false) is null&&SubtitlePreferences.Select(tracks,2,false) is null&&SubtitlePreferences.Select(tracks,3,true)?.IsAi==true,"source subtitle preference modes");
+        var cues=SubtitlePreferences.DecodeCues(JsonNode.Parse("""{"body":[{"from":1,"to":2.5,"content":"hello"},{"from":3,"to":4,"content":"world"},{"from":5,"to":4,"content":"invalid"}]}""")!);
+        Check(cues.Length==2&&SubtitlePreferences.TextAt(cues,2)=="hello"&&SubtitlePreferences.TextAt(cues,2.5)==""&&SubtitlePreferences.TextAt(cues,3)=="world","subtitle cues and seek boundaries");
+        Check(SubtitlePreferences.AllowedSubtitleUri(new Uri("https://aisubtitle.hdslb.com/test"))&&!SubtitlePreferences.AllowedSubtitleUri(new Uri("https://hdslb.com.example.com/test")),"subtitle CDN validation");
         return failures;
     }
 }

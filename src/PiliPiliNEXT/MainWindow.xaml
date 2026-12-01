@@ -157,6 +157,7 @@
             <Image x:Name="PlayerCover" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"/>
             <controls:DanmakuLayer x:Name="DanmakuView" IsHitTestVisible="False"/>
             <Border x:Name="PlayerGestureSurface" Background="Transparent" Tapped="Surface_Tapped" DoubleTapped="Surface_DoubleTapped" ManipulationMode="TranslateX,TranslateY,Scale" ManipulationStarted="Surface_ManipulationStarted" ManipulationDelta="Surface_ManipulationDelta" ManipulationCompleted="Surface_ManipulationCompleted"/>
+            <Border x:Name="SubtitleOverlay" Visibility="Collapsed" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16,0,16,56" Padding="8,4" Background="#B0000000" CornerRadius="4"><TextBlock x:Name="SubtitleText" TextWrapping="Wrap" TextAlignment="Center" FontSize="18" Foreground="White"/></Border>
             <TextBlock x:Name="GestureText" IsHitTestVisible="False" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="24" Foreground="White"/>
             <ProgressRing x:Name="PlayerBusy" IsHitTestVisible="False" IsActive="False" Width="48" Height="48"/>
             <Grid x:Name="PlayerControls">
@@ -172,7 +173,7 @@
                 <ScrollViewer x:Name="TransportOptions" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <ComboBox x:Name="SpeedBox" Width="76" MinWidth="0" MinHeight="40" SelectionChanged="Speed_SelectionChanged" AutomationProperties.Name="倍速"><x:String>0.5x</x:String><x:String>0.75x</x:String><x:String>1x</x:String><x:String>1.25x</x:String><x:String>1.5x</x:String><x:String>2x</x:String><x:String>3x</x:String></ComboBox>
-                    <ComboBox x:Name="QualityBox" Width="108" MinWidth="0" MinHeight="40" SelectionChanged="Quality_SelectionChanged" AutomationProperties.Name="清晰度"/>
+                    <ComboBox x:Name="QualityBox" Width="108" MinWidth="0" MinHeight="40" SelectionChanged="Quality_SelectionChanged" AutomationProperties.Name="清晰度"/><Button Content="字幕" Click="Subtitle_Click" Foreground="White" MinHeight="40"/>
                     <ToggleSwitch x:Name="DanmakuSwitch" IsOn="True" Foreground="White" MinWidth="0" OnContent="弹幕" OffContent="弹幕" Toggled="Danmaku_Toggled" AutomationProperties.Name="弹幕"/>
                     <Slider x:Name="VolumeBar" Minimum="0" Maximum="100" Value="70" Width="140" ValueChanged="Volume_ValueChanged" AutomationProperties.Name="音量"/>
                     <Button Click="Compact_Click" Style="{StaticResource PiliIconButton}" Padding="4" Foreground="White" AutomationProperties.Name="画中画"><FontIcon Glyph="&#xE8A7;" FontSize="18"/></Button>

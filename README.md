@@ -1,6 +1,6 @@
 # PiliPiliNEXT
 
-PiliPili 的原生 C# / XAML WinUI 3 移植。当前为 **0.1.10.0 预览版**，按原 Dart 页面树、Controller 与事件逐项迁移，完整功能与交互对齐尚未完成。
+PiliPili 的原生 C# / XAML WinUI 3 移植。当前为 **0.1.11.0 预览版**，按原 Dart 页面树、Controller 与事件逐项迁移，完整功能与交互对齐尚未完成。
 
 本版已重做主导航、推荐卡片、“我的”页、设置分类结构与播放器布局。对应的上游文件、方法及未迁移项记录在 [源码移植映射](docs/source-port-map.json)。原版可执行程序用于对照显示与操作，不作为重新设计的灵感稿。
 
@@ -45,12 +45,25 @@ dotnet run --project tests/PiliPiliNEXT.Checks -c Release
 
 ## 验证
 
+关闭运行中的 PiliPiliNEXT，使用 PowerShell 7 在仓库根目录运行：
+
+```powershell
+./scripts/regression-smoke.ps1
+./scripts/regression-smoke.ps1 -Ui
+# 可选：只读真实账户检查（备份放在仓库外）
+./scripts/regression-smoke.ps1 -Ui -AccountBackup "C:\private\pilipili_account.json"
+# 可选：同时生成已签名 MSIX（需要本机原证书私钥）
+./scripts/regression-smoke.ps1 -Ui -Package
+```
+
+默认运行 Core 离线回归、图标与 Release 编译；-Ui 发布并顺序执行四种 UI 诊断。UI 诊断需要预先登录或导入账户，包含真实服务读取；结果位于 verification/regression-*/。回归不会主动发布评论、投币、收藏或上传 WebDAV。真实触摸、解码、字幕显示、功耗和写入操作需另做人工检查。若发生视频页错误，可查看本机数据目录 playback-diagnostic.json 中的 stage、relatedState、relatedApiCode 等脱敏字段。
+
 传入 `--account <JSON 路径>` 运行真实账户只读检查，报告只包含通过状态和错误类型，不包含 Cookie、令牌、UID、用户名或响应正文。
 
 应用支持 `--verify-ui <报告路径>`，自动检查主题/材质、播放、暂停、定位和返回状态。运行前应先在应用内导入账户。此模式恢复原设置；报告不包含身份信息。
 
 ## 待迁移
 
-完整路由和存储键见 [迁移清单](docs/migration-inventory.json)。直播、番剧、课程、下载与离线、私信、富文本回复、动态发布、完整用户空间、DLNA、WebDAV 及其他原有功能尚未完成。播放器目前使用系统媒体管线，尚无 MPV 后备方案，特殊编码依赖系统解码支持。
+完整路由和存储键见 [迁移清单](docs/migration-inventory.json)。直播、番剧、课程、下载与离线、私信、富文本回复、动态发布、完整用户空间、DLNA、WebDAV 的真实服务器兼容性及其他原有功能仍需完善。播放器目前使用系统媒体管线，尚无 MPV 后备方案，特殊编码依赖系统解码支持。
 
 本项目使用 GPL-3.0，来源与组件说明见 [third-party/NOTICE.txt](third-party/NOTICE.txt)。
