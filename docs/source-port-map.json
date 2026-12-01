@@ -563,6 +563,23 @@
         "full source gRPC reply tree, rich reactions, author/context-menu/composer flows",
         "visual/touch/resize-anchor stress comparison"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/video/reply_new/view.dart::onCustomPublish;lib/http/video.dart::replyAdd;lib/utils/request_utils.dart::replyCast;lib/pages/common/reply_controller.dart::onReply;lib/pages/video/reply_reply/controller.dart::onReply",
+      "target": "src/PiliPiliNEXT.Core/ReplyActions.cs,Replies.cs;src/PiliPiliNEXT/MainWindow.Replies.cs,MainWindow.ReplyThread.cs;tests/PiliPiliNEXT.Checks/ReplyChecks.cs",
+      "ported": [
+        "plain-text publishing source form and nested reply prefix",
+        "web response member/content decoding; acknowledged root/child insertion and duplicate guard",
+        "refresh fallback for acknowledged but undecodable response; draft retained on failed write"
+      ],
+      "validation": [
+        "offline request/response and root/child insertion fixtures added; not yet executed"
+      ],
+      "pending": [
+        "rich composer including mention picker, emoji picker, images, LaTeX, dynamic sync and antifraud",
+        "full replyCast metadata and native thread/conversation/scroll regression"
+      ]
     }
   ]
 }

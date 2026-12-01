@@ -50,6 +50,22 @@ internal static class ReplyChecks
         await controller.ChangeSortAsync(ReplySort.Time);Check(controller.Sort==ReplySort.Time&&controller.Items[0].Id==10&&controller.Items.Count==2,"source reply sort refresh resets cursor and restores pinned ordering");
         var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);var calls=0;
         using var staleApi=new BiliClient(backup,new Handler(async(_,_)=>{var call=Interlocked.Increment(ref calls);if(call==1){started.SetResult();await release.Task;}return Response(MainPage(call==1?21:22));}));using var stale=new ReplyController(staleApi,170001);var old=stale.LoadAsync(default);await started.Task;await stale.LoadAsync(default,true);release.SetResult();try{await old;}catch(OperationCanceledException){}Check(stale.Items.Any(x=>x.Id==22)&&stale.Items.All(x=>x.Id!=21)&&!stale.Loading,"stale reply page cannot replace a refreshed comment controller");
+        var forms=new List<string>();
+        using var publishApi=new BiliClient(backup,new Handler(async(request,ct)=>
+        {
+            forms.Add(await request.Content!.ReadAsStringAsync(ct));
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("""{"code":0,"data":{"reply":{"rpid":77,"oid":170001,"type":1,"mid":1,"root":0,"parent":0,"ctime":123,"member":{"uname":"fixture","avatar":"//fixture/face","level_info":{"current_level":6},"vip":{"vipType":2,"vipStatus":1}},"content":{"message":"new comment"}}}}""")};
+        }));
+        var posted=await publishApi.PublishReplyAsync(170001,1,"new comment");
+        Check(posted is {Id:77,Author.Name:"fixture",Author.Level:6,Content.Message:"new comment"}&&!forms[0].Contains("root=")&&!forms[0].Contains("parent=")&&!forms[0].Contains("plat="),"plain source reply request omits root/parent and decodes the acknowledged web reply");
+        var child=row.Replies.Single();await publishApi.PublishReplyAsync(170001,1,"nested",child);
+        Check(forms[1].Contains("root="+child.Id)&&forms[1].Contains("parent="+child.Id)&&System.Net.WebUtility.UrlDecode(forms[1]).Contains("message= 回复 @"+child.Author.Name+" : nested"),"nested reply preserves the upstream reply target and message prefix");
+        if(posted is {} sent)
+        {
+            Check(controller.InsertPublished(sent)&&controller.Items[1].Id==77&&!controller.InsertPublished(sent),"new root reply is inserted after the pinned row and counted only once");
+            var parent=controller.Items.First(x=>x.Id==20);var nested=sent with{Id=78,Root=parent.Id,Parent=parent.Id};
+            Check(controller.InsertPublished(nested,parent)&&controller.Items.First(x=>x.Id==20).ChildCount==parent.ChildCount+1&&!controller.InsertPublished(nested,parent),"acknowledged child reply updates the parent preview and count without duplicates");
+        }
         return failures;
     }
 }

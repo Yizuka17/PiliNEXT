@@ -24,8 +24,9 @@ public sealed partial class MainWindow
         var feedback=new StackPanel{Padding=new(16),Spacing=8,HorizontalAlignment=HorizontalAlignment.Center};var status=Text("暂无内容");feedback.Children.Add(status);var retry=new Button{Content="重新加载"};feedback.Children.Add(retry);list.Footer=feedback;var failed=false;var loading=false;
         void Header()
         {
-            var first=state.Controller.LastPage?.Root??state.First;if(dialog==0&&header.Children.FirstOrDefault() is not ReplyItemView){var rootView=new ReplyItemView{Item=first,Divider=false};rootView.Requested+=ReplyItem_Requested;ConfigureReply(rootView,context);header.Children.Insert(0,rootView);header.Children.Insert(1,new Border{Height=6,Margin=new(0,10,0,10)});}count.Text="相关回复共"+Json.Count(first.ChildCount)+"条";sort.Content=state.Controller.Sort==ReplySort.Time?"按时间":"按热度";
+            var first=state.Controller.LastPage?.Root??state.First;if(dialog==0&&header.Children.FirstOrDefault() is not ReplyItemView){var rootView=new ReplyItemView{Item=first,Divider=false};rootView.Requested+=ReplyItem_Requested;ConfigureReply(rootView,context);header.Children.Insert(0,rootView);header.Children.Insert(1,new Border{Height=6,Margin=new(0,10,0,10)});}else if(dialog==0&&header.Children.FirstOrDefault() is ReplyItemView rootViewExisting)rootViewExisting.Item=first;count.Text="相关回复共"+Json.Count(first.ChildCount)+"条";sort.Content=state.Controller.Sort==ReplySort.Time?"按时间":"按热度";
         }
+        context.RefreshHeader=Header;
         async Task Load(bool refresh=false)
         {
             if(ct.IsCancellationRequested||loading||failed&&!refresh)return;loading=true;if(refresh)failed=false;feedback.Visibility=Visibility.Collapsed;

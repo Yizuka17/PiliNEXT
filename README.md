@@ -1,6 +1,6 @@
 # PiliPiliNEXT
 
-PiliPili 的原生 C# / XAML WinUI 3 移植。当前为 **0.1.1.0 预览版**，按原 Dart 页面树、Controller 与事件逐项迁移，完整功能与交互对齐尚未完成。
+PiliPili 的原生 C# / XAML WinUI 3 移植。当前为 **0.1.2.0 预览版**，按原 Dart 页面树、Controller 与事件逐项迁移，完整功能与交互对齐尚未完成。
 
 本版已重做主导航、推荐卡片、“我的”页、设置分类结构与播放器布局。对应的上游文件、方法及未迁移项记录在 [源码移植映射](docs/source-port-map.json)。原版可执行程序用于对照显示与操作，不作为重新设计的灵感稿。
 

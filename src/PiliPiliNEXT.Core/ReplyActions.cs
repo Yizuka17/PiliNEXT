@@ -1,8 +1,37 @@
+using System.Text.Json.Nodes;
+
 namespace PiliPiliNEXT.Core;
 
 public sealed partial class BiliClient
 {
     public IReadOnlySet<long>? ReplyBlockedMids{get;set;}
+    // http/video.dart::replyAdd; reply_new/view.dart::onCustomPublish.
+    // A successful write without a decodable reply must never be retried automatically.
+    public async Task<ReplyEntry?> PublishReplyAsync(long oid,int type,string message,ReplyEntry? replyTo=null,CancellationToken ct=default)
+    {
+        if(string.IsNullOrWhiteSpace(message))throw new ArgumentException("评论内容不能为空。",nameof(message));
+        var form=new Dictionary<string,string>{["oid"]=oid.ToString(),["type"]=type.ToString(),["message"]=replyTo is {Root:>0}?" 回复 @"+replyTo.Author.Name+" : "+message:message};
+        if(replyTo is not null){form["root"]=replyTo.Id.ToString();form["parent"]=replyTo.Id.ToString();}
+        var data=await PostAsync("/x/v2/reply/add",form,ct:ct);
+        try{return DecodePublishedReply(data["reply"],oid,type,replyTo);}
+        catch(InvalidOperationException){return null;}
+        catch(FormatException){return null;}
+    }
+    // RequestUtils.replyCast: the web response uses rpid, uname, avatar, level_info and nested vip fields.
+    public static ReplyEntry? DecodePublishedReply(JsonNode? node,long oid,int type,ReplyEntry? replyTo=null)
+    {
+        if(node is not JsonObject||node.Long("rpid")<=0||node["member"] is not JsonObject member||node["content"] is not JsonObject content||content["message"] is null)return null;
+        var id=node.Long("rpid");var mid=node.Long("mid",member.Long("mid"));var root=node.Long("root",replyTo is null?0:replyTo.Root>0?replyTo.Root:replyTo.Id);
+        var author=new ReplyAuthor(mid,member.Str("uname"),Json.ImageUrl(member.Str("avatar")),(int)member["level_info"].Long("current_level"),(int)member["vip"].Long("vipType"),(int)member["vip"].Long("vipStatus"),(int)member["official_verify"].Long("type",-1),Json.ImageUrl(member["pendant"].Str("image")),"","","","",0,0,false);
+        var emotes=new Dictionary<string,ReplyEmote>();
+        if(content["emote"] is JsonObject map)foreach(var pair in map)if(pair.Value is JsonObject e)emotes[pair.Key]=new(Json.ImageUrl(e.Str("url")),e["meta"].Long("size",1),e.Str("jump_url"),e.Str("text"));
+        var mentions=new Dictionary<string,long>();
+        if(replyTo is {Root:>0}&&replyTo.Author.Name.Length>0)mentions[replyTo.Author.Name]=replyTo.Mid;
+        var text=new ReplyText(content.Str("message"),emotes,mentions,[],[],[],[]);
+        var control=node["reply_control"];
+        var flags=new ReplyFlags(node.Long("action"),node["up_action"].Bool("like"),node["up_action"].Bool("reply"),false,false,false,false,control.Str("location"),control.Str("sub_reply_entry_text"),control.Str("sub_reply_title_text"),control.Str("time_desc"),[]);
+        return new(id,node.Long("oid",oid),(int)node.Long("type",type),mid,root,node.Long("parent",replyTo?.Id??0),node.Long("dialog"),node.Long("like"),node.Long("ctime"),node.Long("rcount",node.Long("count")),text,author,flags,[],null,[]);
+    }
     // video/reply/widgets/zan_grpc.dart::onLikeReply,onHateReply: opposing reactions
     // are exclusive and only an acknowledged write changes the local immutable row.
     public async Task<ReplyEntry> ReactToReplyAsync(ReplyEntry item,bool dislike,CancellationToken ct=default)

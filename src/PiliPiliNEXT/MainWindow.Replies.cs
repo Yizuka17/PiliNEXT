@@ -10,7 +10,7 @@ namespace PiliPiliNEXT;
 
 public sealed partial class MainWindow
 {
-    private sealed record ReplyViewContext(ReplyController Controller,CancellationToken Token,int Level=1,ListView? List=null);
+    private sealed record ReplyViewContext(ReplyController Controller,CancellationToken Token,int Level=1,ListView? List=null){public Action? RefreshHeader{get;set;}}
     private readonly ConditionalWeakTable<ReplyItemView,ReplyViewContext> _replyViews=new();
     private readonly List<WeakReference<ReplyController>> _replyControllers=[];
     private ReplyViewContext? _activeReplies;
@@ -80,6 +80,22 @@ public sealed partial class MainWindow
     {
         var subject=context.Controller.LastPage?.Subject;if(subject?.InputDisabled==true){Tip(subject.RootText);return;}var oid=item?.Oid??context.Controller.Oid;var type=item?.Type??context.Controller.Type;var root=item is null?0:item.Root>0?item.Root:item.Id;var parent=item?.Id??0;var key=(oid,type,root,parent);
         var text=new TextBox{Text=_replyDrafts.GetValueOrDefault(key,""),AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=100,PlaceholderText=item is not null?"回复 @"+item.Author.Name:subject?.RootText is {Length:>0} hint?hint:"发一条友善的评论"};var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发表评论",Content=text,PrimaryButtonText="发送",CloseButtonText="取消"};var result=await dialog.ShowAsync();if(text.Text.Length>0)_replyDrafts[key]=text.Text;else _replyDrafts.Remove(key);context.Token.ThrowIfCancellationRequested();if(result!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(text.Text))return;
-        await _api.PostAsync("/x/v2/reply/add",new(){["oid"]=oid.ToString(),["type"]=type.ToString(),["root"]=root.ToString(),["parent"]=parent.ToString(),["message"]=text.Text,["plat"]="1"},ct:context.Token);context.Token.ThrowIfCancellationRequested();_replyDrafts.Remove(key);Tip("发送成功");
+        ReplyEntry? published;
+        try{published=await _api.PublishReplyAsync(oid,type,text.Text,item,context.Token);}
+        catch(OperationCanceledException){return;}catch(Exception ex){Report(ex);return;}
+        _replyDrafts.Remove(key);if(context.Token.IsCancellationRequested)return;Tip("发送成功");
+        if(published is not null)
+        {
+            var inserted=false;
+            foreach(var weak in _replyControllers.ToArray())if(weak.TryGetTarget(out var controller))
+            {
+                var changed=controller.InsertPublished(published,item);if(ReferenceEquals(controller,context.Controller))inserted=changed;
+            }
+            context.RefreshHeader?.Invoke();if(inserted)return;
+        }
+        // The server acknowledged the write even if the returned row cannot be decoded.
+        // Refresh rather than issuing the write again.
+        try{await context.Controller.LoadAsync(context.Token,true);context.RefreshHeader?.Invoke();}
+        catch(OperationCanceledException){}catch(Exception ex){Report(ex);}
     }
 }

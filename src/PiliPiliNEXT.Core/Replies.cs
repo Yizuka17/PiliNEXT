@@ -118,6 +118,35 @@ public sealed class ReplyController(BiliClient api,long oid,int type=1,ReplySort
         finally{if(version==_generation)Loading=false;}
     }
     public async Task ChangeSortAsync(ReplySort value,CancellationToken ct=default){Sort=value;await LoadAsync(ct,true);}
+    // common/reply_controller.dart::onReply; video/reply_reply/controller.dart::onReply.
+    // Insert only into the matching feed; never count the same acknowledged ID twice.
+    public bool InsertPublished(ReplyEntry entry,ReplyEntry? replyTo=null)
+    {
+        if(entry.Oid!=oid||entry.Type!=type||entry.Id<=0||Items.Any(x=>x.Id==entry.Id||x.Replies.Any(r=>r.Id==entry.Id)))return false;
+        var threadRoot=replyTo is null?0:replyTo.Root>0?replyTo.Root:replyTo.Id;
+        if(root==0)
+        {
+            if(replyTo is null)Items.Insert(Items.Count>0&&LastPage?.UpTop?.Id==Items[0].Id?1:0,entry);
+            else
+            {
+                var parent=Items.FirstOrDefault(x=>x.Id==threadRoot);if(parent is null)return false;
+                var changed=parent with{ChildCount=parent.ChildCount+1,Replies=[..parent.Replies,entry]};Update(changed);
+            }
+            if(LastPage is {} page)LastPage=page with{Subject=page.Subject with{Count=page.Subject.Count+1}};
+        }
+        else
+        {
+            if(root!=threadRoot||dialog>0&&entry.Dialog!=dialog)return false;
+            if(LastPage?.Root is {} first)
+            {
+                if(first.Replies.Any(x=>x.Id==entry.Id))return false;
+                LastPage=LastPage with{Root=first with{ChildCount=first.ChildCount+1,Replies=[..first.Replies,entry]}};
+            }
+            var index=replyTo is null?-1:Items.IndexOf(Items.FirstOrDefault(x=>x.Id==replyTo.Id)!);
+            Items.Insert(index+1,entry);
+        }
+        return true;
+    }
     public void Update(ReplyEntry entry)
     {
         ReplyEntry Replace(ReplyEntry current)=>current.Id==entry.Id?entry:current with{Replies=current.Replies.Select(Replace).ToList()};for(var i=0;i<Items.Count;i++)if(Items[i].Id==entry.Id||Items[i].Replies.Any(x=>x.Id==entry.Id))Items[i]=Replace(Items[i]);
