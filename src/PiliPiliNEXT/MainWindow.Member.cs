@@ -36,7 +36,7 @@ public sealed partial class MainWindow
     private async Task ShowMemberDynamicsAsync(long mid,bool remember=true)
     {
         BeginSourceRoute("用户动态",remember);_restoreSourcePage=()=>ShowMemberDynamicsAsync(mid,false);var ct=_pageLoad.Token;
-        var controller=new DynamicFeedController(_api,"up",mid);_activeDynamicFeed=controller;using var registration=ct.Register(controller.Cancel);
+        var controller=new DynamicFeedController(_api,"up",mid);_activeDynamicFeed=controller;ct.Register(controller.Dispose);
         var view=new MasonryFeedView{ItemsSource=controller.Items,ItemTemplate=(DataTemplate)Root.Resources["DynamicPanelTemplate"]};view.Masonry.MaximumItemWidth=480;
         var footer=new Button{Content="加载更多",HorizontalAlignment=HorizontalAlignment.Center};view.Footer=footer;
         async Task Load(){if(ct.IsCancellationRequested||controller.Loading)return;try{await controller.LoadAsync(ct);if(!ct.IsCancellationRequested)footer.Content=controller.HasMore?"加载更多":"没有更多动态";}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)footer.Content=Friendly(ex)+" · 重试";}}

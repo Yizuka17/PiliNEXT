@@ -32,9 +32,10 @@ public sealed record ComposerDraft(string Text,Dictionary<string,long> Mentions)
 }
 public sealed partial class BiliClient
 {
-    public async Task<List<ComposerEmotePackage>> ReplyEmotesAsync(CancellationToken ct=default)
+    public Task<List<ComposerEmotePackage>> ReplyEmotesAsync(CancellationToken ct=default)=>ComposerEmotesAsync("reply",ct);
+    public async Task<List<ComposerEmotePackage>> ComposerEmotesAsync(string business,CancellationToken ct=default)
     {
-        var data=await GetAsync("/x/emote/user/panel/web",new(){["business"]="reply",["web_location"]="333.1245"},ct:ct);
+        var data=await GetAsync("/x/emote/user/panel/web",new(){["business"]=business,["web_location"]="333.1245"},ct:ct);
         return DecodeComposerEmotes(data);
     }
     public static List<ComposerEmotePackage> DecodeComposerEmotes(JsonNode data)

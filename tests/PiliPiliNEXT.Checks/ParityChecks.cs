@@ -13,6 +13,10 @@ internal static class ParityChecks
         var backup=new BackupDocument();backup.ImportSettings("""{"setting":{"blackMids":[3],"future":true},"video":{}}""");
         using var stream=new MemoryStream();ConfigArchive.Export(stream,backup,new JsonArray(JsonValue.Create("fixture")),"0.1.17.0");stream.Position=0;
         var archive=ConfigArchive.Read(stream);Check(archive.Blacklist?.Count==1&&archive.Search?[0]?.ToString()=="fixture"&&archive.Unsupported.Length==0&&archive.Settings is not null&&JsonNode.DeepEquals(JsonNode.Parse(archive.Settings),JsonNode.Parse(backup.ExportSettings())),"source ZIP metadata, settings, blacklist and search roundtrip");
+        var draft=new DynamicDraft("hi @fixture [emoji]","title",false,2,1500,new Dictionary<string,long>{{"fixture",7}},new HashSet<string>{"[emoji]"});
+        var payload=DynamicPublishing.Payload(draft,"123",1000,1234)["dyn_req"]!;
+        Check(payload["option"].Long("up_choose_comment")==1&&payload["option"].Long("timer_pub_time")==1500&&payload["content"].Str("title")=="title"&&payload["content"]?["contents"].Items().Any(x=>x.Long("type")==2&&x.Str("biz_id")=="7")==true&&payload["content"]?["contents"].Items().Any(x=>x.Long("type")==9)==true,"source dynamic content nodes, timer and reply permissions");
+        try{DynamicPublishing.Payload(draft with{Private=true},"123",1000,1234);Check(false,"reject private scheduled dynamic");}catch(ArgumentException){Check(true,"reject private scheduled dynamic");}
         return failures;
     }
 }

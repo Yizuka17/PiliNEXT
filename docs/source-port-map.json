@@ -822,6 +822,21 @@
         "reply proto3 JSON conversion and custom font archive, clipboard and typed import, source minor version warnings",
         "all remaining route and settings parity"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/dynamics_create/view.dart::onCustomPublish,_buildPrivateWidget,_buildPubTimeWidget,_buildToolbar; lib/pages/common/publish/common_rich_text_pub_page.dart::getRichContent; lib/http/dynamics.dart::createDynamic",
+      "target": "DynamicPublishing.cs,MainWindow.Dynamics.cs,ReplyComposer.cs,ParityChecks.cs",
+      "ported": [
+        "title, public/private, comment permissions, scheduled publication, selected mention/emote nodes, authenticated create request and acknowledged refresh",
+        "preserve editable input on server rejection; guard account switch and repeat send"
+      ],
+      "validation": [
+        "offline payload fixture added; not run; real publishing requires explicit user action"
+      ],
+      "pending": [
+        "inline editor with exact source token boundaries, image upload, topic picker, vote creation, reserve card, dynamic edit and repost parity, antifraud checks and original layout"
+      ]
     }
   ]
 }

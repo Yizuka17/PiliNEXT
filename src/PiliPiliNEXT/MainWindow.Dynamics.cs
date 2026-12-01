@@ -113,7 +113,48 @@ public sealed partial class MainWindow
     }
     private async Task ComposeDynamicAsync(CancellationToken ct)
     {
-        if(!_api.HasMainAccount){Tip("账号未登录");return;}var input=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=120,PlaceholderText="说点什么吧"};var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发布动态",Content=input,PrimaryButtonText="发布",CloseButtonText="取消"};if(await dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(input.Text))return;
-        await _api.PostJsonAsync("/x/dynamic/feed/create/dyn",new(){["dyn_req"]=new JsonObject{["content"]=new JsonObject{["contents"]=new JsonArray(new JsonObject{["raw_text"]=input.Text,["type"]=1,["biz_id"]=""})},["scene"]=1,["attach_card"]=null,["upload_id"]=_store.Backup.Mid()+"_"+DateTimeOffset.UtcNow.ToUnixTimeSeconds()+"_"+Random.Shared.Next(1000,10000),["meta"]=new JsonObject{["app_meta"]=new JsonObject{["from"]="create.dynamic.web",["mobi_app"]="web"}}}},ct,query:new(){["platform"]="web"});Tip("发布成功");
+        if(!_api.HasMainAccount||_store.Bool("incognito")){Tip("请先登录并退出无痕模式");return;}
+        var account=_store.Backup.Mid();using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(ct);var token=lifetime.Token;
+        var panel=new StackPanel{Spacing=10,MinWidth=300};
+        var title=new TextBox{PlaceholderText="标题（选填）",MaxLength=40};panel.Children.Add(title);
+        var input=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=130,MaxHeight=280,PlaceholderText="说点什么吧"};panel.Children.Add(input);
+        var toolbar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};panel.Children.Add(toolbar);
+        var mentions=new Dictionary<string,long>();var selectedEmotes=new HashSet<string>();
+        void Insert(string value){var start=Math.Clamp(input.SelectionStart,0,input.Text.Length);var length=Math.Clamp(input.SelectionLength,0,input.Text.Length-start);input.Text=input.Text.Remove(start,length).Insert(start,value);input.Select(start+value.Length,0);}
+        var packages=new ComboBox{DisplayMemberPath="Name",HorizontalAlignment=HorizontalAlignment.Stretch};var emoji=new GridView{Height=220,Width=300,IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None,ItemTemplate=(DataTemplate)Root.Resources["ReplyComposerEmoteTemplate"]};var emojiStatus=Text("正在加载",12);
+        var emojiFlyout=new Flyout{Content=new StackPanel{Spacing=6,Children={emojiStatus,packages,emoji}}};toolbar.Children.Add(new Button{Content="表情",Flyout=emojiFlyout});
+        packages.SelectionChanged+=(_,_)=>emoji.ItemsSource=(packages.SelectedItem as ComposerEmotePackage)?.Emotes;
+        emoji.ItemClick+=(_,e)=>{if(e.ClickedItem is ComposerEmote item){selectedEmotes.Add(item.Text);Insert(item.Text);emojiFlyout.Hide();input.Focus(FocusState.Programmatic);}};
+        var emojiLoading=false;emojiFlyout.Opened+=async(_,_)=>{if(emojiLoading||packages.Items.Count>0)return;emojiLoading=true;try{packages.ItemsSource=await _api.ComposerEmotesAsync("dynamic",token);token.ThrowIfCancellationRequested();packages.SelectedIndex=packages.Items.Count>0?0:-1;emojiStatus.Text=packages.Items.Count==0?"暂无表情":"";}catch(OperationCanceledException){}catch(Exception ex){if(!token.IsCancellationRequested)emojiStatus.Text=Friendly(ex);}finally{emojiLoading=false;}};
+        var search=new TextBox{PlaceholderText="搜索用户",Width=210};var people=new ListView{Height=220,DisplayMemberPath="Name",IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None};var searchButton=new Button{Content="搜索"};var searchStatus=Text("",12);
+        var mentionFlyout=new Flyout{Content=new StackPanel{Width=300,Spacing=6,Children={new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={search,searchButton}},searchStatus,people}}};toolbar.Children.Add(new Button{Content="@",Flyout=mentionFlyout});
+        var searching=false;async Task Search(){if(searching)return;searching=true;searchButton.IsEnabled=false;try{people.ItemsSource=await _api.ReplyMentionsAsync(search.Text.Trim(),token);token.ThrowIfCancellationRequested();searchStatus.Text=people.Items.Count==0?"暂无用户":"";}catch(OperationCanceledException){}catch(Exception ex){if(!token.IsCancellationRequested)searchStatus.Text=Friendly(ex);}finally{searching=false;searchButton.IsEnabled=true;}}
+        searchButton.Click+=async(_,_)=>await Search();mentionFlyout.Opened+=async(_,_)=>{if(people.Items.Count==0)await Search();};people.ItemClick+=(_,e)=>{if(e.ClickedItem is ComposerMention item){mentions[item.Name]=item.Mid;Insert("@"+item.Name+" ");mentionFlyout.Hide();input.Focus(FocusState.Programmatic);}};
+        var privacy=new ComboBox{Header="可见范围",ItemsSource=new[]{"所有人可见","仅自己可见"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};panel.Children.Add(privacy);
+        var reply=new ComboBox{Header="评论权限",ItemsSource=new[]{"允许评论","关闭评论","精选评论"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};panel.Children.Add(reply);
+        var scheduled=new ToggleSwitch{Header="定时发布"};panel.Children.Add(scheduled);
+        var now=DateTimeOffset.Now;var date=new CalendarDatePicker{Header="发布日期",MinDate=now.Date,MaxDate=now.Date.AddDays(7),Date=now.AddMinutes(7).Date};var time=new TimePicker{Header="发布时间",Time=now.AddMinutes(7).TimeOfDay,ClockIdentifier="24HourClock"};var timing=new StackPanel{Spacing=4,Visibility=Visibility.Collapsed,Children={date,time}};panel.Children.Add(timing);
+        var status=Text("",12);panel.Children.Add(status);
+        var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发布动态",Content=new ScrollViewer{Content=panel,MaxHeight=620},PrimaryButtonText="发布",CloseButtonText="取消",IsPrimaryButtonEnabled=false};
+        input.TextChanged+=(_,_)=>dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(input.Text);
+        scheduled.Toggled+=(_,_)=>{timing.Visibility=scheduled.IsOn?Visibility.Visible:Visibility.Collapsed;dialog.PrimaryButtonText=scheduled.IsOn?"定时发布":"发布";};
+        privacy.SelectionChanged+=(_,_)=>{scheduled.IsEnabled=privacy.SelectedIndex==0;if(!scheduled.IsEnabled)scheduled.IsOn=false;};
+        var acknowledged=false;var busy=false;
+        dialog.PrimaryButtonClick+=async(_,args)=>
+        {
+            args.Cancel=true;if(busy)return;var deferral=args.GetDeferral();busy=true;dialog.IsPrimaryButtonEnabled=false;dialog.IsSecondaryButtonEnabled=false;
+            try
+            {
+                token.ThrowIfCancellationRequested();if(account!=_store.Backup.Mid())throw new InvalidOperationException("账号已切换，请重新打开发布页面。");
+                long? publishTime=null;
+                if(scheduled.IsOn){var local=(date.Date??throw new ArgumentException("请选择日期")).Date+time.Time;if(local<DateTime.Now.AddMinutes(6))throw new ArgumentException("时间设置错误，至少选择6分钟之后");publishTime=new DateTimeOffset(local).ToUnixTimeSeconds();}
+                await _api.PublishDynamicAsync(new(input.Text,title.Text,privacy.SelectedIndex==1,reply.SelectedIndex,publishTime,mentions,selectedEmotes),token);acknowledged=true;dialog.Hide();
+            }
+            catch(OperationCanceledException){}catch(Exception ex){status.Text=Friendly(ex);}
+            finally{busy=false;dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(input.Text);dialog.IsSecondaryButtonEnabled=true;deferral.Complete();}
+        };
+        dialog.Closing+=(_,args)=>{if(busy&&!acknowledged)args.Cancel=true;};
+        await dialog.ShowAsync();
+        if(acknowledged&&!ct.IsCancellationRequested){Tip(scheduled.IsOn?"定时发布成功":"发布成功");await ShowOriginalDynamicsAsync(true);}
     }
 }
