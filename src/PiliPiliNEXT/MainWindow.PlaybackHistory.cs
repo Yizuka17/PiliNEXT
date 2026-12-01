@@ -24,12 +24,12 @@ public sealed partial class MainWindow
         if(!final&&(position<5||DateTimeOffset.UtcNow-_historyLastReport<TimeSpan.FromSeconds(5)))return;
         // Keep one in-flight write. A final sample is serialized after it.
         if(!_historyWrite.IsCompleted&&!final)return;
-        var previous=_historyWrite;_historyPosition=position;_historyLastReport=DateTimeOffset.UtcNow;_historyWrite=Send();
+        var account=_store.Backup.Mid(_api.HistoryRole);var previous=_historyWrite;_historyPosition=position;_historyLastReport=DateTimeOffset.UtcNow;_historyWrite=Send();
         async Task Send()
         {
             try
             {
-                await previous;if(!CanReportHistory)return;
+                await previous;if(!CanReportHistory||account!=_store.Backup.Mid(_api.HistoryRole))return;
                 using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(3));await _api.ReportPlaybackAsync(entry,position,timeout.Token);_historyStatus="ok";
             }
             catch(OperationCanceledException){_historyStatus="timeout";}

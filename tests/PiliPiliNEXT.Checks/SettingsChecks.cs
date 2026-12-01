@@ -44,6 +44,8 @@ internal static class SettingsChecks
         Check(query["idx"]=="123"&&query["pull"]=="false"&&query["flush"]=="0"&&query["build"]=="75900200"&&query["sign"].Length==32,"BiliUWP-Lite signed recommendation request");
         var history=new PlaybackHistoryEntry(1,"BVfixture",2,0,0,0,0).Form(17);
         Check(history["bvid"]=="BVfixture"&&history["cid"]=="2"&&history["played_time"]=="17"&&history["type"]=="3","source UGC playback history form");
+        var inbox=InboxDecoder.Decode("reply",JsonNode.Parse("""{"items":[{"id":7,"user":{"mid":3,"nickname":"fixture"},"item":{"source_content":"reply","target_reply_content":"original"},"reply_time":1000}],"cursor":{"id":7,"time":1000,"is_end":false}}""")!);
+        Check(inbox.Items.Single() is {Mid:3,Name:"fixture",Content:"reply"}&&inbox.Cursor==7&&inbox.HasMore,"notification reply and cursor decoding");
         return failures;
     }
 }

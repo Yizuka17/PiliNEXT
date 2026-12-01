@@ -771,6 +771,22 @@
       "pending": [
         "buffered/chapter/high-energy progress, full player top action parity, exact Flutter search chip wrapping, actual pointer interaction"
       ]
+    },
+    {
+      "status": "in-progress",
+      "source": "PiliPili lib/http/msg.dart, member.dart; lib/pages/member/view.dart,member_video/view.dart,member_dynamics/view.dart; BiliUWP-Lite MessageApi.cs",
+      "target": "MessageCenter.cs; MainWindow.Messages.cs,Member.cs,SourcePort.cs,Pages.cs,xaml.cs,xaml,Player.cs",
+      "ported": [
+        "reply/at/like/system list and cursor, unread notification badge on account refresh, private session list and last 30 messages",
+        "user profile header, avatar/sign/stats, explicit follow toggle, submissions and dynamic route, player owner access",
+        "left titlebar back outside drag region, in-player route closure"
+      ],
+      "validation": [
+        "source-only, offline decoder fixture not run"
+      ],
+      "pending": [
+        "private message sending/pagination, full unread/private count and polling, native links other than BV, member favorites/collections/PGC/shop/profile banners and precise original layout, real UI compile and server requests"
+      ]
     }
   ]
 }

@@ -449,7 +449,7 @@ public sealed partial class MainWindow
         if(_closed||e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
         var pt=e.GetCurrentPoint(VideoSurface).Position;
         if(_lastMousePoint is {} last&&Math.Abs(last.X-pt.X)+Math.Abs(last.Y-pt.Y)<1)return;
-        _lastMousePoint=pt;if(_mouseTapTimer?.IsRunning==true)return;ShowPlayerControls();
+        _lastMousePoint=pt;if(_mouseTapTimer?.IsRunning==true||DateTimeOffset.UtcNow-_lastDoubleTap<TimeSpan.FromMilliseconds(300))return;ShowPlayerControls();
     }
     private void VideoSurface_SizeChanged(object sender,SizeChangedEventArgs e)
     {
@@ -596,6 +596,7 @@ public sealed partial class MainWindow
         }
         catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{_tripleBusy=false;}
     }
+    private async void PlayerOwner_Tapped(object sender,TappedRoutedEventArgs e){var mid=_details?.Card.Mid??0;if(mid>0){e.Handled=true;ClosePlayer();await ShowUserAsync(mid);}}
     private async void Follow_Click(object sender,RoutedEventArgs e)
     {if(_details is null)return;await PlayerActionAsync(async()=>{await _api.PostAsync("/x/relation/modify",new(){["fid"]=_details.Card.Mid.ToString(),["act"]="1",["re_src"]="11"});FollowButton.Content="已关注";});}
     private void Share_Click(object sender,RoutedEventArgs e)

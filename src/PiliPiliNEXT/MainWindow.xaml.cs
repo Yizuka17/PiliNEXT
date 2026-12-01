@@ -60,6 +60,10 @@ public sealed partial class MainWindow : Window
         VideoGrid.ItemsSource=_videos;
         Media.SetMediaPlayer(_playback.Player);
         InitializePlayer();
+        BackButton.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>UpdateWindowBack());
+        Header.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>UpdateWindowBack());
+        PlayerPanel.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>UpdateWindowBack());
+        UpdateWindowBack();
         Root.Loaded += Root_Loaded;
         Root.ActualThemeChanged += (_,_)=> ApplyAppearance();
         _store.Changed += ApplyAppearance;
@@ -126,7 +130,7 @@ public sealed partial class MainWindow : Window
         {
             _profile=await _api.NavAsync(_pageLoad.Token);
             ToolTipService.SetToolTip(AccountButton,_profile.Str("uname","账户"));
-            if(Uri.TryCreate(_profile.Str("face"),UriKind.Absolute,out var face)){RailAvatar.ProfilePicture=new BitmapImage(face){DecodePixelWidth=80};PortraitAvatar.ProfilePicture=RailAvatar.ProfilePicture;}
+            if(Uri.TryCreate(_profile.Str("face"),UriKind.Absolute,out var face)){RailAvatar.ProfilePicture=new BitmapImage(face){DecodePixelWidth=80};PortraitAvatar.ProfilePicture=RailAvatar.ProfilePicture;}if(!_closed)_=RefreshMessageBadgeAsync(_pageLoad.Token);
         }
         catch(OperationCanceledException) {}
         catch(Exception ex) { Report(ex); }
@@ -302,6 +306,17 @@ public sealed partial class MainWindow : Window
     {
         FeedRefreshButton.Visibility=Visibility.Collapsed;
         FeedPanel.Visibility=Visibility.Collapsed; PageContent.Visibility=Visibility.Visible; PageContent.Content=element; MoreButton.Visibility=Visibility.Collapsed;
+    }
+    private void UpdateWindowBack()
+    {
+        if(_closed||WindowBackButton is null)return;
+        var visible=PlayerPanel.Visibility==Visibility.Visible||Header.Visibility==Visibility.Visible&&BackButton.Visibility==Visibility.Visible;
+        WindowBackButton.Visibility=visible?Visibility.Visible:Visibility.Collapsed;TitleBar.Margin=new(visible?40:0,0,0,0);
+    }
+    private void WindowBack_Click(object sender,RoutedEventArgs e)
+    {
+        if(PlayerPanel.Visibility==Visibility.Visible){if(_closeReplySheet is {} closeReply){closeReply();return;}if(_closePlayerSubPage is {} closePage){closePage();return;}if(_fullScreen){ToggleFullscreen();return;}ClosePlayer();return;}
+        Back_Click(sender,e);
     }
     private async void Back_Click(object sender,RoutedEventArgs e)
     {if(_settingsBack?.Invoke()==true)return;if(_closeReplySheet is {} close){close();return;}if(_exitLibrarySelection is {} exit){exit();return;}await ReturnToSourceRouteAsync();}

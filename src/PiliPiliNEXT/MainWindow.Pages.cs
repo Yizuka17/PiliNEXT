@@ -103,10 +103,11 @@ public sealed partial class MainWindow
     }
     private async Task ShowUserAsync(long mid,bool remember=true)
     {
+        if(mid<=0){Tip("无法获取用户 UID");return;}
         BeginSourceRoute("用户投稿",remember);_restoreSourcePage=()=>ShowUserAsync(mid,false);var ct=_pageLoad.Token;Busy.IsActive=true;
         try
         {
-            _memberMid=mid;ShowFeed();
+            _memberMid=mid;ShowFeed();PageTitle.Text="用户主页";VideoGrid.Header=CreateMemberHeader(mid,ct);
             if(!remember&&_feedCache.TryGetValue(FeedCacheKey,out var cached)){_videos.Clear();foreach(var video in cached.Cards)_videos.Add(video);_page=cached.Page;_hasMore=cached.HasMore;_restoreFeedOffset=cached.Offset;}
             else await LoadFeedAsync(true);
         }

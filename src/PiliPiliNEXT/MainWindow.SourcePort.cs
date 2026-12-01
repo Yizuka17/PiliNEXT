@@ -73,22 +73,7 @@ public sealed partial class MainWindow
         }
         catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)AddSearchWord(trending,"热搜暂时无法加载",()=>Task.CompletedTask);}
     }
-    private async Task ShowMessagesAsync()
-    {
-        RememberRoute();SaveFeedState();BeginPage();_section="消息";UpdateShellRoute();Tabs.Visibility=Visibility.Collapsed;Header.Visibility=Visibility.Visible;SearchBox.Visibility=Visibility.Collapsed;PageTitle.Text="消息";BackButton.Visibility=Visibility.Visible;
-        var list=new ListView{SelectionMode=ListViewSelectionMode.None};ShowPage(list);
-        try
-        {
-            var data=await _api.GetAsync("https://api.vc.bilibili.com/session_svr/v1/session_svr/get_sessions",new(){["session_type"]="1",["group_fold"]="1",["unfollow_fold"]="0",["sort_rule"]="2",["build"]="0",["mobi_app"]="web"},ct:_pageLoad.Token);
-            foreach(var session in data["session_list"].Items())
-            {
-                var content=session["last_msg"].Str("content");try{content=JsonNode.Parse(content).Str("content",content);}catch{}
-                list.Items.Add(Text(content,14));
-            }
-            if(list.Items.Count==0)list.Items.Add(Text("暂无消息"));
-        }
-        catch(Exception ex){Report(ex);}
-    }
+    private Task ShowMessagesAsync()=>ShowNativeMessagesAsync();
     // lib/pages/rank/view.dart and models/common/rank_type.dart.
     private async Task ShowRankAsync()
     {
