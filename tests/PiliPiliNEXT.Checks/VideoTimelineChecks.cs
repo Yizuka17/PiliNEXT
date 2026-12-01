@@ -16,6 +16,11 @@ internal static class VideoTimelineChecks
             var expected=seeking||mode==0||mode==2&&fullscreen||mode==3&&!fullscreen;
             Check(VideoTimeline.BottomVisible(mode,false,fullscreen,seeking,false)==expected&&!VideoTimeline.BottomVisible(mode,true,fullscreen,seeking,false)&&!VideoTimeline.BottomVisible(mode,false,fullscreen,seeking,true),$"source bottom progress {mode}/{fullscreen}/{seeking}");
         }
+        var shot=VideoShot.Decode(JsonNode.Parse("""{"img_x_len":3,"img_y_len":2,"img_x_size":160,"img_y_size":90,"image":["//i0.hdslb.com/a.jpg","https://i0.hdslb.com/b.jpg"],"index":[0,5,10,15,20,25,30,35,40]}""")!);
+        Check(shot?.At(0) is {Column:0,Row:0}&&shot.At(20) is {Column:0,Row:1}&&shot.At(35) is {Column:0,Row:0,Url:"https://i0.hdslb.com/b.jpg"},"source preview timestamp offset, rectangular tile and page mapping");
+        Check(VideoShot.Decode(JsonNode.Parse("""{"img_x_len":1000,"img_y_len":2,"img_x_size":160,"img_y_size":90,"image":["//i0.hdslb.com/a"],"index":[0]}""")!) is null,"oversized preview rejected");
+        Check(VideoShot.Decode(JsonNode.Parse("""{"img_x_len":3,"img_y_len":2,"img_x_size":160,"img_y_size":90,"image":["//i0.hdslb.com/a"],"index":[10,0]}""")!) is null,"unsorted preview rejected");
+        Check(VideoTimeline.HoverSeconds(-5,100,100)==0&&VideoTimeline.HoverSeconds(50,100,100)==50&&VideoTimeline.HoverSeconds(110,100,100)==100&&VideoTimeline.HoverSeconds(1,1,100)==0,"source hover geometry and clamping");
         return failures;
     }
 }
