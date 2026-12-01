@@ -1,0 +1,568 @@
+{
+  "principle": "Translate upstream Widget trees, controller state, event handlers, routes and persisted keys; use Windows equivalents only for rendering and platform APIs.",
+  "referenceRoot": "C:/zako/PiliPili-reference",
+  "mappings": [
+    {
+      "source": "lib/pages/main/view.dart::_sideBar,_bottomNav,userAndSearchVertical",
+      "target": "src/PiliPiliNEXT/MainWindow.xaml::Navigation,Rail,RailDestinations,BottomNavigation",
+      "ported": [
+        "130/80 rail widths",
+        "avatar/message/search ordering",
+        "three destinations",
+        "centered destination group",
+        "portrait bottom navigation and search header"
+      ],
+      "pending": [
+        "all mainTabBarView options",
+        "unread badges"
+      ]
+    },
+    {
+      "source": "lib/pages/home/view.dart,lib/models/common/home_tab_type.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.xaml::Tabs",
+      "ported": [
+        "live/recommend/hot/rank/bangumi/cinema order",
+        "text tabs with underline",
+        "repeat selection scrolls to top"
+      ],
+      "pending": [
+        "per-tab complete page trees",
+        "custom tab ordering"
+      ]
+    },
+    {
+      "source": "lib/common/widgets/video_card/video_card_v.dart,lib/utils/grid.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.xaml::VideoTemplate,MainWindow.xaml.cs::UpdateVideoGridLayout",
+      "ported": [
+        "16:10 cover",
+        "90px metadata area",
+        "title/stats/date/owner ordering",
+        "12px corners",
+        "8px spacing",
+        "ceil-based column count",
+        "context menu subset"
+      ],
+      "pending": [
+        "all recommendation badges",
+        "image-save dialog",
+        "all context actions"
+      ]
+    },
+    {
+      "source": "lib/pages/mine/view.dart::_buildHeaderActions,_buildUserInfo,_buildActions,_buildTab;lib/pages/mine/controller.dart::FavCtr",
+      "target": "src/PiliPiliNEXT/MainWindow.SourcePort.cs::ShowOriginalMine",
+      "ported": [
+        "toolbar actions",
+        "55px avatar",
+        "experience bar and level-six maximum",
+        "three account counts",
+        "four shortcuts",
+        "180px horizontal favorites",
+        "source favorite endpoint"
+      ],
+      "pending": [
+        "optional history/later/subscription shelves",
+        "complete offline and subscription detail flows",
+        "full favorite/history/watch-later subpage layouts and actions"
+      ]
+    },
+    {
+      "source": "lib/pages/setting/view.dart::_items;lib/models/common/setting_type.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.SettingsPort.cs",
+      "ported": [
+        "category names and descriptions",
+        "4:6 split layout",
+        "implemented controls retain original keys",
+        "new material controls under appearance"
+      ],
+      "pending": [
+        "all original settings models and dependent behavior",
+        "WebDAV"
+      ]
+    },
+    {
+      "source": "lib/pages/video/view.dart::_childWhenDisabledLandscapeInner;lib/pages/video/introduction/ugc/view.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.xaml::PlayerLayout;MainWindow.Player.cs",
+      "ported": [
+        "source width formula and 280-425 sidebar constraint",
+        "16:9 video above introduction",
+        "related/comments tabs",
+        "related default selection",
+        "auto-hiding overlaid transport",
+        "profile/title/stats/BV/description ordering",
+        "narrow-screen intro tab"
+      ],
+      "pending": [
+        "complete action grid",
+        "all player menus",
+        "subtitle and chapter controls",
+        "all original touch recognizers"
+      ]
+    },
+    {
+      "source": "lib/http/live.dart::liveFeedIndex;lib/utils/app_sign.dart;lib/http/pgc.dart::pgcIndexResult",
+      "target": "src/PiliPiliNEXT.Core/BiliClient.cs",
+      "ported": [
+        "live request signing and small_card_v1 parsing including roomid/id fallback",
+        "PGC season index and episode resolver"
+      ],
+      "pending": [
+        "full live page modules and chat",
+        "PGC follow/timeline/recommendation page trees"
+      ]
+    },
+    {
+      "source": "lib/http/user.dart::historyList,seeYouLater,toViewDel,delHistory,historyStatus,pauseHistory;lib/http/fav.dart::userfavFolder,userFavFolderDetail,favVideo,copyOrMoveFav;lib/pages/history/controller.dart,view.dart;lib/pages/later/controller.dart,view.dart;lib/pages/fav_detail/controller.dart;lib/utils/request_utils.dart::onCopyOrMove",
+      "target": "src/PiliPiliNEXT.Core/Library.cs;src/PiliPiliNEXT/MainWindow.Library.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "history record account and raw-item cursor",
+        "history server category tabs and pause banner",
+        "watch-later viewed filter, counts, sort and three clear modes",
+        "favorite batch resource types",
+        "routed library searches preserve base filter",
+        "copy/move destination selection and success-only mutation",
+        "multi-select back exits selection",
+        "virtualized horizontal rows and bounded page-state cache",
+        "cancellation generation guards"
+      ],
+      "validation": [
+        "isolated protocol/failure-state tests passed",
+        "real account read-only queries passed",
+        "folder-ui.json runtime checks passed including selection back and search return"
+      ],
+      "pending": [
+        "full favorite tab pages",
+        "complete context menus and source item metadata",
+        "cross-tab selection/count behavior",
+        "portrait and touch regression"
+      ]
+    },
+    {
+      "source": "lib/pages/fav_create/view.dart::_getFolderInfo,_buildBody,_pickImg;lib/pages/fav_folder_sort/view.dart::onReorderItem;lib/pages/fav_sort/view.dart::onReorderItem;lib/http/fav.dart::favFolderInfo,addOrEditFolder,deleteFolder,sortFavFolder,sortFav,cleanFav;lib/http/msg.dart::uploadImage",
+      "target": "src/PiliPiliNEXT.Core/FavoriteFolder.cs;src/PiliPiliNEXT/MainWindow.Folder.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "source cover/name/intro/public rows",
+        "default folder name/cover restrictions",
+        "native image picker and streaming multipart upload",
+        "draft drag reorder with default folder locked first",
+        "resource reorder predecessor:type:resource:type operations",
+        "signed source sort forms",
+        "save on completion and route return"
+      ],
+      "validation": [
+        "protocol and draft rules tests passed",
+        "create/back/sort route runtime checks passed without remote writes"
+      ],
+      "pending": [
+        "visual comparison of edit/sort pages",
+        "cover upload fixture test",
+        "error/retry UI for folder-info load",
+        "resource drag touch regression"
+      ]
+    },
+    {
+      "source": "lib/http/user.dart::getMediaList;lib/pages/video/controller.dart::getMediaList,showMediaListPanel;lib/pages/video/introduction/ugc/controller.dart::nextPlay,prevPlay;lib/pages/later/controller.dart::toViewPlayAll;lib/pages/fav_detail/controller.dart::toViewPlayAll,onViewFav;lib/plugin/pl_player/models/play_repeat.dart",
+      "target": "src/PiliPiliNEXT.Core/PlaybackQueue.cs;src/PiliPiliNEXT/MainWindow.Queue.cs;src/PiliPiliNEXT/MainWindow.Player.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "source media-list type/biz_id/direction/current anchor",
+        "bounded 200-entry cache and source cursor paging",
+        "skip unavailable resources",
+        "parts before source queue",
+        "playback order video setting",
+        "native virtualized playlist with reverse and previous/next loading",
+        "close cancels queue requests and releases metadata"
+      ],
+      "validation": [
+        "queue parser/order/paging/cancellation/bounds tests passed",
+        "real account queues read successfully",
+        "runtime play-all/advance/close checks passed"
+      ],
+      "pending": [
+        "playlist removal",
+        "single-video and UGC-season complete repeat behavior",
+        "automatic transition stress tests",
+        "playlist visual/touch regression"
+      ]
+    },
+    {
+      "source": "lib/plugin/pl_player/view/view.dart::_onPanUpdate,_onTapUp,_onDoubleTapDown,onDoubleTapDownMobile,_onPointerSignal;lib/plugin/pl_player/controller.dart::setLongPressStatus,doubleTapFuc;lib/plugin/pl_player/widgets/forward_seek.dart;lib/services/desktop_brightness.dart;lib/pages/video/controller.dart::initPlayerIfNeeded",
+      "target": "src/PiliPiliNEXT.Core/PlayerGesturePolicy.cs;src/PiliPiliNEXT/MainWindow.Player.cs;src/PiliPiliNEXT/Services/DisplayBrightness.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "mouse click playback / double click fullscreen",
+        "touch quarter seek and center playback",
+        "400ms accumulated quick seek",
+        "3:1 pan direction lock and absolute/relative slider settings",
+        "top-corner seek cancellation",
+        "brightness probe and coalesced WMI writes; volume fallback",
+        "center fullscreen pan and reverse setting",
+        "playing-only long hold source speed settings",
+        "wheel volume",
+        "source autoplay false and lazy native playback initialization"
+      ],
+      "validation": [
+        "gesture boundary and policy tests passed",
+        "gesture-lazy-ui.json runtime autoplay-off/manual-start checks passed"
+      ],
+      "pending": [
+        "touch hardware gesture regression",
+        "brightness write validation on supported panel",
+        "pinch resize and lock controls"
+      ]
+    },
+    {
+      "source": "lib/grpc/dm.dart::dmSegMobile;lib/grpc/grpc_req.dart::request;lib/utils/accounts/grpc_headers.dart::newHeaders;lib/grpc/bilibili/community/service/dm/v1.pb.dart::DanmakuElem,DmSegMobileReq,DmSegMobileReply;lib/pages/danmaku/controller.dart::queryDanmaku,handleDanmaku,getCurrentDanmaku;lib/plugin/pl_player/utils/danmaku_options.dart::get",
+      "target": "src/PiliPiliNEXT.Core/DanmakuGrpc.cs;src/PiliPiliNEXT.Core/DanmakuSegments.cs;src/PiliPiliNEXT.Core/DanmakuPreferences.cs;src/PiliPiliNEXT/Controls/DanmakuLayer.cs;src/PiliPiliNEXT/MainWindow.Danmaku.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "source gRPC frame, gzip, field tags and main-account metadata",
+        "six-minute segment paging with three-segment cache",
+        "seek cancellation and next-segment prefetch",
+        "failure retry backoff",
+        "segment-local duplicate merge with count and self exemption",
+        "original desktop/fullscreen font scales and option keys",
+        "composition rolling and fixed danmaku; pause/resume without render loop",
+        "source type/color switches, timings, area and line height"
+      ],
+      "validation": [
+        "protobuf framing/metadata/cache/cancellation/merge tests passed",
+        "real account gRPC segment read passed",
+        "danmaku-final-ui.json bounded cache and native playback checks passed"
+      ],
+      "pending": [
+        "advanced/type-7 danmaku rendering",
+        "premium gradient styling",
+        "stroke/fixed-velocity/massive-mode options",
+        "weight threshold UI and renderer",
+        "screenshot visual regression of settings and danmaku"
+      ]
+    },
+    {
+      "source": "lib/pages/danmaku_block/view.dart::build,tabViewBuilder,_showAddDialog;lib/pages/danmaku_block/controller.dart::queryDanmakuFilter,danmakuFilterAdd,danmakuFilterDel;lib/models/user/danmaku_rule.dart::RuleFilter;lib/http/danmaku_block.dart",
+      "target": "src/PiliPiliNEXT.Core/DanmakuRules.cs;src/PiliPiliNEXT/MainWindow.Danmaku.cs;src/PiliPiliNEXT/Services/AppStore.cs",
+      "status": "in-progress, not released",
+      "ported": [
+        "keyword/regex/user tabs and counts",
+        "native virtualized rule rows",
+        "keyword/regex edit; UID add/delete with CRC32",
+        "success-only delete state; source delete-then-add edit flow",
+        "keyword case sensitivity and slash-wrapped case-insensitive regex",
+        "self-sent filtering exemption",
+        "return to existing player and restore timer state",
+        "per-account encrypted local rule cache"
+      ],
+      "validation": [
+        "filter/UID/protocol/write-failure tests passed",
+        "pgc-favorites-ui.json native rule-page and player return checks passed"
+      ],
+      "pending": [
+        "runtime page and return regression",
+        "visual/touch regression",
+        "cloud mutations validated only through fixtures"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/hot/view.dart,controller.dart;lib/pages/popular_series/view.dart,controller.dart;lib/pages/popular_precious/view.dart,controller.dart;lib/common/widgets/video_card/video_card_h.dart;lib/http/video.dart::popularSeriesList,popularSeriesOne,popularPrecious",
+      "target": "src/PiliPiliNEXT/MainWindow.Popular.cs;MainWindow.xaml::HorizontalVideoTemplate;src/PiliPiliNEXT.Core/Popular.cs",
+      "pending": [
+        "complete context menu and image-save gestures",
+        "portrait/touch comparison"
+      ],
+      "ported": [
+        "source horizontal rows and optional three entrance buttons",
+        "weekly issue selection and source public playlist queue",
+        "precious paging and playlist identity",
+        "independent home-tab data and scroll cache",
+        "native pull refresh"
+      ],
+      "validation": [
+        "protocol and account role fixtures passed",
+        "pgc-favorites-ui.json hot/weekly/precious navigation checks passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/rank/view.dart,controller.dart;lib/pages/rank/zone/view.dart,controller.dart,widget/pgc_rank_item.dart;lib/http/pgc.dart;lib/models/common/rank_type.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.Ranking.cs;src/PiliPiliNEXT.Core/Ranking.cs",
+      "pending": [
+        "full rank card metadata and badges",
+        "touch and portrait regression"
+      ],
+      "ported": [
+        "all 21 source categories and sidebar ordering",
+        "UGC horizontal and PGC portrait-cover rows",
+        "per-zone cancellation, cache, refresh and retry",
+        "episode-specific playback route"
+      ],
+      "validation": [
+        "source endpoint and route fixtures passed",
+        "pgc-favorites-ui.json native sidebar and row checks passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/pgc/view.dart::_buildFollow,_buildTimeline,_buildRcmd;lib/pages/pgc/controller.dart;lib/pages/pgc_index/view.dart,controller.dart;lib/http/pgc.dart::pgcIndex",
+      "target": "src/PiliPiliNEXT/MainWindow.Pgc.cs;MainWindow.PgcIndex.cs;src/PiliPiliNEXT.Core/PgcBrowse.cs",
+      "pending": [
+        "visual and touch comparison of every section",
+        "index subcategory/filter state regression",
+        "full PGC player introduction, actions and sections"
+      ],
+      "ported": [
+        "recent anime/cinema follow shelf with count, refresh, paging and see-all route",
+        "anime/national timeline merged by date, today selected and episode-specific route",
+        "source 3:4 recommendation cards and cinema index 102",
+        "native server condition rows, expand/collapse and cinema category tabs",
+        "per-home controller cancellation, cache and scroll state"
+      ],
+      "validation": [
+        "PGC protocol, account roles, progress labels and stale-generation fixtures passed",
+        "real account index/timeline/follow reads passed",
+        "pgc-favorites-ui.json home sections, controller return and native index checks passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/fav/view.dart::build;lib/models/common/fav_type.dart;lib/pages/fav/pgc/view.dart,child_view.dart,widget/item.dart,controller.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.Favorites.cs;MainWindow.xaml::PgcFollowTemplate;src/PiliPiliNEXT.Core/PgcFollows.cs",
+      "pending": [
+        "touch hardware multi-select regression",
+        "batch status visual comparison",
+        "cloud mutations tested through fixtures only"
+      ],
+      "ported": [
+        "seven original favorite tabs with source video-only header actions",
+        "anime/cinema independent want/watching/watched controllers; watching default",
+        "75x100 cover and source update/progress labels",
+        "cover-only selection mask, right-click/hold entry and bottom multi-select toolbar",
+        "source status menu and success-only cross-controller move/cancel",
+        "account-role change clears all favorite and PGC controller caches"
+      ],
+      "validation": [
+        "failed/successful status and cancel-follow fixtures passed",
+        "real account status reads passed",
+        "pgc-favorites-ui.json source default status and favorite navigation passed",
+        "manual right-click cover selection and back-exits-selection passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/fav/article/view.dart,widget/item.dart;lib/pages/fav/note/view.dart,child_view.dart,widget/item.dart;lib/pages/fav/topic/view.dart;lib/pages/fav/cheese/view.dart;lib/pages/member_cheese/widgets/item.dart;lib/http/fav.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.OtherFavorites.cs;MainWindow.xaml::OtherFavoriteTemplate,FavoriteTopicTemplate;src/PiliPiliNEXT.Core/OtherFavorites.cs",
+      "pending": [
+        "touch/visual card comparison",
+        "note authenticated webview behavior and batch-selection regression",
+        "full classroom player introduction and source menus"
+      ],
+      "ported": [
+        "source article, two note, topic and classroom list structures and separate paging state",
+        "long opus ids retained as strings; published note cvid vs unpublished note_id",
+        "source note multi-select delete fields and success-only removal",
+        "source topic/course badges and cancel-favorite flows",
+        "native in-app note webview lifecycle"
+      ],
+      "validation": [
+        "source paging/fields/account/failure mutation fixtures passed",
+        "all five real account list reads passed",
+        "pgc-favorites-ui.json four favorite category views passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/article/view.dart::_buildPage,_buildContent,_buildAuthor,_buildBottom;lib/pages/article/widgets/opus_content.dart,html_render.dart;lib/pages/article/controller.dart;lib/pages/dynamics_topic/view.dart,controller.dart;lib/http/dynamics.dart",
+      "target": "src/PiliPiliNEXT/MainWindow.Article.cs;MainWindow.Topic.cs;Controls/ArticleBlockView.cs;src/PiliPiliNEXT.Core/CommunityContent.cs,ArticleHtml.cs",
+      "pending": [
+        "runtime recheck after cache, ratio and sticky-header changes",
+        "all rich/link-card/vote/formula/album/collection variants",
+        "complete reply tree, action bar and share-to-message flows",
+        "source dynamic waterfall and full panel gestures",
+        "portrait/touch/visual comparison"
+      ],
+      "ported": [
+        "native Opus paragraph models, inline style/links, images, headings, quote/list/code blocks",
+        "legacy article HTML parsed without script execution into native blocks",
+        "article desktop content/reply split and portrait combined native list",
+        "source JSON favorite/like payloads and native comment/repost composition",
+        "topic source header, sort, offset paging and folded-feed request",
+        "restorable nested content routes",
+        "source article comment jump and separate compose button",
+        "saved dynamicDetailRatio and original topic header image",
+        "nested native article/topic route state and scroll retention"
+      ],
+      "validation": [
+        "Opus metadata/style/fallback, JSON mutation, topic/account/offset fixtures passed",
+        "manual native article/reply split and return to original favorite tab passed",
+        "manual topic header, source feed and hot/latest switching passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "ported": [
+        "source ceil-based shortest-column masonry placement and 4px spacing",
+        "native ItemsRepeater viewport realization with scalar height cache",
+        "source constrained single-column option",
+        "scroll restore waits for measured native extent"
+      ],
+      "source": "lib/utils/waterfall.dart::DynMixin,SliverSimpleGridDelegateWithMaxCrossAxisExtent_;lib/pages/dynamics_topic/view.dart::_buildBody",
+      "pending": [
+        "long-scroll resize/anchor stress tests",
+        "touch and visual comparison"
+      ],
+      "target": "src/PiliPiliNEXT/Controls/MasonryLayout.cs,MasonryFeedView.cs;src/PiliPiliNEXT/MainWindow.ScrollState.cs",
+      "validation": [
+        "masonry-content-ui.json: 2000 cards, 52 initially realized and 54 after scrolling",
+        "native article/topic nested-return and scroll checks passed"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "ported": [
+        "five original tabs and per-tab source controller state",
+        "UP portal, live group, all/me rows, source paging and selected-author filter",
+        "five configured UP panel positions",
+        "author/rich-text/image-grid/video/forward/action card tree",
+        "source keyword/goods/temporary-author filters with bounded empty-page continuation",
+        "source dynamic video statistics and media identity",
+        "cancellation on navigation/account-role change and viewport image decode"
+      ],
+      "source": "lib/pages/dynamics/view.dart::build,upPanelPart;lib/pages/dynamics/controller.dart::onSelectUp,customGetData;lib/pages/dynamics_tab/view.dart,controller.dart;lib/pages/dynamics/widgets/dynamic_panel.dart,author_panel.dart,content_panel.dart,video_panel.dart,action_panel.dart;lib/models/dynamics/result.dart::DynamicsDataModel;lib/http/dynamics.dart::followDynamic,followUp,dynUpList",
+      "pending": [
+        "native UI regression of new dynamic card tree and UP selection",
+        "all additional card/reservation/vote/music/shop/subscription variants",
+        "complete original context menu, image viewer, author decoration and metadata",
+        "full dynamic composer, images, mentions, editing and permissions",
+        "live-header long-press follow list and UP touch gestures"
+      ],
+      "target": "src/PiliPiliNEXT/MainWindow.Dynamics.cs;Controls/DynamicPanelView.cs,ViewportImage.cs;src/PiliPiliNEXT.Core/DynamicsFeed.cs",
+      "validation": [
+        "dynamic filter/cursor/host/account-role/stale-generation fixtures passed",
+        "real account dynamic feed, portal and gRPC reactions read successfully"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "ported": [
+        "native detail card with source content/reply split and portrait header",
+        "source repost/comment/like ordering and lazy requests",
+        "source gRPC service paths, field tags, main-account metadata and reaction cursors",
+        "source author/signature/level/date/repost text decode",
+        "source native comment/repost/like entry points"
+      ],
+      "source": "lib/pages/dynamics_detail/view.dart::_buildHorizontal,_buildPortrait,_buildTabBar,_buildBottom;lib/pages/common/dyn/repost_list/controller.dart,widgets/item.dart;lib/pages/common/dyn/like_list/controller.dart,widgets/item.dart;lib/grpc/dyn.dart::likeList,repostList;lib/grpc/bilibili/app/dynamic/v2.pb.dart",
+      "pending": [
+        "native detail/tab/cache/portrait regression",
+        "complete source gRPC reply tree and all rich reaction text variants",
+        "source author decorations, floating headers, full action bar and ratio interactions"
+      ],
+      "target": "src/PiliPiliNEXT/MainWindow.DynamicDetail.cs;src/PiliPiliNEXT.Core/DynamicReactions.cs,DanmakuGrpc.cs",
+      "validation": [
+        "gRPC reaction nested fields/frame/account fixtures passed",
+        "real account like/repost services read successfully",
+        "existing danmaku gRPC tests pass after shared unary transport extraction"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/dynamics/widgets/additional_panel.dart::addWidget;lib/pages/dynamics/widgets/vote.dart::VotePanel,PercentageChip,_onSelected,_cnt2Percentage,showVoteDialog;lib/http/dynamics.dart::voteInfo,doVote,dynReserve,followeeVotes;lib/utils/date_utils.dart::dateFormat",
+      "target": "src/PiliPiliNEXT/Controls/DynamicPanelView.Additional.cs,VotePanelView.cs;MainWindow.Vote.cs;src/PiliPiliNEXT.Core/DynamicActions.cs,SourceDate.cs",
+      "ported": [
+        "seven source additional branches: UGC/reserve/upower lottery/goods/vote/common/match",
+        "text and picture voting, source oldest-selection replacement, ratio and anonymous controls",
+        "followed voters and member destination",
+        "source numeric vote JSON/account role and reservation state payload",
+        "successful-only reservation card updates; preserve drafts on failure and navigation cancellation",
+        "source relative author date without background timers"
+      ],
+      "validation": [
+        "16 source protocol/selection/failure/cancellation/date checks passed",
+        "dynamic-actions-ui.json: seven card branches, text/picture vote and light/dark native colors passed",
+        "manual native text selection and percentage rendering passed"
+      ],
+      "pending": [
+        "native modal/back/member/image navigation regression",
+        "remaining dynamic major panels and original author/context-menu/composer flows",
+        "touch/portrait stress and original executable visual comparison"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/article/widgets/opus_content.dart::build para_type=6;lib/pages/article/controller.dart::onFav,onLike",
+      "target": "src/PiliPiliNEXT/Controls/ArticleBlockView.Cards.cs;MainWindow.Article.cs",
+      "ported": [
+        "ten source link card branches with horizontal 104x65 cover geometry",
+        "source vote dialog and invalid-card video/dynamic choice",
+        "cached successful like/favorite status retained after returning"
+      ],
+      "validation": [
+        "native build passed with zero warnings",
+        "article-cards-ui.json: all ten original card branches and horizontal cover geometry passed"
+      ],
+      "pending": [
+        "complete rich spans, syntax highlighting, formula SVG, collection and gallery interactions",
+        "native vote and invalid-card modal/route checks"
+      ]
+    },
+    {
+      "status": "native platform adaptation, implemented",
+      "source": "lib/utils/storage.dart::GStorage.exportAllSettings,importAllJsonSettings;lib/utils/accounts.dart::Accounts.importJsonAccount",
+      "target": "src/PiliPiliNEXT/Services/AppStore.cs;tests/PiliPiliNEXT.Checks/StoreChecks.cs",
+      "ported": [
+        "DPAPI encrypt complete local settings including private server fields",
+        "verified migration removes legacy internal plaintext only after successful encrypted readback",
+        "original export JSON and unknown settings fields/types preserved"
+      ],
+      "validation": [
+        "five isolated migration/encryption/restart/rule checks passed",
+        "native application starts successfully after migration"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/utils/app_scheme.dart::routePushFromUrl,routePush,_fullPathPush,_videoProgress;lib/utils/reply_scheme_helper.dart::parseCommentId;lib/utils/page_utils.dart::pushDynFromId",
+      "target": "src/PiliPiliNEXT.Core/ContentRoute.cs,DynamicsFeed.cs;src/PiliPiliNEXT/MainWindow.Article.cs,ContentRoutes.cs,Player.cs",
+      "ported": [
+        "native/web schemes for video, PGC, course, member, live, dynamic/article, vote/topic, search and seven favorites",
+        "source distinct resource-ID dynamic resolution and detail feature/query fields",
+        "source seek units and priority, CID and one-based part routing",
+        "lazy native playback applies link position without overriding disabled autoplay",
+        "separate live/rank scaffold routes, source explicit browser handling",
+        "capture outgoing feed before restoring parent route keys"
+      ],
+      "validation": [
+        "14 source URL/identity/seek/bounds fixtures passed",
+        "content-links-full-ui.json: paused lazy link position and native playback seek passed",
+        "203 fixture and real account read checks passed"
+      ],
+      "pending": [
+        "b23 redirect, comment location, album/collection/follow/music/download route parity",
+        "native nested live/rank and member cache regression"
+      ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/dynamics_detail/view.dart::_buildAppBar,_buildBottom,_buildTabBar,_buildTabBody;lib/pages/common/dyn/common_dyn_page.dart::ratioWidget;lib/pages/dynamics/widgets/author_panel.dart::build;lib/common/widgets/pendant_avatar.dart::build;assets/fonts/digital_id_num.ttf",
+      "target": "src/PiliPiliNEXT/MainWindow.DynamicDetail.cs,DetailDiagnostics.cs;Controls/DynamicPanelView.Author.cs;MainWindow.xaml",
+      "ported": [
+        "source four bottom actions with counts/status and desktop copy-share",
+        "source three independent reaction/comment collections and authoritative reaction counts",
+        "source portrait sticky tab header with reversible native reparenting",
+        "source author header reveal at 55px and original ratio control glyph/setting",
+        "source relative date, publication badge, VIP colors, author type routing, pendant/tag/decorate cards and original digital number font",
+        "prevent hidden stale updates, automatic failed-request loops and reentrant native header moves"
+      ],
+      "validation": [
+        "dynamic-author-detail-ui.json: all ten native split/action/tab-cache/portrait/sticky/title/unpin/back checks passed",
+        "real account like/repost services read successfully",
+        "source repost_general wire enum and nested error codes 4101128/-400 validated"
+      ],
+      "pending": [
+        "full source gRPC reply tree, rich reactions, author/context-menu/composer flows",
+        "visual/touch/resize-anchor stress comparison"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+PiliPiliNEXT is distributed under GPL-3.0; see LICENSE.
+
+PiliPili / PiliPlus
+https://github.com/Yizuka17/PiliPili
+https://github.com/bggRGjQaUbCoE/PiliPlus
+Original letter design, backup contracts, API behavior and interaction references.
+Original copyright notices are retained in LICENSE and the upstream source.
+
+NetEaseNEXT
+https://github.com/Yizuka17/NetEaseNEXT
+AdjustableBackdrop.cs and FluentMotion.cs adapted from commit eef22670c94f29c89dfd6d0556527dded9bdc1b2.
+The repository has no top-level license as of that revision. The user explicitly
+requested these components from their referenced repository. Verify redistribution
+permission from the rights holder before a public release.
+
+Bili.Copilot / mpv-kernel
+https://github.com/Richasy/Bili.Copilot
+https://github.com/Richasy/mpv-kernel
+Architecture reference only. No code or binary from these projects is shipped.
+
+Microsoft.WindowsAppSDK and Windows SDK BuildTools: Microsoft license terms.
+System.Security.Cryptography.ProtectedData and .NET runtime: MIT.
+QRCoder: MIT, https://github.com/codebude/QRCoder
+AngleSharp 1.11.0: MIT, https://github.com/AngleSharp/AngleSharp
+
+Original PiliPili assets reused by the source port: topic-header-bg.png, custom_icon.ttf,
+MaterialIcons-Regular.otf, and digital_id_num.ttf (REEJI-BigRuixianGB1.0 Bold).
+Upstream locations are recorded in docs/source-port-map.json.
+
+Font Awesome Free fonts are reused from PiliPili's locked font_awesome_flutter
+dependency, commit cf4a19ece5cb296d73d90f0d73106f779c85fa26 (v10.9.0).
+fa-regular-400.ttf and fa-solid-900.ttf: SIL OFL 1.1; Flutter wrapper: MIT.
+See font_awesome_license.txt and font_awesome_flutter_license.txt.

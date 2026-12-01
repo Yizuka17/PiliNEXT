@@ -1,0 +1,577 @@
+{
+  "source": "https://github.com/Yizuka17/PiliPili",
+  "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
+  "target": "native WinUI 3 functional and interaction parity",
+  "releaseStatus": "preview; full parity not achieved",
+  "routes": [
+    {
+      "route": "/",
+      "status": "partial"
+    },
+    {
+      "route": "/home",
+      "status": "partial"
+    },
+    {
+      "route": "/hot",
+      "status": "partial"
+    },
+    {
+      "route": "/videoV",
+      "status": "partial"
+    },
+    {
+      "route": "/webview",
+      "status": "partial"
+    },
+    {
+      "route": "/setting",
+      "status": "partial"
+    },
+    {
+      "route": "/fav",
+      "status": "partial"
+    },
+    {
+      "route": "/favDetail",
+      "status": "partial"
+    },
+    {
+      "route": "/later",
+      "status": "partial"
+    },
+    {
+      "route": "/history",
+      "status": "partial"
+    },
+    {
+      "route": "/search",
+      "status": "partial"
+    },
+    {
+      "route": "/searchResult",
+      "status": "partial"
+    },
+    {
+      "route": "/dynamics",
+      "status": "partial"
+    },
+    {
+      "route": "/dynamicDetail",
+      "status": "partial"
+    },
+    {
+      "route": "/follow",
+      "status": "partial"
+    },
+    {
+      "route": "/fan",
+      "status": "not-started"
+    },
+    {
+      "route": "/liveRoom",
+      "status": "not-started"
+    },
+    {
+      "route": "/member",
+      "status": "partial"
+    },
+    {
+      "route": "/memberSearch",
+      "status": "not-started"
+    },
+    {
+      "route": "/blackListPage",
+      "status": "not-started"
+    },
+    {
+      "route": "/colorSetting",
+      "status": "not-started"
+    },
+    {
+      "route": "/fontSetting",
+      "status": "not-started"
+    },
+    {
+      "route": "/displayModeSetting",
+      "status": "not-started"
+    },
+    {
+      "route": "/articlePage",
+      "status": "partial"
+    },
+    {
+      "route": "/playSpeedSet",
+      "status": "not-started"
+    },
+    {
+      "route": "/favSearch",
+      "status": "partial"
+    },
+    {
+      "route": "/historySearch",
+      "status": "partial"
+    },
+    {
+      "route": "/laterSearch",
+      "status": "partial"
+    },
+    {
+      "route": "/followSearch",
+      "status": "not-started"
+    },
+    {
+      "route": "/whisper",
+      "status": "not-started"
+    },
+    {
+      "route": "/whisperDetail",
+      "status": "not-started"
+    },
+    {
+      "route": "/replyMe",
+      "status": "not-started"
+    },
+    {
+      "route": "/atMe",
+      "status": "not-started"
+    },
+    {
+      "route": "/likeMe",
+      "status": "not-started"
+    },
+    {
+      "route": "/sysMsg",
+      "status": "not-started"
+    },
+    {
+      "route": "/loginPage",
+      "status": "partial"
+    },
+    {
+      "route": "/memberDynamics",
+      "status": "not-started"
+    },
+    {
+      "route": "/logs",
+      "status": "not-started"
+    },
+    {
+      "route": "/subscription",
+      "status": "not-started"
+    },
+    {
+      "route": "/subDetail",
+      "status": "not-started"
+    },
+    {
+      "route": "/danmakuBlock",
+      "status": "partial"
+    },
+    {
+      "route": "/sponsorBlock",
+      "status": "not-started"
+    },
+    {
+      "route": "/createFav",
+      "status": "partial"
+    },
+    {
+      "route": "/editProfile",
+      "status": "not-started"
+    },
+    {
+      "route": "/settingsSearch",
+      "status": "not-started"
+    },
+    {
+      "route": "/searchTrending",
+      "status": "not-started"
+    },
+    {
+      "route": "/dynTopic",
+      "status": "partial"
+    },
+    {
+      "route": "/articleList",
+      "status": "not-started"
+    },
+    {
+      "route": "/barSetting",
+      "status": "not-started"
+    },
+    {
+      "route": "/upowerRank",
+      "status": "not-started"
+    },
+    {
+      "route": "/spaceSetting",
+      "status": "not-started"
+    },
+    {
+      "route": "/dynTopicRcmd",
+      "status": "not-started"
+    },
+    {
+      "route": "/matchInfo",
+      "status": "not-started"
+    },
+    {
+      "route": "/msgLikeDetail",
+      "status": "not-started"
+    },
+    {
+      "route": "/liveDmBlockPage",
+      "status": "not-started"
+    },
+    {
+      "route": "/createVote",
+      "status": "not-started"
+    },
+    {
+      "route": "/musicDetail",
+      "status": "not-started"
+    },
+    {
+      "route": "/popularSeries",
+      "status": "partial"
+    },
+    {
+      "route": "/popularPrecious",
+      "status": "partial"
+    },
+    {
+      "route": "/audio",
+      "status": "not-started"
+    },
+    {
+      "route": "/mainReply",
+      "status": "not-started"
+    },
+    {
+      "route": "/followed",
+      "status": "not-started"
+    },
+    {
+      "route": "/sameFollowing",
+      "status": "not-started"
+    },
+    {
+      "route": "/download",
+      "status": "not-started"
+    },
+    {
+      "route": "/dlna",
+      "status": "not-started"
+    },
+    {
+      "route": "/myReply",
+      "status": "not-started"
+    },
+    {
+      "route": "/videoWeb",
+      "status": "not-started"
+    },
+    {
+      "route": "/ssWeb",
+      "status": "not-started"
+    },
+    {
+      "route": "/memberGuard",
+      "status": "not-started"
+    },
+    {
+      "route": "/bubble",
+      "status": "not-started"
+    }
+  ],
+  "backup": {
+    "settingsContract": [
+      "setting",
+      "video"
+    ],
+    "accountRoleOrder": [
+      "main",
+      "heartbeat",
+      "recommend",
+      "video"
+    ],
+    "preserveUnknownFields": true,
+    "keys": [
+      "CDNService",
+      "alwaysExapndIntroPanel",
+      "angleDegrees",
+      "antiGoodsDyn",
+      "antiGoodsReply",
+      "appFont",
+      "appFontWeightV2",
+      "appRcmd",
+      "appVolume",
+      "applyFilterToRelatedVideos",
+      "audioNormalization",
+      "audioOutput",
+      "audioPlayMode",
+      "autoPiP",
+      "autoPlayEnable",
+      "autoUpdate",
+      "autosync",
+      "badCertificateCallback",
+      "banWordForDyn",
+      "banWordForRecommend",
+      "banWordForReply",
+      "banWordForZone",
+      "barHideType",
+      "biliSendCommAntifraud",
+      "blackMids",
+      "blockAtOnlyReply",
+      "blockColor",
+      "blockLimit",
+      "blockReplyAtCount",
+      "blockServer",
+      "blockSettings",
+      "blockToast",
+      "blockTrack",
+      "blockUserID",
+      "btmProgressBehavior",
+      "bufferSec",
+      "bufferSize",
+      "buvid",
+      "cacheVideoFit",
+      "cdnSpeedTest",
+      "checkDynamic",
+      "coinWithLike",
+      "continuePlayInBackground",
+      "continuePlayingPart",
+      "customColor",
+      "danmakuBlockType",
+      "danmakuDuration",
+      "danmakuFilterRules",
+      "danmakuFixedV",
+      "danmakuFontScale",
+      "danmakuFontScaleFS",
+      "danmakuLineHeight",
+      "danmakuMassiveMode",
+      "danmakuOpacity",
+      "danmakuShowArea",
+      "danmakuStatic2Scroll",
+      "danmakuStaticDuration",
+      "danmakuWeight",
+      "darkVideoPage",
+      "defaultAudioQa",
+      "defaultAudioQaCellular",
+      "defaultDynamicType",
+      "defaultHomePage",
+      "defaultPicQa",
+      "defaultShowComment",
+      "defaultToastOp",
+      "defaultVideoQa",
+      "defaultVideoQaCellular",
+      "desktopVolume",
+      "directExitOnBack",
+      "disableAudioCDN",
+      "disableLikeMsg",
+      "displayMode",
+      "downloadPath",
+      "dynamicBadgeMode",
+      "dynamicColor",
+      "dynamicDetailRatio",
+      "dynamicPeriod",
+      "dynamicsShowAllFollowedUp",
+      "dynamicsWaterfallFlow",
+      "enableAi",
+      "enableAppVolume",
+      "enableAutoEnter",
+      "enableAutoExit",
+      "enableAutoLongPressSpeed",
+      "enableBackgroundPlay",
+      "enableCommAntifraud",
+      "enableCreateDynAntifraud",
+      "enableDocProvider",
+      "enableDragSubtitle",
+      "enableEmoteTooltip",
+      "enableFullScreenSC",
+      "enableHA",
+      "enableHotKey",
+      "enableHoverHighlight",
+      "enableHttp2",
+      "enableImgMenu",
+      "enableLivePhoto",
+      "enableLog",
+      "enableLongShowControl",
+      "enableMYBar",
+      "enableOnlineTotal",
+      "enablePlayAll",
+      "enableQuickDouble",
+      "enableQuickFav",
+      "enableSaveLastData",
+      "enableScrollVolume",
+      "enableSearchRcmd",
+      "enableSearchWord",
+      "enableShowDanmaku",
+      "enableShowLiveDanmaku",
+      "enableShrinkVideoSize",
+      "enableSlideFS",
+      "enableSlideVolumeBrightness",
+      "enableSmtc",
+      "enableSponsorBlock",
+      "enableSystemProxy",
+      "enableTapDm",
+      "enableVerticalExpand",
+      "enableWordRe",
+      "errorLogDirectory",
+      "exapndIntroPanelH",
+      "exemptFilterForFollowed",
+      "expandDynLivePanel",
+      "fallbackNormalization",
+      "fastForBackwardDuration",
+      "feedBackEnable",
+      "filterIntro",
+      "floatingNavBar",
+      "followOrderType",
+      "fontWeight",
+      "fullScreenGestureReverse",
+      "fullScreenMode",
+      "fullScreenSCOpacity",
+      "fullScreenSCScale",
+      "fullScreenSCWidth",
+      "hardwareDecoding",
+      "hideSearchBar",
+      "hideSideBarLabel",
+      "hideTabBar",
+      "historyPause",
+      "horizontalMemberPage",
+      "horizontalPreview",
+      "horizontalScreen",
+      "horizontalSeasonPanel",
+      "imageSavePath",
+      "interactiveCardOpacity",
+      "isPureBlackTheme",
+      "isWindowMaximized",
+      "keyboardControl",
+      "liveBufferSec",
+      "liveBufferSize",
+      "liveCdnUrl",
+      "liveQuality",
+      "liveQualityCellular",
+      "liveStream",
+      "longPressSpeedDefault",
+      "mainTabBarView",
+      "maxCacheSize",
+      "maxVolume",
+      "memberTab",
+      "mergeDanmaku",
+      "minDurationForRcmd",
+      "minLikeRatioForRecommend",
+      "minPlayForRcmd",
+      "mineTabs",
+      "minimizeOnExit",
+      "mixinKey",
+      "msgBadgeMode",
+      "msgUnReadTypeV2",
+      "navBarSort",
+      "openInBrowser",
+      "optTabletNav",
+      "p1080",
+      "pageTransition",
+      "pauseOnMinimize",
+      "pgcSkipType",
+      "pipNoDanmaku",
+      "playRepeat",
+      "playSpeedDefault",
+      "playerVolume",
+      "preInitPlayer",
+      "preferCodecs",
+      "preferCodecsCellular",
+      "previewQuality",
+      "quickFavId",
+      "recommendCardWidth",
+      "recordSearchHistory",
+      "reduceLuxColor",
+      "refreshDisplacement",
+      "removeSafeArea",
+      "reply2SortType",
+      "replyLengthLimit",
+      "replySortType",
+      "retryCount",
+      "retryDelay",
+      "reverseFromFirst",
+      "saveReply",
+      "savedRcmdTip",
+      "schemeVariant",
+      "searchSuggestion",
+      "setSystemBrightness",
+      "showArgueMsg",
+      "showBangumiReply",
+      "showBatteryLevel",
+      "showDmChart",
+      "showDynActionBar",
+      "showDynDecorate",
+      "showDynDispute",
+      "showDynInteraction",
+      "showFSActionItem",
+      "showFsLockBtn",
+      "showFsScreenshotBtn",
+      "showHotRcmd",
+      "showMedal",
+      "showMemberShop",
+      "showPgcTimeline",
+      "showRelatedVideo",
+      "showSeekPreview",
+      "showTrayIcon",
+      "showVideoReply",
+      "showViewPoints",
+      "showVipDanmaku",
+      "showWindowTitleBar",
+      "silentDownImg",
+      "slideDismissReplyPage",
+      "sliderOffset",
+      "smallCardWidth",
+      "speedsList",
+      "springDescription",
+      "strokeWidth",
+      "subtitleBgOpaticy",
+      "subtitleFontScale",
+      "subtitleFontScaleFS",
+      "subtitleFontWeight",
+      "subtitlePaddingB",
+      "subtitlePaddingH",
+      "subtitlePreferenceV2",
+      "subtitleStrokeWidth",
+      "superChatType",
+      "superResolutionType",
+      "systemProxyHost",
+      "systemProxyPort",
+      "tabBarSort",
+      "tempPlayerConf",
+      "textScale",
+      "themeMode",
+      "timeStamp",
+      "touchSlopH",
+      "uiScale",
+      "upPanelPosition",
+      "useRelativeSlide",
+      "useSideBar",
+      "videoSync",
+      "webdavDirectory",
+      "webdavPassword",
+      "webdavUri",
+      "webdavUsername",
+      "windowPosition",
+      "windowSize"
+    ]
+  },
+  "pendingAreas": [
+    "live and live danmaku",
+    "PGC, bangumi, courses",
+    "downloads and offline playback",
+    "private messages and notifications",
+    "rich comments and replies",
+    "dynamic publishing and editing",
+    "full profiles, relations, blacklists",
+    "DLNA and WebDAV",
+    "SponsorBlock, subtitles, AI translation",
+    "all original settings behavior",
+    "full touch gesture parity",
+    "cross-device power measurements"
+  ]
+}
