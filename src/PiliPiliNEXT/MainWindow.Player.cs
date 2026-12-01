@@ -473,7 +473,9 @@ public sealed partial class MainWindow
     private void Surface_PointerMoved(object sender,PointerRoutedEventArgs e)
     {
         if(_closed||e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
-        var pt=e.GetCurrentPoint(VideoSurface).Position;
+        var point=e.GetCurrentPoint(VideoSurface);var properties=point.Properties;
+        if(properties.IsLeftButtonPressed||properties.IsRightButtonPressed||properties.IsMiddleButtonPressed)return;
+        var pt=point.Position;
         if(_lastMousePoint is {} last&&Math.Abs(last.X-pt.X)+Math.Abs(last.Y-pt.Y)<1)return;
         _lastMousePoint=pt;if(_mouseTapTimer?.IsRunning==true||DateTimeOffset.UtcNow-_lastDoubleTap<TimeSpan.FromMilliseconds(300))return;ShowPlayerControls();
     }

@@ -118,7 +118,7 @@ public sealed class DanmakuLayer : Canvas
                 return prev is null||DanmakuTrackPolicy.CanScroll(ActualWidth,DanmakuTrackPolicy.ScrollX(ActualWidth,prev.Width,position-prev.Start,prev.End-prev.Start),prev.Width,width,FixedVelocity);
             });
             var track=moving?FindScroll():DanmakuTrackPolicy.FindTrack(tracks,bottom,index=>!_active.Any(x=>!x.Moving&&x.Track==index));
-            if(!moving&&StaticToScroll&&(track<0||width>ActualWidth)&&!HideScroll){moving=true;track=FindScroll();}
+            if(!moving&&StaticToScroll&&(track<0||width>ActualWidth)){if(HideScroll)continue;moving=true;track=FindScroll();}
             if(track<0&&moving&&MassiveMode)track=Random.Shared.Next(tracks);
             if(track<0)continue;
             var element=MakeVisual(text,width,height);
