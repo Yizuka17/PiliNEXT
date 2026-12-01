@@ -25,6 +25,13 @@ internal static class LiveChecks
         Check(LiveRoomPolicy.Servers(JsonNode.Parse("""{"host_list":[{"host":"broadcastlv.chat.bilibili.com","wss_port":443},{"host":"evil.invalid","wss_port":443}]}""")!).Length==1,"live authentication token only sent to allowed websocket servers");
         var history=LiveRoomPolicy.DecodePrefetch(JsonNode.Parse("""{"room":[{"user":{"uid":42,"base":{"name":"fixture"}},"text":"previous"}]}""")!);
         Check(history.Length==1&&history[0] is {Kind:"history",Mid:42,Name:"fixture",Text:"previous"},"source live prefetch decode without replay as scrolling overlay");
+        var rich=LiveRoomPolicy.DecodeEvent(JsonNode.Parse("""{"cmd":"DANMU_MSG","info":[[0,1,25,16777215,0,0,0,0,0,0,0,0,0,null,0,{"user":{"uid":42,"base":{"name":"tester"},"medal":{"name":"牌子","level":12,"is_light":1,"v2_medal_color_start":"#123456"}},"extra":{"id_str":"abc","reply_mid":8,"reply_uname":"other","emots":{"[笑]":{"url":"https://i0.hdslb.com/a.png","width":24,"height":24}}}}],"hi[笑]",[42,"tester"]]}""")!);
+        Check(rich is {Id:"abc",Medal:{Name:"牌子",Level:12,Background:0xFF123456},Reply:{Mid:8,Name:"other"}}&&LiveRich.Parts(rich).Length==2&&LiveRich.Parts(rich)[1].Emote is not null,"source rich live medal reply and inline emote");
+        Check(LiveRich.Medal(JsonNode.Parse("""{"name":"off","is_light":0}""")) is null&&LiveRich.Image("https://evil.invalid/x.png")=="" ,"unlit medal and untrusted image excluded");
+        var paid=LiveRoomPolicy.DecodeEvent(JsonNode.Parse("""{"cmd":"SUPER_CHAT_MESSAGE","data":{"id":"7","uid":42,"price":30,"start_time":100,"end_time":160,"message":"paid","user_info":{"uname":"tester"},"background_color":"#123456"}}""")!);
+        Check(paid is {Id:"sc:7",Paid:{Price:30,End:160,Background:0xFF123456}}&&LiveRich.ShowPaid(paid,0,159)&&!LiveRich.ShowPaid(paid,0,160)&&LiveRich.ShowPaid(paid,1,160)&&!LiveRich.ShowPaid(paid,2,100),"source paid message fields and expiry modes");
+        var shield=LiveShield.Decode(JsonNode.Parse("""{"shield_info":{"keyword_list":["blocked"],"shield_user_list":[{"uid":42}]}}"""));
+        Check(shield.Blocks(new("chat","fine",Mid:42))&&shield.Blocks(new("chat","blocked text",Mid:10))&&!shield.Blocks(new("chat","fine",Mid:10)),"source live shield keywords and user IDs");
         return failures;
     }
 }
