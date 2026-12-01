@@ -2,287 +2,637 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; full parity not achieved",
+  "releaseStatus": "preview; full source parity requires verified functional, interaction and visual checks per route",
   "routes": [
     {
       "route": "/",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/home",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/hot",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/videoV",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/webview",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/setting",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/fav",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/favDetail",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/later",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/history",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/search",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/searchResult",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/dynamics",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/dynamicDetail",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/follow",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/fan",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/liveRoom",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/member",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/memberSearch",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/blackListPage",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/colorSetting",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/fontSetting",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/displayModeSetting",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/articlePage",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/playSpeedSet",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/favSearch",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/historySearch",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/laterSearch",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/followSearch",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/whisper",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/whisperDetail",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/replyMe",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/atMe",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/likeMe",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/sysMsg",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/loginPage",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/memberDynamics",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/logs",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/subscription",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/subDetail",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/danmakuBlock",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/sponsorBlock",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/createFav",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/editProfile",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/settingsSearch",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/searchTrending",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/dynTopic",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/articleList",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/barSetting",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/upowerRank",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/spaceSetting",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/dynTopicRcmd",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/matchInfo",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/msgLikeDetail",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/liveDmBlockPage",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/createVote",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/musicDetail",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/popularSeries",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/popularPrecious",
-      "status": "partial"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/audio",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/mainReply",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/followed",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/sameFollowing",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/download",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/dlna",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/myReply",
-      "status": "not-started"
+      "status": "partial",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/videoWeb",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/ssWeb",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/memberGuard",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     },
     {
       "route": "/bubble",
-      "status": "not-started"
+      "status": "not-started",
+      "acceptance": {
+        "functional": "pending",
+        "interaction": "pending",
+        "visual": "pending"
+      }
     }
   ],
   "backup": {

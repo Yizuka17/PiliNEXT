@@ -5,6 +5,7 @@ param(
     [ValidateSet('ui','content-ui','detail-ui','idle-ui')][string[]]$UiMode=@('ui','content-ui','detail-ui','idle-ui'),
     [string]$AccountBackup,
     [switch]$Package,
+    [switch]$RequireParity,
     [ValidateRange(60,1800)][int]$TimeoutSeconds=600
 )
 $ErrorActionPreference='Stop'
@@ -72,7 +73,7 @@ try {
                         if($json.PSObject.Properties.Name -contains 'errorType'){$detail['reportStatus']='FAIL';$detail['reportErrorType']=$json.errorType}
                         elseif($bad.Count){$detail['reportStatus']='FAIL'}
                         elseif($mode -eq 'ui' -and ($json.feedReturns -ne $true -or $json.'no-unhandled-xaml-errors' -ne $true -or $json.'idle-native-media-released' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
-                        elseif($mode -eq 'content-ui' -and $json.'native-content-no-unhandled' -ne $true){$detail['reportStatus']='INCOMPLETE'}
+                        elseif($mode -eq 'content-ui' -and ($json.'native-content-no-unhandled' -ne $true -or $json.'native-source-list-first-page' -ne $true -or $json.'native-source-list-load-more-click' -ne $true -or $json.'native-source-list-refresh-click' -ne $true)){$detail['reportStatus']='INCOMPLETE'}
                         elseif($mode -eq 'detail-ui' -and $json.'no-unhandled-xaml-errors' -ne $true){$detail['reportStatus']='INCOMPLETE'}
                         elseif($mode -eq 'idle-ui' -and @('visibleHome','hiddenHome','Mica','Acrylic','Solid'|Where-Object{$null -eq $json.$_}).Count){$detail['reportStatus']='INCOMPLETE'}
                         else{$detail['reportStatus']='PASS'}
@@ -95,6 +96,15 @@ try {
                     $process.Dispose()
                 }
             }
+        }
+    }
+    if($RequireParity){
+        Invoke-Stage 'source-parity' {
+            $inventory=Get-Content -LiteralPath 'docs/migration-inventory.json' -Raw|ConvertFrom-Json
+            $open=@($inventory.routes|Where-Object{$_.status -ne 'complete' -or $_.acceptance.functional -ne 'PASS' -or $_.acceptance.interaction -ne 'PASS' -or $_.acceptance.visual -ne 'PASS'})
+            $stageDetails['source-parity']['unverifiedRoutes']=@($open|ForEach-Object{$_.route})
+            $stageDetails['source-parity']['routeCount']=@($inventory.routes).Count
+            if($open.Count){throw "Source parity incomplete: $($open.Count) routes lack complete implementation or acceptance evidence."}
         }
     }
     if($Package -and $results['build'] -eq 'PASS'){Invoke-Stage 'msix' { & "$PSScriptRoot/build-msix.ps1" -Architecture $Architecture }}

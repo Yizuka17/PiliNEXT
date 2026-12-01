@@ -43,7 +43,7 @@ public sealed partial class MainWindow
     private double _holdRate=1;
     private string _playerPhase="Idle";
     private int _sourceVersion;
-    private DateTimeOffset _controlsUntil=DateTimeOffset.UtcNow.AddSeconds(_store.Backup.Bool("enableLongShowControl")?30:3);
+    private DateTimeOffset _controlsUntil;
     private bool _portraitPlayer;
     private string _playerTab="related";
     private readonly DisplayBrightness _brightness=new();

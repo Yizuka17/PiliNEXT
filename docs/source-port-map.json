@@ -837,6 +837,22 @@
       "pending": [
         "inline editor with exact source token boundaries, image upload, topic picker, vote creation, reserve card, dynamic edit and repost parity, antifraud checks and original layout"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/follow/controller.dart,child/child_controller.dart; lib/pages/follow_search/controller.dart; lib/http/follow.dart,member.dart; lib/pages/subscription/controller.dart,widgets/item.dart; lib/pages/subscription_detail/controller.dart; lib/http/fav.dart",
+      "target": "SourceUserLists.cs; MainWindow.UserLists.cs,Member.cs,SourcePort.cs; SourceUserListChecks.cs; MainWindow.ContentDiagnostics.cs",
+      "ported": [
+        "source follow/fan paginated requests, follow tag list/create/update/delete, attention order, signed search",
+        "subscription pagination, type 11 folder vs season videos, acknowledged cancel, member favorite/subscription/follow/fan routes",
+        "bounded source pager generation, native list and real ButtonAutomationPeer more/refresh fixture"
+      ],
+      "validation": [
+        "core request fixtures and native button tests added, not executed"
+      ],
+      "pending": [
+        "follow group member assignment/reorder, mutual follows and complete profile sections, exact row/cover layout and source context interactions, real service tests"
+      ]
     }
   ]
 }

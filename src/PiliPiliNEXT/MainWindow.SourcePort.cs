@@ -141,16 +141,8 @@ public sealed partial class MainWindow
         }
         await dialog.ShowAsync();if(next is not null)await next();else if(identity!=_accountIdentity){await RefreshAccountAsync();if(_section=="我的")ShowMine();}
     }
-    private async Task ShowRelationListAsync(bool fans)
-    {
-        BeginSourceRoute(fans?"粉丝":"关注");
-        try{var data=await _api.GetAsync(fans?"/x/relation/followers":"/x/relation/followings",new(){["vmid"]=_store.Backup.Mid(),["pn"]="1",["ps"]="50"},ct:_pageLoad.Token);var list=new ListView{SelectionMode=ListViewSelectionMode.None};foreach(var item in data["list"].Items()){var mid=item.Long("mid");list.Items.Add(AsyncButton(item.Str("uname"),()=>ShowUserAsync(mid)));}ShowPage(list);}catch(Exception ex){Report(ex);}
-    }
-    private async Task ShowSubscriptionsAsync()
-    {
-        BeginSourceRoute("我的订阅");
-        try{var data=await _api.GetAsync("/x/v3/fav/folder/collected/list",new(){["up_mid"]=_store.Backup.Mid(),["pn"]="1",["ps"]="20",["platform"]="web"},ct:_pageLoad.Token);var list=new ListView{SelectionMode=ListViewSelectionMode.None};foreach(var item in data["list"].Items())list.Items.Add(Text(item.Str("title"),16));ShowPage(list);}catch(Exception ex){Report(ex);}
-    }
+    private Task ShowRelationListAsync(bool fans)=>long.TryParse(_store.Backup.Mid(),out var mid)&&mid>0?ShowSourceRelationsAsync(mid,fans):Task.CompletedTask;
+    private Task ShowSubscriptionsAsync()=>long.TryParse(_store.Backup.Mid(),out var mid)&&mid>0?ShowSourceSubscriptionsAsync(mid,true):Task.CompletedTask;
     private Task ShowDownloadsAsync()
     {
         BeginSourceRoute("离线缓存");
