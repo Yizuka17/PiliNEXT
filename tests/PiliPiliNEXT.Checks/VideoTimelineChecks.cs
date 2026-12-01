@@ -21,6 +21,9 @@ internal static class VideoTimelineChecks
         Check(VideoShot.Decode(JsonNode.Parse("""{"img_x_len":1000,"img_y_len":2,"img_x_size":160,"img_y_size":90,"image":["//i0.hdslb.com/a"],"index":[0]}""")!) is null,"oversized preview rejected");
         Check(VideoShot.Decode(JsonNode.Parse("""{"img_x_len":3,"img_y_len":2,"img_x_size":160,"img_y_size":90,"image":["//i0.hdslb.com/a"],"index":[10,0]}""")!) is null,"unsorted preview rejected");
         Check(VideoTimeline.HoverSeconds(-5,100,100)==0&&VideoTimeline.HoverSeconds(50,100,100)==50&&VideoTimeline.HoverSeconds(110,100,100)==100&&VideoTimeline.HoverSeconds(1,1,100)==0,"source hover geometry and clamping");
+        Check(VideoTimeline.ScreenshotName(123,65.9)=="screenshot_123_1-05"&&VideoTimeline.ScreenshotName(123,3661)=="screenshot_123_1-01-01","source screenshot filename");
+        Check(VideoTimeline.ScreenshotSize(1920,1080)==(1920,1080)&&VideoTimeline.ScreenshotSize(0,1080) is null&&VideoTimeline.ScreenshotSize(16384,8640) is null,"bounded native screenshot dimensions");
+        Check(VideoTimeline.ScreenshotButtonVisible(true,true,true,false)&&!VideoTimeline.ScreenshotButtonVisible(false,true,true,false)&&!VideoTimeline.ScreenshotButtonVisible(true,false,true,false)&&!VideoTimeline.ScreenshotButtonVisible(true,true,false,false)&&!VideoTimeline.ScreenshotButtonVisible(true,true,true,true),"source screenshot fullscreen and control visibility");
         return failures;
     }
 }
