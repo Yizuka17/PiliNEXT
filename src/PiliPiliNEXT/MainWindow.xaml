@@ -194,6 +194,8 @@
                 </Grid>
               </StackPanel>
             </Grid>
+            <Canvas x:Name="SeekPreview" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,90" Background="#FF181818" IsHitTestVisible="False"><Image x:Name="SeekSprite" Stretch="Fill"/></Canvas>
+            <Border x:Name="ProgressHoverHint" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6222222" CornerRadius="6" Padding="8,4" IsHitTestVisible="False"><TextBlock x:Name="ProgressHoverText" Foreground="White" FontSize="12" TextAlignment="Center"/></Border>
             <Button x:Name="PlayerLockButton" Click="PlayerLock_Click" Visibility="Collapsed" MinWidth="44" MinHeight="44" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" Background="#66000000" Foreground="White" AutomationProperties.Name="锁定播放器"><FontIcon x:Name="PlayerLockIcon" Glyph="&#xE785;" FontSize="18"/></Button>
             <Button x:Name="QuickSeekButton" Visibility="Collapsed" Click="QuickSeek_Click" Background="#BB303030" Foreground="White" BorderThickness="0" CornerRadius="12" VerticalAlignment="Center" MinHeight="44"/>
           </Grid>
