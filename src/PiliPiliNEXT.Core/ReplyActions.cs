@@ -7,13 +7,21 @@ public sealed partial class BiliClient
     public IReadOnlySet<long>? ReplyBlockedMids{get;set;}
     // http/video.dart::replyAdd; reply_new/view.dart::onCustomPublish.
     // A successful write without a decodable reply must never be retried automatically.
-    public async Task<ReplyEntry?> PublishReplyAsync(long oid,int type,string message,ReplyEntry? replyTo=null,CancellationToken ct=default)
+    public async Task<ReplyEntry?> PublishReplyAsync(long oid,int type,string message,ReplyEntry? replyTo=null,CancellationToken ct=default,IReadOnlyDictionary<string,long>? mentions=null,bool syncToDynamic=false)
     {
         if(string.IsNullOrWhiteSpace(message))throw new ArgumentException("评论内容不能为空。",nameof(message));
         var form=new Dictionary<string,string>{["oid"]=oid.ToString(),["type"]=type.ToString(),["message"]=replyTo is {Root:>0}?" 回复 @"+replyTo.Author.Name+" : "+message:message};
         if(replyTo is not null){form["root"]=replyTo.Id.ToString();form["parent"]=replyTo.Id.ToString();}
+        var activeMentions=ComposerDraft.ActiveMentions(message,mentions);
+        if(activeMentions.Count>0)form["at_name_to_mid"]=System.Text.Json.JsonSerializer.Serialize(activeMentions);
+        if(syncToDynamic)form["sync_to_dynamic"]="1";
         var data=await PostAsync("/x/v2/reply/add",form,ct:ct);
-        try{return DecodePublishedReply(data["reply"],oid,type,replyTo);}
+        try
+        {
+            var published=DecodePublishedReply(data["reply"],oid,type,replyTo);
+            if(published is not null)foreach(var pair in activeMentions)published.Content.Mentions.TryAdd(pair.Key,pair.Value);
+            return published;
+        }
         catch(InvalidOperationException){return null;}
         catch(FormatException){return null;}
     }

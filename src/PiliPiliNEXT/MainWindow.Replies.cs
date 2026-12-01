@@ -17,7 +17,7 @@ public sealed partial class MainWindow
     private Grid? _replySheetHost;
     private UIElement? _replyMainCompose;
     private Action? _closeReplySheet;
-    private readonly Dictionary<(long Oid,int Type,long Root,long Parent),string> _replyDrafts=[];
+    private readonly Dictionary<(long Oid,int Type,long Root,long Parent),ComposerDraft> _replyDrafts=[];
     private void ClearReplySurface()
     {
         while(_closeReplySheet is {} close)close();_replySheetHost=null;_replyMainCompose=null;_activeReplies=null;
@@ -83,9 +83,31 @@ public sealed partial class MainWindow
     private async Task ComposeSourceReplyAsync(ReplyViewContext context,ReplyEntry? item=null)
     {
         var subject=context.Controller.LastPage?.Subject;if(subject?.InputDisabled==true||subject?.ReadOnly==true){Tip(subject.RootText.Length>0?subject.RootText:"当前评论区不可发送评论");return;}var oid=item?.Oid??context.Controller.Oid;var type=item?.Type??context.Controller.Type;var root=item is null?0:item.Root>0?item.Root:item.Id;var parent=item?.Id??0;var key=(oid,type,root,parent);
-        var text=new TextBox{Text=_replyDrafts.GetValueOrDefault(key,""),AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=100,PlaceholderText=item is not null?"回复 @"+item.Author.Name:subject?.RootText is {Length:>0} hint?hint:"发一条友善的评论"};var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发表评论",Content=text,PrimaryButtonText="发送",CloseButtonText="取消"};var result=await dialog.ShowAsync();if(text.Text.Length>0)_replyDrafts[key]=text.Text;else _replyDrafts.Remove(key);context.Token.ThrowIfCancellationRequested();if(result!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(text.Text))return;
+        var draft=_replyDrafts.GetValueOrDefault(key)??new ComposerDraft("",[]);
+        var mentions=new Dictionary<string,long>(draft.Mentions);var text=new TextBox{Text=draft.Text,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=110,MaxHeight=220,PlaceholderText=item is not null?"回复 @"+item.Author.Name:subject?.RootText is {Length:>0} hint?hint:"发一条友善的评论"};
+        using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(context.Token);var token=lifetime.Token;
+        var panel=new StackPanel{Spacing=8};panel.Children.Add(text);var toolbar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};panel.Children.Add(new ScrollViewer{Content=toolbar,HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollMode=ScrollMode.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
+        var sync=new ToggleButton{Content="转到动态",MinHeight=44};
+        void Insert(string value){var start=Math.Clamp(text.SelectionStart,0,text.Text.Length);var length=Math.Clamp(text.SelectionLength,0,text.Text.Length-start);text.Text=text.Text.Remove(start,length).Insert(start,value);text.Select(start+value.Length,0);}
+        var emoteStatus=Text("加载表情");var packages=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,DisplayMemberPath="Name"};var emotes=new GridView{Height=230,Width=300,SelectionMode=ListViewSelectionMode.None,IsItemClickEnabled=true,ItemTemplate=(DataTemplate)Root.Resources["ReplyComposerEmoteTemplate"]};var emotePanel=new StackPanel{Spacing=6,Children={emoteStatus,packages,emotes}};var emoteFlyout=new Flyout{Content=emotePanel};var emoteButton=new Button{Content="表情",Flyout=emoteFlyout};toolbar.Children.Add(emoteButton);
+        var emoteLoading=false;List<ComposerEmotePackage>? cachedEmotes=null;
+        packages.SelectionChanged+=(_,_)=>emotes.ItemsSource=(packages.SelectedItem as ComposerEmotePackage)?.Emotes;
+        emotes.ItemClick+=(_,args)=>{if(args.ClickedItem is ComposerEmote emote){Insert(emote.Text);emoteFlyout.Hide();text.Focus(FocusState.Programmatic);}};
+        emoteFlyout.Opened+=async(_,_)=>{if(cachedEmotes is not null||emoteLoading||token.IsCancellationRequested)return;emoteLoading=true;try{emoteStatus.Text="加载表情";cachedEmotes=await _api.ReplyEmotesAsync(token);token.ThrowIfCancellationRequested();packages.ItemsSource=cachedEmotes;packages.SelectedIndex=cachedEmotes.Count>0?0:-1;emoteStatus.Text=cachedEmotes.Count==0?"暂无表情":"";}catch(OperationCanceledException){}catch(Exception ex){if(!token.IsCancellationRequested)emoteStatus.Text=Friendly(ex);}finally{emoteLoading=false;}};
+        var search=new TextBox{PlaceholderText="搜索用户",MinWidth=200};var query=new Button{Content="搜索"};var searchBar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={search,query}};var mentionStatus=Text("");var people=new ListView{Height=240,SelectionMode=ListViewSelectionMode.Multiple,DisplayMemberPath="Name",HorizontalContentAlignment=HorizontalAlignment.Stretch};var add=new Button{Content="插入所选用户",HorizontalAlignment=HorizontalAlignment.Stretch};var mentionPanel=new StackPanel{Width=300,Spacing=6,Children={searchBar,mentionStatus,people,add}};var mentionFlyout=new Flyout{Content=mentionPanel};toolbar.Children.Add(new Button{Content="@",Flyout=mentionFlyout});
+        var mentionLoading=false;var mentionsLoaded=false;
+        async Task FindMentions(){if(mentionLoading||token.IsCancellationRequested)return;mentionLoading=true;query.IsEnabled=false;try{mentionStatus.Text="正在搜索";people.ItemsSource=await _api.ReplyMentionsAsync(search.Text.Trim(),token);token.ThrowIfCancellationRequested();mentionsLoaded=true;mentionStatus.Text=people.Items.Count==0?"暂无用户":"";}catch(OperationCanceledException){}catch(Exception ex){if(!token.IsCancellationRequested)mentionStatus.Text=Friendly(ex);}finally{mentionLoading=false;query.IsEnabled=true;}}
+        query.Click+=async(_,_)=>await FindMentions();mentionFlyout.Opened+=async(_,_)=>{if(!mentionsLoaded)await FindMentions();};
+        add.Click+=(_,_)=>{foreach(var person in people.SelectedItems.OfType<ComposerMention>().ToArray()){mentions.TryAdd(person.Name,person.Mid);Insert("@"+person.Name+" ");}mentionFlyout.Hide();text.Focus(FocusState.Programmatic);};
+        if(PlayerPanel.Visibility==Visibility.Visible&&_videoReplies?.Oid==oid&&_playback.Player.Source is not null){var position=new Button{Content="视频进度"};position.Click+=(_,_)=>Insert(" "+FormatTime(_playback.Player.PlaybackSession.Position.TotalSeconds)+" ");toolbar.Children.Add(position);}
+        toolbar.Children.Add(sync);
+        var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="发表评论",Content=panel,PrimaryButtonText="发送",CloseButtonText="取消",IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(text.Text)};
+        text.TextChanged+=(_,_)=>dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(text.Text);
+        var result=await dialog.ShowAsync();lifetime.Cancel();emoteFlyout.Hide();mentionFlyout.Hide();
+        if(text.Text.Length>0)_replyDrafts[key]=new(text.Text,ComposerDraft.ActiveMentions(text.Text,mentions));else _replyDrafts.Remove(key);
+        if(context.Token.IsCancellationRequested||result!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(text.Text))return;
         ReplyEntry? published;
-        try{published=await _api.PublishReplyAsync(oid,type,text.Text,item,context.Token);}
+        try{published=await _api.PublishReplyAsync(oid,type,text.Text,item,context.Token,mentions,sync.IsChecked==true);}
         catch(OperationCanceledException){return;}catch(Exception ex){Report(ex);return;}
         _replyDrafts.Remove(key);if(context.Token.IsCancellationRequested)return;Tip("发送成功");
         if(published is not null)

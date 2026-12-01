@@ -618,6 +618,23 @@
         "original portrait thread routes and article sort/header parity",
         "rich composer and all upstream reply actions, profile/comment deep links, real dynamic/opus server responses"
       ]
+    },
+    {
+      "status": "in-progress, not released",
+      "source": "lib/pages/video/reply_new/view.dart::onCustomPublish,buildToolbar,buildMorePanel;lib/pages/common/publish/common_rich_text_pub_page.dart::_onInsertUser,onChooseEmote;lib/pages/emote/controller.dart;lib/pages/dynamics_mention/controller.dart;lib/http/reply.dart::getEmoteList;lib/http/dynamics.dart::dynMention;lib/plugin/pl_player/view/view.dart::controlsLock;lib/plugin/pl_player/controller.dart::onLockControl",
+      "target": "src/PiliPiliNEXT.Core/ReplyComposer.cs,ReplyActions.cs;src/PiliPiliNEXT/MainWindow.Replies.cs,MainWindow.Player.cs,MainWindow.xaml;src/PiliPiliNEXT.Core/PlayerGesturePolicy.cs",
+      "ported": [
+        "source reply emoji packages and text/image picker tokens, mention search and selected user IDs",
+        "native composer toolbar, draft mention metadata, caret insertion, video timestamp and explicit sync-to-dynamic flag",
+        "fullscreen/PiP lock excludes touch, scale and wheel gestures; Escape unlocks; short player controls reveal secondary row on demand"
+      ],
+      "validation": [
+        "offline emoji/mention/serialization/compact/lock fixtures added; not run locally"
+      ],
+      "pending": [
+        "true inline rich editor and images, formula insertion, content search, antifraud and full source composer layout",
+        "physical touch and visual regression of lock, compact and pinch; full source player menus"
+      ]
     }
   ]
 }

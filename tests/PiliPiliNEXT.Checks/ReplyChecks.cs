@@ -50,6 +50,11 @@ internal static class ReplyChecks
         await controller.ChangeSortAsync(ReplySort.Time);Check(controller.Sort==ReplySort.Time&&controller.Items[0].Id==10&&controller.Items.Count==2,"source reply sort refresh resets cursor and restores pinned ordering");
         var started=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);var release=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);var calls=0;
         using var staleApi=new BiliClient(backup,new Handler(async(_,_)=>{var call=Interlocked.Increment(ref calls);if(call==1){started.SetResult();await release.Task;}return Response(MainPage(call==1?21:22));}));using var stale=new ReplyController(staleApi,170001);var old=stale.LoadAsync(default);await started.Task;await stale.LoadAsync(default,true);release.SetResult();try{await old;}catch(OperationCanceledException){}Check(stale.Items.Any(x=>x.Id==22)&&stale.Items.All(x=>x.Id!=21)&&!stale.Loading,"stale reply page cannot replace a refreshed comment controller");
+        var picked=BiliClient.DecodeComposerEmotes(System.Text.Json.Nodes.JsonNode.Parse("""{"packages":[{"text":"emoji","type":1,"emote":[{"text":"[ok]","url":"//fixture/emote"}]},{"text":"text","type":4,"emote":[{"text":"(=^.^=)","url":"//fixture/not-used"}]}]}""")!);
+        Check(picked.Count==2&&picked[0].Emotes.Single().IsImage&&!picked[1].Emotes.Single().IsImage,"source emoji packages distinguish text from image tokens");
+        var users=BiliClient.DecodeComposerMentions(System.Text.Json.Nodes.JsonNode.Parse("""{"groups":[{"group_name":"关注","items":[{"uid":"5","name":"fixture","face":"//fixture/avatar"},{"uid":"5","name":"fixture","face":"//fixture/avatar"}]}]}""")!);
+        Check(users.Count==1&&users[0] is {Mid:5,Group:"关注"},"source mention search preserves user id and group while deduplicating");
+        Check(ComposerDraft.ActiveMentions("@name2 @other ",new Dictionary<string,long>{{"name",1},{"other",2}}).Keys.SequenceEqual(new[]{"other"}),"deleted or partial mention tokens are not submitted");
         var forms=new List<string>();
         using var publishApi=new BiliClient(backup,new Handler(async(request,ct)=>
         {
@@ -60,6 +65,8 @@ internal static class ReplyChecks
         Check(posted is {Id:77,Author.Name:"fixture",Author.Level:6,Content.Message:"new comment"}&&!forms[0].Contains("root=")&&!forms[0].Contains("parent=")&&!forms[0].Contains("plat="),"plain source reply request omits root/parent and decodes the acknowledged web reply");
         var child=row.Replies.Single();await publishApi.PublishReplyAsync(170001,1,"nested",child);
         Check(forms[1].Contains("root="+child.Id)&&forms[1].Contains("parent="+child.Id)&&System.Net.WebUtility.UrlDecode(forms[1]).Contains("message= 回复 @"+child.Author.Name+" : nested"),"nested reply preserves the upstream reply target and message prefix");
+        await publishApi.PublishReplyAsync(170001,1,"@fixture hello",mentions:new Dictionary<string,long>{{"fixture",5},{"removed",6}},syncToDynamic:true);
+        Check(System.Net.WebUtility.UrlDecode(forms[2]).Contains("at_name_to_mid={\"fixture\":5}")&&forms[2].Contains("sync_to_dynamic=1")&&!forms[2].Contains("removed"),"source publish form includes selected mention IDs and explicit dynamic sync only");
         if(posted is {} sent)
         {
             Check(controller.InsertPublished(sent)&&controller.Items[1].Id==77&&!controller.InsertPublished(sent),"new root reply is inserted after the pinned row and counted only once");
