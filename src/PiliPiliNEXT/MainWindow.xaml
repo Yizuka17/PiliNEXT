@@ -197,7 +197,12 @@
             <Canvas x:Name="SeekPreview" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,90" Background="#FF181818" IsHitTestVisible="False"><Image x:Name="SeekSprite" Stretch="Fill"/></Canvas>
             <Border x:Name="ProgressHoverHint" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6222222" CornerRadius="6" Padding="8,4" IsHitTestVisible="False"><TextBlock x:Name="ProgressHoverText" Foreground="White" FontSize="12" TextAlignment="Center"/></Border>
             <Button x:Name="PlayerLockButton" Click="PlayerLock_Click" Visibility="Collapsed" MinWidth="44" MinHeight="44" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" Background="#66000000" Foreground="White" AutomationProperties.Name="锁定播放器"><FontIcon x:Name="PlayerLockIcon" Glyph="&#xE785;" FontSize="18"/></Button>
+            <Button x:Name="ScreenshotButton" Click="Screenshot_Click" Visibility="Collapsed" MinWidth="40" MinHeight="40" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,40,32" Background="#45000000" Foreground="White" CornerRadius="8" AutomationProperties.Name="截图" ToolTipService.ToolTip="截图"><FontIcon Glyph="&#xE722;" FontSize="20"/></Button>
             <Button x:Name="QuickSeekButton" Visibility="Collapsed" Click="QuickSeek_Click" Background="#BB303030" Foreground="White" BorderThickness="0" CornerRadius="12" VerticalAlignment="Center" MinHeight="44"/>
+            <Grid x:Name="ScreenshotPreviewLayer" Visibility="Collapsed">
+              <Border Background="#50000000" Tapped="ScreenshotDismiss_Tapped"/>
+              <Button x:Name="ScreenshotPreviewButton" Click="ScreenshotSave_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="350" Padding="5" BorderThickness="5" AutomationProperties.Name="保存截图" ToolTipService.ToolTip="点击或按 Enter / S 保存截图"><Image x:Name="ScreenshotPreviewImage" Stretch="Uniform"/></Button>
+            </Grid>
           </Grid>
           <ScrollViewer x:Name="IntroScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel x:Name="IntroContent" Spacing="10" Padding="12,10,12,24">
