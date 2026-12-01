@@ -787,6 +787,24 @@
       "pending": [
         "private message sending/pagination, full unread/private count and polling, native links other than BV, member favorites/collections/PGC/shop/profile banners and precise original layout, real UI compile and server requests"
       ]
+    },
+    {
+      "status": "source algorithm port; native verification pending",
+      "source": "PiliPili lib/plugin/pl_player/view/view.dart::_onPointerDown,_onPointerUp,_onDoubleTapDown,MouseRegion; controller.dart::controls,hideTaskControls,play; lib/pages/danmaku/view.dart::videoPositionListen; lib/plugin/pl_player/utils/danmaku_options.dart::get; lib/utils/danmaku_utils.dart::getPosition; canvas_danmaku lib/danmaku_screen.dart::_calcTracks,_handleNormalDanmaku,_scrollCanAddToTrack,_staticCanAddToTrack; lib/scroll_danmaku_painter.dart,static_danmaku_painter.dart",
+      "target": "DanmakuTrackPolicy.cs,DanmakuLayer.cs,DanmakuPreferences.cs,MainWindow.Player.cs,MainWindow.Subtitles.cs,MainWindow.Danmaku.cs,MainWindow.SettingsPort.cs,DanmakuChecks.cs",
+      "ported": [
+        "separate scrolling and static occupancy, measured line height and subtitle safe track, bottom at last effective track, exact upstream width collision formula, fixed velocity and massive mode, static-to-scroll only on failure",
+        "post-layout Composition translation, centered static text, four-layer native outline approximation, 100ms scheduling when danmaku enabled, media-time duration",
+        "mouse enter/exit and 3-second controls timeout, hide at playback start, secondary/middle fullscreen on release, preserve control state on double tap"
+      ],
+      "validation": [
+        "core policy fixtures added; not executed; WinUI build and hardware validation pending"
+      ],
+      "pending": [
+        "exact Flutter gesture arena arbitration; current native single tap still deferred to disambiguate double taps; full-screen cursor hiding",
+        "native text outline approximation instead of upstream raster paragraph, special/VIP/self-sent drawing, preserve current tracks during resize/settings changes, exact time bucket and text metrics; bounded 512 active visual cap",
+        "further page layout tree translation and screenshot parity"
+      ]
     }
   ]
 }

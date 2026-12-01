@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     }
     private void UpdateSubtitleTimer()
     {
-        if(_playerTimer is not null)_playerTimer.Interval=TimeSpan.FromMilliseconds(_subtitleCues.Length>0?100:_store.Bool("eco",true)?500:250);
+        if(_playerTimer is not null)_playerTimer.Interval=TimeSpan.FromMilliseconds(_subtitleCues.Length>0||DanmakuSwitch.IsOn?100:_store.Bool("eco",true)?500:250);
     }
     private void UpdateSubtitleText()
     {

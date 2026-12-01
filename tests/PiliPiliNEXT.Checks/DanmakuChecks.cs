@@ -57,6 +57,11 @@ internal static class DanmakuChecks
         Check(rules.Rules.Count==1,"failed rule deletion retains source list state");
         failRuleDelete=false;await rules.DeleteAsync(rules.Rules[0],default);Check(rules.Rules.Count==0&&ruleRequests[^1].Body.Contains("ids=1"),"rule deletion uses source plural field and updates after success");
         await rules.AddAsync(2,"123456789",null,default);Check(ruleRequests[^1].Body.Contains("filter=cbf43926")&&ruleRequests[^1].Body.Contains("type=2"),"UID blocking sends source CRC32 hash instead of raw UID");
+        Check(DanmakuTrackPolicy.TrackCount(480,.5,30)==8&&DanmakuTrackPolicy.TrackCount(480,1,30)==15&&DanmakuTrackPolicy.TrackCount(20,.5,30)==0,"canvas source track count uses measured line height and full-area subtitle safe lane");
+        Check(DanmakuTrackPolicy.FindTrack(8,true,i=>i!=7)==6&&DanmakuTrackPolicy.FindTrack(8,false,i=>i!=0)==1,"static bottom starts at last effective track, top starts at first");
+        Check(!DanmakuTrackPolicy.CanScroll(500,450,100,50,false)&&DanmakuTrackPolicy.CanScroll(500,300,100,50,false),"scroll entrance collision uses previous right edge");
+        Check(!DanmakuTrackPolicy.CanScroll(500,300,100,400,false)&&DanmakuTrackPolicy.CanScroll(500,300,100,400,true),"source catch-up collision test disabled only at fixed velocity");
+        Check(DanmakuTrackPolicy.ScrollDuration(500,250,6,true)==9&&DanmakuTrackPolicy.ScrollX(500,250,3,6)==125&&DanmakuTrackPolicy.StaticX(500,100)==200,"fixed velocity, media time position and centered static geometry");
         return failures;
     }
 }

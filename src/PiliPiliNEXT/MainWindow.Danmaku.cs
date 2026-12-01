@@ -33,10 +33,11 @@ public sealed partial class MainWindow
         SliderOption("智能云屏蔽","danmakuWeight",0,11,1,0);content.Children.Add(manage);content.Children.Add(Text("按类型屏蔽"));var types=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};content.Children.Add(types);
         foreach(var (label,type) in new[]{("滚动",2),("顶部",5),("底部",4),("彩色",6)})
         {var value=type;var check=new CheckBox{Content=label,IsChecked=_store.Backup.Settings["danmakuBlockType"].Items().Any(x=>x.ToString()==value.ToString())};check.Click+=(_,_)=>{var blocked=_store.Backup.Settings["danmakuBlockType"].Items().Select(x=>int.TryParse(x.ToString(),out var id)?id:-1).ToHashSet();if(check.IsChecked==true)blocked.Add(value);else blocked.Remove(value);_store.Backup.Settings["danmakuBlockType"]=new JsonArray(blocked.Where(x=>x>=0).Select(x=>(JsonNode?)JsonValue.Create(x)).ToArray());Refresh();};types.Children.Add(check);}
-        SliderOption("不透明度","danmakuOpacity",0,1,.01,1);SliderOption("字体粗细","fontWeight",0,8,1,6);
+        SliderOption("不透明度","danmakuOpacity",0,1,.01,1);SliderOption("字体粗细","danmakuFontWeight",0,8,1,6);SliderOption("描边宽度","danmakuStrokeWidth",0,5,.1,2.5);
         SliderOption("字体大小","danmakuFontScale",.2,3,.05,1.4);SliderOption("全屏字体大小","danmakuFontScaleFS",.2,3,.05,1.7);
         SliderOption("滚动弹幕时长","danmakuDuration",1,20,.1,7);SliderOption("静态弹幕时长","danmakuStaticDuration",1,20,.1,4);SliderOption("弹幕行高","danmakuLineHeight",1,3,.1,1.6);SliderOption("显示区域","danmakuShowArea",.1,1,.1,.5);
         var staticToScroll=new ToggleSwitch{Header="静态弹幕转滚动",IsOn=_store.Backup.Bool("danmakuStatic2Scroll")};staticToScroll.Toggled+=(_,_)=>{_store.Backup.Set("danmakuStatic2Scroll",staticToScroll.IsOn);Refresh();};content.Children.Add(staticToScroll);
+        foreach(var (label,key) in new[]{("滚动弹幕固定速度","danmakuFixedV"),("海量弹幕","danmakuMassiveMode")}){var toggle=new ToggleSwitch{Header=label,IsOn=_store.Backup.Bool(key)};toggle.Toggled+=(_,_)=>{_store.Backup.Set(key,toggle.IsOn);Refresh();};content.Children.Add(toggle);}
         await dialog.ShowAsync();_store.Save();if(openRules)await ShowDanmakuBlockAsync();
     }
     // pages/danmaku_block/view.dart::build,tabViewBuilder,_showAddDialog.
