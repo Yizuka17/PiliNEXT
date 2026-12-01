@@ -36,6 +36,15 @@ public sealed record VideoShot(int Columns,int Rows,double Width,double Height,s
 }
 public static class VideoTimeline
 {
+    public static bool ScreenshotButtonVisible(bool enabled,bool fullscreenOrPip,bool controls,bool locked)=>enabled&&fullscreenOrPip&&controls&&!locked;
+    public static (int Width,int Height)? ScreenshotSize(uint width,uint height)
+        =>width>0&&height>0&&width<=8192&&height<=8192&&(ulong)width*height<=36_000_000?((int)width,(int)height):null;
+    public static string ScreenshotName(long cid,double seconds)
+    {
+        var time=TimeSpan.FromSeconds(double.IsFinite(seconds)?Math.Clamp(seconds,0,365*24*3600):0);
+        var label=time.TotalHours>=1?FormattableString.Invariant($"{(long)time.TotalHours}-{time.Minutes:00}-{time.Seconds:00}"):FormattableString.Invariant($"{(long)time.TotalMinutes}-{time.Seconds:00}");
+        return FormattableString.Invariant($"screenshot_{cid}_{label}");
+    }
     public static double HoverSeconds(double x,double width,double duration,double barHeight=3.5)
         =>double.IsFinite(x)&&double.IsFinite(width)&&double.IsFinite(duration)&&duration>0&&width>barHeight
         ?Math.Round(Math.Clamp((x-barHeight/2)/(width-barHeight),0,1)*duration,MidpointRounding.AwayFromZero):0;
