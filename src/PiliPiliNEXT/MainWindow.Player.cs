@@ -411,12 +411,13 @@ public sealed partial class MainWindow
         DanmakuView.Configure(DanmakuPreferences.From(_store.Backup,_fullScreen));
         Root.RowDefinitions[0].Height=new(_fullScreen&&!_inAppFullscreen?0:32);TitleBar.Visibility=_fullScreen&&!_inAppFullscreen?Visibility.Collapsed:Visibility.Visible;
         WindowBackButton.Visibility=_fullScreen&&!_inAppFullscreen?Visibility.Collapsed:Visibility.Visible;
-        UpdatePlayerLayout(PlayerLayout.ActualWidth,PlayerLayout.ActualHeight);RefreshBottomProgress();if(revealControls)ShowPlayerControls();
+        UpdatePlayerLayout(PlayerLayout.ActualWidth,PlayerLayout.ActualHeight);RefreshBottomProgress();RefreshScreenshotButton();if(revealControls)ShowPlayerControls();
     }
     private void Compact_Click(object sender,RoutedEventArgs e)
     {var exit=AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay;if(exit)_controlsLocked=false;AppWindow.SetPresenter(exit?AppWindowPresenterKind.Overlapped:AppWindowPresenterKind.CompactOverlay);ShowPlayerControls();}
     private void Player_KeyDown(object sender,KeyRoutedEventArgs e)
     {
+        if(HandleScreenshotKey(e))return;
         if(FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox)return;
         if(!_store.Backup.Bool("keyboardControl",true))return;
         if(e.Key==VirtualKey.Space){PlayPause_Click(sender,new());e.Handled=true;}
@@ -512,7 +513,7 @@ public sealed partial class MainWindow
     private void SetPlayerControlsVisible(bool visible)
     {
         PlayerControls.Visibility=visible&&!_controlsLocked?Visibility.Visible:Visibility.Collapsed;
-        if(PlayerControls.Visibility!=Visibility.Visible)HideProgressHover();
+        if(PlayerControls.Visibility!=Visibility.Visible)HideProgressHover();RefreshScreenshotButton();
         RefreshBottomProgress();
         if(visible)_controlsTimer?.Start();else _controlsTimer?.Stop();
         PlayerLockButton.Visibility=visible&&(_controlsLocked||(_fullScreen||AppWindow.Presenter.Kind==AppWindowPresenterKind.CompactOverlay)&&_store.Backup.Bool("showFsLockBtn",true))?Visibility.Visible:Visibility.Collapsed;
