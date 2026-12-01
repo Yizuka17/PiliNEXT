@@ -96,6 +96,7 @@ public sealed partial class MainWindow
         WriteShutdownTrace("flush-history");var historyStarted=_shutdownWatch.Elapsed.TotalMilliseconds;
         try{await _historyWrite.WaitAsync(TimeSpan.FromMilliseconds(800));}catch(TimeoutException){}catch(Exception ex){RecordShutdownError("flush-history",ex);}
         _shutdownTimings["flush-history"]=_shutdownWatch.Elapsed.TotalMilliseconds-historyStarted;
+        if(_downloads is not null){try{await _downloads.ShutdownAsync();}catch(Exception ex){RecordShutdownError("downloads",ex);}}
         ShutdownStep("dispose-http",()=>{_api.Dispose();_contentFixtureApi?.Dispose();});
         WriteShutdownTrace("dispose-player");
         var mediaStarted=_shutdownWatch.Elapsed.TotalMilliseconds;

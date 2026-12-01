@@ -143,10 +143,4 @@ public sealed partial class MainWindow
     }
     private Task ShowRelationListAsync(bool fans)=>long.TryParse(_store.Backup.Mid(),out var mid)&&mid>0?ShowSourceRelationsAsync(mid,fans):Task.CompletedTask;
     private Task ShowSubscriptionsAsync()=>long.TryParse(_store.Backup.Mid(),out var mid)&&mid>0?ShowSourceSubscriptionsAsync(mid,true):Task.CompletedTask;
-    private Task ShowDownloadsAsync()
-    {
-        BeginSourceRoute("离线缓存");
-        var list=new ListView{SelectionMode=ListViewSelectionMode.None};var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PiliPiliNEXT","Downloads");
-        if(Directory.Exists(folder))foreach(var path in Directory.EnumerateFiles(folder))list.Items.Add(Text(Path.GetFileName(path)));if(list.Items.Count==0)list.Items.Add(Text("暂无缓存"));ShowPage(list);return Task.CompletedTask;
-    }
 }

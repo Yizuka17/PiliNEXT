@@ -868,6 +868,21 @@
       "pending": [
         "exact local chip wrapping, online row avatar and visible trailing removal control, device validation, complete source blacklist filtering in every route"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/http/download.dart::getVideoUrl; lib/services/download/download_manager.dart::_start,cancel; download_service.dart::downloadVideo,downloadBangumi,startDownload,_completeDownload; lib/pages/video/download_panel/view.dart; lib/pages/download/download/view.dart",
+      "target": "OfflineTransfer.cs; Services/OfflineDownloads.cs; MainWindow.Downloads.cs; MainWindow.Player.cs; PlaybackService.cs; OfflineTransferChecks.cs",
+      "ported": [
+        "per-part selection, quality/audio preference, sequential persistent download queue, pause/resume, source URL re-resolution, validated range transfer, completed/incomplete views, search and delete",
+        "local progressive source and local DASH range substitution through native AdaptiveMediaSource; no remote media query persisted"
+      ],
+      "validation": [
+        "offline range and manifest fixtures added; not run; Windows build, offline DASH and device interaction pending"
+      ],
+      "pending": [
+        "Android entry.json/index.json compatibility, exact source grouping/season hierarchy, cover/danmaku/subtitle caching, original multi-select and download-all interaction, CDN fallback, cache location settings, unbounded single-resource DASH fallback, offline playback interaction and real tests"
+      ]
     }
   ]
 }

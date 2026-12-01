@@ -171,7 +171,7 @@ public sealed partial class BiliClient : IDisposable
         var data = await GetAsync("/x/web-interface/view", new() { [card.Bvid.Length > 0 ? "bvid" : "aid"] = card.Bvid.Length > 0 ? card.Bvid : card.Aid.ToString() }, role:1, ct:ct);
         return new(VideoCard.From(data), data.Str("desc"), data["pages"].Items().Select(x => new VideoPart(x.Long("cid"), x.Str("part"), (int)x.Long("page"))).ToList(), data);
     }
-    public async Task<StreamSource> PlayAsync(VideoDetails details, long cid, int quality, CancellationToken ct)
+    public async Task<StreamSource> PlayAsync(VideoDetails details, long cid, int quality, CancellationToken ct,int? audioQuality=null)
     {
         var episode=details.Parts.FirstOrDefault(x=>x.Cid==cid);
         var query=new Dictionary<string,string>{["bvid"]=episode?.Bvid is {Length:>0} bv?bv:details.Card.Bvid,["cid"]=cid.ToString(),["qn"]=quality.ToString(),["fnval"]="4048",["fourk"]="1",["fnver"]="0"};
@@ -192,7 +192,7 @@ public sealed partial class BiliClient : IDisposable
             var chosen = SourceSettings.SelectVideo(videos,quality,_backup)??throw new InvalidOperationException("没有可播放的视频流。");
             var availableAudio=dash["audio"].Items().Concat(dash["dolby"]?["audio"].Items()??[]).ToList();
             if(dash["flac"]?["audio"] is JsonObject lossless)availableAudio.Add(lossless);
-            var audio=SourceSettings.SelectAudio(availableAudio,(int)_backup.Number("defaultAudioQa",30251));
+            var audio=SourceSettings.SelectAudio(availableAudio,audioQuality??(int)_backup.Number("defaultAudioQa",30251));
             return new(chosen.Str("baseUrl", chosen.Str("base_url")), audio?.Str("baseUrl", audio.Str("base_url")), details.Card.Title, (int)chosen.Long("id"), chosen.Str("codecs"), qualities, true, BuildManifest(chosen, audio, dash.Double("duration", details.Raw.Double("duration"))));
         }
         var direct = data["durl"].Items().FirstOrDefault() ?? throw new InvalidOperationException("没有可播放的视频流。");

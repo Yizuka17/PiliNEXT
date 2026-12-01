@@ -31,14 +31,35 @@ internal sealed class PlaybackService : IDisposable
                 _http.DefaultRequestHeaders.TryAppendWithoutValidation("Referer", "https://www.bilibili.com/");
                 _http.DefaultRequestHeaders.TryAppendWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");
                 // CDN authorization lives in signed media URLs. Never send account cookies to CDN hosts.
+                var local=Uri.TryCreate(source.Video,UriKind.Absolute,out var localVideo)&&localVideo.IsFile;
+                if(local)manifest=manifest.Replace(">video.m4s<",">https://offline.invalid/video.m4s<").Replace(">audio.m4s<",">https://offline.invalid/audio.m4s<");
                 using var stream = new InMemoryRandomAccessStream();
                 using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
                 { writer.WriteBytes(Encoding.UTF8.GetBytes(manifest)); await writer.StoreAsync().AsTask(ct); await writer.FlushAsync().AsTask(ct); }
                 var result = await AdaptiveMediaSource.CreateFromStreamAsync(stream.GetInputStreamAt(0), new Uri("https://www.bilibili.com/manifest.mpd"), "application/dash+xml", _http).AsTask(ct);
                 if (result.Status != AdaptiveMediaSourceCreationStatus.Success) throw new InvalidOperationException($"无法打开视频：{result.Status}");
                 _adaptive = result.MediaSource;
+                if(local)_adaptive.DownloadRequested+=async(_,args)=>
+                {
+                    var deferral=args.GetDeferral();
+                    try
+                    {
+                        var path=args.ResourceUri.Host=="offline.invalid"?args.ResourceUri.AbsolutePath switch{"/video.m4s"=>source.Video,"/audio.m4s"=>source.Audio,_=>null}:null;
+                        if(path is null)return;
+                        var file=await Windows.Storage.StorageFile.GetFileFromPathAsync(new Uri(path).LocalPath);
+                        using var input=await file.OpenReadAsync();
+                        var offset=args.ResourceByteRangeOffset??0;var length=args.ResourceByteRangeLength??(input.Size-offset);
+                        if(offset>input.Size||length>input.Size-offset||length>32*1024*1024)throw new IOException("离线媒体范围无效或过大。");
+                        using var reader=new DataReader(input.GetInputStreamAt(offset));
+                        var count=await reader.LoadAsync((uint)length);if(count!=length)throw new EndOfStreamException();
+                        args.Result.Buffer=reader.ReadBuffer(count);
+                    }
+                    catch(Exception){/* native player reports failed range; no account credentials are involved */}
+                    finally{deferral.Complete();}
+                };
                 _source = MediaSource.CreateFromAdaptiveMediaSource(_adaptive);
             }
+            else if(new Uri(source.Video).IsFile)_source=MediaSource.CreateFromStorageFile(await Windows.Storage.StorageFile.GetFileFromPathAsync(new Uri(source.Video).LocalPath));
             else _source = MediaSource.CreateFromUri(new Uri(source.Video));
             ct.ThrowIfCancellationRequested();
             if(_closing)throw new OperationCanceledException(ct);

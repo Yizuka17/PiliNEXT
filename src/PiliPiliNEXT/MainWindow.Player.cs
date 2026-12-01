@@ -124,7 +124,7 @@ public sealed partial class MainWindow
         if(_closed)return;
         CaptureHistory(true);ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;UpdateTransportOptions();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;_tripleTimer?.Stop();_tripleTriggered=false;
         _autoEnteredFullscreen=false;_relatedLoading=_relatedFailed=false;_relatedState="idle";_relatedCount=0;_relatedApiCode=null;_relatedErrorType=null;_videoApiCode=null;_videoErrorType=null;_videoStage="details";if(!keepQueue)_queue.Clear();
-        _sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
+        _offlinePlayback=false;VideoActions.Visibility=FollowButton.Visibility=Visibility.Visible;_sourceVersion++;_details=null;_resolvedSource=null;_resumePosition=null;_linkPosition=progressSeconds;_playback.Stop();_playerTimer.Stop();_playerPhase="Resolving";
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
         _danmakuSegments.Reset(0,ct);DanmakuView.Load([]);_danmakuNeedsDisplay=false;
         _danmakuPrepare?.Cancel();_pendingDanmaku=null;if(_holding){_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;}
@@ -228,7 +228,7 @@ public sealed partial class MainWindow
     private void ConfigurePlayerTabs(bool initial=false)
     {
         var allowReplies=_details is not null&&SourceSettings.ShowReplies(_store.Backup,_details.Card.SeasonId>0||_details.Card.EpisodeId>0);
-        var allowRelated=_store.Backup.Bool("showRelatedVideo",true);
+        var allowRelated=!_offlinePlayback&&_store.Backup.Bool("showRelatedVideo",true);
         CommentsTab.Visibility=allowReplies?Visibility.Visible:Visibility.Collapsed;RelatedTab.Visibility=allowRelated?Visibility.Visible:Visibility.Collapsed;
         if(initial&&allowReplies&&_store.Backup.Bool("defaultShowComment"))_playerTab="comments";
         if(_playerTab=="comments"&&!allowReplies||_playerTab=="related"&&!allowRelated)_playerTab=_portraitPlayer?"intro":allowRelated?"related":allowReplies?"comments":"intro";
@@ -357,7 +357,7 @@ public sealed partial class MainWindow
     private void ClosePlayer_Click(object sender,RoutedEventArgs e)=>ClosePlayer();
     private void ClosePlayer()
     {
-        CaptureHistory(true);ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
+        CaptureHistory(true);_offlinePlayback=false;ResetSubtitles();ResetVideoReplies();CancelPlayerGesture();ResetVideoScale();_controlsLocked=false;_optionsExpanded=false;SetPlayerControlsVisible(false);_tripleTimer?.Stop();_quickSeekSeconds=0;
         _relatedLoading=_relatedFailed=false;_relatedState="idle";UpdateRelatedStatus();_sourceVersion++;_playerLoad?.Cancel();_playerTimer.Stop();_playback.Stop();DanmakuView.Load([]);CommentsList.ItemsSource=null;PlayerCover.Source=null;
         _playerPageLoad?.Cancel();PlayerSubPage.Visibility=Visibility.Collapsed;PlayerSubPage.Content=null;_closePlayerSubPage=null;_editDanmakuRule=null;_deleteDanmakuRule=null;PlayerBusy.IsActive=false;RelatedList.ItemsSource=null;_changingSource=true;PartBox.ItemsSource=null;QualityBox.Items.Clear();_changingSource=false;
         _quickSeekTimer?.Stop();_mouseTapTimer?.Stop();QuickSeekButton.Visibility=Visibility.Collapsed;if(_holding)_playback.Player.PlaybackSession.PlaybackRate=_holdRate;_holding=false;
@@ -393,7 +393,7 @@ public sealed partial class MainWindow
             CommentsColumn.Width=new(width-left);PlayerLayout.RowDefinitions[0].Height=new(1,GridUnitType.Star);PlayerLayout.RowDefinitions[1].Height=new(0);Grid.SetRow(CommentsPanel,0);Grid.SetColumn(CommentsPanel,1);VideoSurface.Height=Math.Min(height,left*9/16);
             if(SidePages.Children.Contains(IntroScroll)){SidePages.Children.Remove(IntroScroll);PlayerLeft.Children.Add(IntroScroll);Grid.SetRow(IntroScroll,1);}
             IntroScroll.Visibility=Visibility.Visible;IntroTab.Visibility=Visibility.Collapsed;if(_playerTab=="intro"&&_store.Backup.Bool("showRelatedVideo",true))_playerTab="related";
-            var inline=left>=720;Grid.SetColumn(VideoActions,inline?1:0);Grid.SetRow(VideoActions,inline?0:1);Grid.SetColumnSpan(VideoActions,inline?1:2);Grid.SetColumnSpan(OwnerBlock,inline?1:2);VideoActions.Width=inline?300:double.NaN;
+            var inline=left>=820;Grid.SetColumn(VideoActions,inline?1:0);Grid.SetRow(VideoActions,inline?0:1);Grid.SetColumnSpan(VideoActions,inline?1:2);Grid.SetColumnSpan(OwnerBlock,inline?1:2);VideoActions.Width=inline?360:double.NaN;
         }
         ConfigurePlayerTabs();
     }
@@ -589,7 +589,7 @@ public sealed partial class MainWindow
         SetAction(LikeButton,"\uF164",Json.Count(_likeCount),_liked);
         SetAction(CoinButton,"B",Json.Count(_coinCount),_coined,true);
         SetAction(FavoriteButton,"\uF005",Json.Count(_favoriteCount),_favorited);
-        SetAction(LaterButton,"\uF017","再看");
+        SetAction(DownloadButton,"\uF019","缓存",solid:true);SetAction(LaterButton,"\uF017","再看");
         SetAction(ShareButton,"\uF14D",Json.Count(_shareCount),solid:true);
     }
     private static void SetAction(Button button,string glyph,string label,bool selected=false,bool solid=false)
