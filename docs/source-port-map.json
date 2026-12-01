@@ -883,6 +883,21 @@
       "pending": [
         "Android entry.json/index.json compatibility, exact source grouping/season hierarchy, cover/danmaku/subtitle caching, original multi-select and download-all interaction, CDN fallback, cache location settings, unbounded single-resource DASH fallback, offline playback interaction and real tests"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/plugin/pl_player/view/view.dart::bottom progress,dmChart,viewPoints; view/widgets.dart::buildDmChart; lib/pages/video/controller.dart::_getDmTrend,playInfo; lib/pages/video/view_point/view.dart; lib/common/widgets/progress_bar/segment_progress_bar.dart; lib/plugin/pl_player/models/bottom_progress_behavior.dart",
+      "target": "VideoTimeline.cs; MainWindow.Timeline.cs; MainWindow.Player.cs; MainWindow.xaml; MainWindow.SettingsPort.cs; VideoTimelineChecks.cs",
+      "ported": [
+        "source PBP endpoint and wrapped/direct payload parsing, 12dp relative trend chart, visible toggle; type-2 chapter strip and seekable chapter list; actual native buffered ranges; four bottom progress modes and disable for live",
+        "optional timeline failures isolated from player, generation and cid validation"
+      ],
+      "validation": [
+        "decoder and behavior matrix fixtures added; not run"
+      ],
+      "pending": [
+        "precise source curved line/overlay geometry, chapter cover rendering, hover time and thumbnail sprites, screenshot capture, native gesture interaction verification"
+      ]
     }
   ]
 }

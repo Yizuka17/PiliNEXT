@@ -28,6 +28,7 @@ failures += StoreChecks.Run();
 failures += ParityChecks.Run();
 failures += await SourceUserListChecks.RunAsync();
 failures += await OfflineTransferChecks.RunAsync();
+failures += VideoTimelineChecks.Run();
 void Check(bool condition, string name) { Console.WriteLine($"{(condition ? "PASS" : "FAIL")} {name}"); if (!condition) failures++; }
 var backup=new BackupDocument();
 const string settings="""{"setting":{"themeMode":1,"unknownFutureKey":{"nested":[1,true,null,"中文"]}},"video":{"speedsList":[0.5,1,2],"unknown":"preserve"},"futureRoot":{"version":9}}""";

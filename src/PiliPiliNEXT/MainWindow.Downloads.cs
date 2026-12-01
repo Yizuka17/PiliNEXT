@@ -80,7 +80,7 @@ public sealed partial class MainWindow
         if(PlayerPanel.Visibility==Visibility.Visible)ClosePlayer();
         _playerLoad?.Cancel();_playerLoad?.Dispose();_playerLoad=new();var ct=_playerLoad.Token;
         _offlinePlayback=true;_sourceVersion++;_details=null;_cid=entry.Cid;_resolvedSource=media;_playerPhase="Opening";
-        ResetSubtitles();ResetVideoReplies();DanmakuView.Load([]);_danmakuSegments.Reset(0,ct);_queue.Clear();_resumePosition=_linkPosition=null;
+        ResetTimeline();ResetSubtitles();ResetVideoReplies();DanmakuView.Load([]);_danmakuSegments.Reset(0,ct);_queue.Clear();_resumePosition=_linkPosition=null;
         PlayerPanel.Visibility=Visibility.Visible;Navigation.Visibility=Visibility.Collapsed;PlayerCover.Source=null;PlayerCover.Visibility=Visibility.Collapsed;
         PlayingTitle.Text=entry.Card.Title+" · "+entry.Part.Title;OwnerNameText.Text=entry.Card.Owner;VideoDescription.Text="离线缓存";VideoBvid.Text=entry.Card.Bvid;VideoStats.Text="";OwnerFace.ProfilePicture=null;PartBox.Visibility=Visibility.Collapsed;
         VideoActions.Visibility=Visibility.Collapsed;FollowButton.Visibility=Visibility.Collapsed;CommentsTab.Visibility=RelatedTab.Visibility=Visibility.Collapsed;_playerTab="intro";SelectPlayerTab();
