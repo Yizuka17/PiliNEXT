@@ -61,7 +61,7 @@ public sealed partial class MainWindow
     }
     private void ResetTimeline(bool live=false)
     {
-        HideSeekPreview();HideProgressHover();_seekShot=null;_seekShotRequested=false;
+        CancelScreenshotPreview();HideSeekPreview();HideProgressHover();_seekShot=null;_seekShotRequested=false;
         _timelineLive=live;_chapters=[];_trend=[];_lastBufferWidth=-1;_lastBufferRanges=[];
         ChapterStrip.Children.Clear();ChapterStrip.ColumnDefinitions.Clear();ChapterStrip.Visibility=ChapterMenuButton.Visibility=Visibility.Collapsed;
         TrendChart.Children.Clear();TrendChart.Visibility=TrendToggleButton.Visibility=Visibility.Collapsed;
