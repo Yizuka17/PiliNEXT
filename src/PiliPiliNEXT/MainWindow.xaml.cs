@@ -100,6 +100,7 @@ public sealed partial class MainWindow : Window
         if(_closed || Root is null) return;
         RefreshAccountSession();
         RestoreDanmakuRules();
+        _api.ReplyBlockedMids=LocalBlacklist.Read(_store.Backup);
         var incognito=_store.Bool("incognito");if(_api.Incognito!=incognito)foreach(var key in _feedCache.Keys.Where(x=>x.StartsWith("搜索:",StringComparison.Ordinal)).ToArray())_feedCache.Remove(key);_api.Incognito=incognito;
         var mode=(int)_store.Backup.Number("themeMode",2);
         var requested=mode==0?ElementTheme.Light:mode==1?ElementTheme.Dark:ElementTheme.Default;

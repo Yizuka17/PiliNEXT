@@ -18,6 +18,7 @@ internal static class SourceUserListChecks
             {
                 "/x/relation/tags"=>"""[{"tagid":7,"name":"fixture","count":3}]""",
                 "/x/relation/tag"=>"""[{"mid":88,"uname":"group fixture"}]""",
+                "/x/relation/blacks"=>"""{"total":51,"list":[{"mid":1234,"uname":"blocked"}]}""",
                 "/x/relation/fans"=>"""{"total":1,"list":[{"mid":99,"uname":"fan"}]}""",
                 "/x/v3/fav/folder/collected/list"=>"""{"has_more":false,"list":[{"id":3,"type":11,"title":"folder","state":0},{"id":4,"type":21,"title":"season","state":1}]}""",
                 "/x/space/fav/season/list"=>"""{"info":{"media_count":1},"medias":[{"id":8,"bvid":"BVfixture001","title":"video","duration":90}]}""",
@@ -36,6 +37,10 @@ internal static class SourceUserListChecks
         var requested=new List<int>();using var pager=new SourceUserPager((p,ct)=>{requested.Add(p);return Task.FromResult(new SourceUserPage([new(1,"fixture","","")],true));});
         await pager.LoadAsync();await pager.LoadAsync();Check(requested.SequenceEqual(new[]{1,2})&&pager.Items.Count==1&&!pager.HasMore,"source pager deduplicates and stops on repeated page");
         await pager.LoadAsync(reset:true);Check(pager.NextPage==2&&pager.HasMore&&pager.Items.Count==1,"source pager refresh resets cursor");
+        var blocked=await api.OnlineBlacklistAsync(1);Check(blocked.Items.Single().Id==1234&&blocked.HasMore&&calls[^1].Path=="/x/relation/blacks"&&calls[^1].Query.Contains("ps=50"),"source online blacklist endpoint and cursor");
+        await api.UnblockUserAsync(1234);Check(calls[^1].Path=="/x/relation/modify"&&calls[^1].Form.Contains("act=6")&&calls[^1].Form.Contains("fid=1234"),"source online unblock acknowledgement");
+        var local=LocalBlacklist.Parse("[1,2,2]");LocalBlacklist.Write(backup,local);Check(LocalBlacklist.Read(backup).SetEquals(new long[]{1,2}),"local blacklist JSON round trip and deduplication");
+        try{LocalBlacklist.Parse("[3,\"invalid\"]");Check(false,"invalid blacklist import rejected");}catch(FormatException){Check(LocalBlacklist.Read(backup).SetEquals(new long[]{1,2}),"invalid blacklist import leaves state unchanged");}
         return failures;
     }
 }

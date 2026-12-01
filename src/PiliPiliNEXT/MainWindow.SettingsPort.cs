@@ -162,6 +162,4 @@ public sealed partial class MainWindow
         if(key=="useSideBar"||key=="hideSideBarLabel")UpdateShellRoute();
         if(key=="enableSmtc")_playback.Player.CommandManager.IsEnabled=_store.Backup.Bool("enableSmtc");
     }
-    private async Task ShowBlacklistAsync()
-    {try{var data=await _api.GetAsync("/x/relation/blacks",new(){["pn"]="1",["ps"]="50"},ct:_pageLoad.Token);var list=new ListView{SelectionMode=ListViewSelectionMode.None};foreach(var user in data["list"].Items())list.Items.Add(Text(user.Str("uname")));if(list.Items.Count==0)list.Items.Add(Text("暂无拉黑用户"));await new ContentDialog{XamlRoot=Root.XamlRoot,Title="黑名单管理",Content=list,CloseButtonText="关闭"}.ShowAsync();}catch(Exception ex){Report(ex);}}
 }

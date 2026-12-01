@@ -853,6 +853,21 @@
       "pending": [
         "follow group member assignment/reorder, mutual follows and complete profile sections, exact row/cover layout and source context interactions, real service tests"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/blacklist/view.dart; controller.dart; lib/http/black.dart",
+      "target": "Blacklist.cs; MainWindow.Blacklist.cs; MainWindow.SettingsPort.cs; MainWindow.xaml.cs; SourceUserListChecks.cs",
+      "ported": [
+        "local/online tabs, UID set add/remove, clipboard and file JSON merge/export, online pagination/unblock acknowledgement, imported local blacklist connects to existing reply/recommend filtering",
+        "persist online merges at page load rather than source page close"
+      ],
+      "validation": [
+        "offline request and merge fixtures added; Windows compilation and interactions not run"
+      ],
+      "pending": [
+        "exact local chip wrapping, online row avatar and visible trailing removal control, device validation, complete source blacklist filtering in every route"
+      ]
     }
   ]
 }
