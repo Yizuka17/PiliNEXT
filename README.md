@@ -74,4 +74,4 @@ dotnet run --project tests/PiliPiliNEXT.Checks -c Release
 
 ### 完整移植验收
 
-`./scripts/regression-smoke.ps1 -Ui -RequireParity` 将执行现有编译与 UI 回归并检查迁移清单中所有路由的功能、交互及视觉验收记录。尚未完成的路由会明确报失败，不能用冒烟通过代替全功能复现。新增关注/订阅请求测试与原生按钮交互测试尚待 Windows 本机运行；所有真实账号写入仍需单独手工验证。
+`./scripts/regression-smoke.ps1 -Ui -RequireParity` 将执行现有编译与 UI 回归并检查迁移清单中所有路由的功能、交互及视觉验收记录。尚未完成的路由会明确报失败，不能用冒烟通过代替全功能复现。新增关注/订阅请求测试与原生按钮交互测试尚待 Windows 本机运行；所有真实账号写入仍需单独手工验证。验收方法与禁止误判的规则见 [完整验收规范](docs/parity-acceptance.md)。

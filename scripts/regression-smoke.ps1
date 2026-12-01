@@ -10,6 +10,8 @@ param(
 )
 $ErrorActionPreference='Stop'
 if($UiOnly -and ($Package -or $AccountBackup)){throw '-UiOnly reuses the existing published app; do not combine it with -Package or -AccountBackup.'}
+if($RequireParity -and $UiOnly){throw '-RequireParity requires a fresh build and full regression.'}
+if($RequireParity){$Ui=$true;$UiMode=@('ui','content-ui','detail-ui','idle-ui')}
 if($UiOnly){$Ui=$true}
 $root=Split-Path $PSScriptRoot -Parent
 $rid=if($Architecture -eq 'ARM64'){'win-arm64'}else{'win-x64'}
@@ -107,7 +109,7 @@ try {
             if($open.Count){throw "Source parity incomplete: $($open.Count) routes lack complete implementation or acceptance evidence."}
         }
     }
-    if($Package -and $results['build'] -eq 'PASS'){Invoke-Stage 'msix' { & "$PSScriptRoot/build-msix.ps1" -Architecture $Architecture }}
+    if($Package -and $results['build'] -eq 'PASS' -and (!$RequireParity -or !$failed)){Invoke-Stage 'msix' { & "$PSScriptRoot/build-msix.ps1" -Architecture $Architecture }}
 } finally {
     $results|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $report 'summary.json') -Encoding utf8
     $stageDetails|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $report 'stage-details.json') -Encoding utf8
