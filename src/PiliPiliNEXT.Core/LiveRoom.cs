@@ -54,7 +54,7 @@ public static class LiveRoomPolicy
         {
             var info=node["info"];var first=At(info,0);var user=(At(first,15) as JsonObject)?["user"];var legacy=At(info,2);
             var mid=user.Long("uid");if(mid<=0)long.TryParse(At(legacy,0)?.ToString(),out mid);
-            var name=user is JsonObject obj?obj["base"].Str("name"):At(legacy,1)?.ToString()??"";
+            var name=user is JsonObject obj?obj["base"].Str("name",At(legacy,1)?.ToString()??""):At(legacy,1)?.ToString()??"";
             var text=At(info,1)?.ToString()??"";uint.TryParse(At(first,3)?.ToString(),out var color);
             var extra=LiveRich.Extra((At(first,15) as JsonObject)?["extra"]);
             return text.Length==0?null:LiveRich.Chat("chat",text,name,mid,(uint)Math.Clamp(extra.Long("color",color==0?0xffffff:color),0,0xffffff),user,extra,At(first,13));
