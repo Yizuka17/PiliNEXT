@@ -33,8 +33,8 @@ public sealed partial class MainWindow
         if(now!=_livePaidLastSecond){_livePaidLastSecond=now;for(var i=_livePaid.Count-1;i>=0;i--)if(!LiveRich.ShowPaid(_livePaid[i],LivePaidMode,now))_livePaid.RemoveAt(i);LivePaidToggle.Content="SC("+_livePaid.Count+")";}
         LivePaidToggle.Visibility=LivePaidMode==2?Visibility.Collapsed:Visibility.Visible;
         var show=_liveFullscreenPaid is not null&&now<_liveFullscreenPaidUntil&&_store.Backup.Bool("enableFullScreenSC",true)&&LivePaidMode!=2&&DanmakuSwitch.IsOn&&(_fullScreen||AppWindow.Presenter.Kind==Microsoft.UI.Windowing.AppWindowPresenterKind.CompactOverlay)&&!_isHidden;
-        if(show){LiveFullscreenPaid.DataContext=_liveFullscreenPaid;LiveFullscreenPaid.Opacity=Math.Clamp(_store.Backup.Number("fullScreenSCOpacity",1),.1,1);LiveFullscreenPaid.MaxWidth=260*Math.Clamp(_store.Backup.Number("fullScreenSCScale",1),.5,2);}
-        else{LiveFullscreenPaid.DataContext=null;if(now>=_liveFullscreenPaidUntil)_liveFullscreenPaid=null;}
+        if(show){if(!ReferenceEquals(LiveFullscreenPaid.DataContext,_liveFullscreenPaid))LiveFullscreenPaid.DataContext=_liveFullscreenPaid;LiveFullscreenPaid.Opacity=Math.Clamp(_store.Backup.Number("fullScreenSCOpacity",1),.1,1);LiveFullscreenPaid.MaxWidth=260*Math.Clamp(_store.Backup.Number("fullScreenSCScale",1),.5,2);}
+        else{if(LiveFullscreenPaid.DataContext is not null)LiveFullscreenPaid.DataContext=null;if(now>=_liveFullscreenPaidUntil)_liveFullscreenPaid=null;}
         LiveFullscreenPaid.Visibility=show?Visibility.Visible:Visibility.Collapsed;
     }
     private void LivePaid_Click(object sender,RoutedEventArgs e)
@@ -115,7 +115,7 @@ public sealed partial class MainWindow
     {
         if(_liveRoom<=0||_playerLoad is null||_closed)return;
         _liveChatLoad?.Cancel();var request=CancellationTokenSource.CreateLinkedTokenSource(_playerLoad.Token);_liveChatLoad=request;var ct=request.Token;
-        var room=_liveRoom;var account=_store.Backup.Mid();var accountGeneration=++_liveAccountGeneration;var events=Channel.CreateBounded<LiveEvent>(new BoundedChannelOptions(512){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true,SingleWriter=false});_liveEvents=events;
+        var room=_liveRoom;var account=_store.Backup.Mid();_liveShield=LiveShield.Empty;var accountGeneration=++_liveAccountGeneration;var events=Channel.CreateBounded<LiveEvent>(new BoundedChannelOptions(512){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true,SingleWriter=false});_liveEvents=events;
         LiveStatus.Text="正在连接弹幕…";
         _liveTimer??=DispatcherQueue.CreateTimer();
         _liveTimer.Stop();_liveTimer.Interval=TimeSpan.FromMilliseconds(200);_liveTimer.Tick-=LiveTick;_liveTimer.Tick+=LiveTick;_liveTimer.Start();
@@ -158,6 +158,7 @@ public sealed partial class MainWindow
             if(value.Kind=="title"){PlayingTitle.Text=value.Text;continue;}
             if(blocked.Contains(value.Mid)||_liveShield.Blocks(value))continue;
             if(!AcceptLiveId(value.Id))continue;
+            if(!_store.Backup.Bool("showMedal",true)&&value.Medal is not null)value=value with {Medal=null};
             if(value.Paid is not null)
             {
                 if(LivePaidMode==2)continue;
