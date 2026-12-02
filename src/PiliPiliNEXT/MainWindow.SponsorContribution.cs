@@ -43,9 +43,9 @@ public sealed partial class MainWindow
         try{await SponsorBlock.SubmitAsync(_store.Backup,bvid,cid,duration,SponsorUserId(),[draft],ct);if(!ct.IsCancellationRequested&&version==_sourceVersion){Tip("提交成功");if(_resolvedSource is {} source){ResetSponsor();await LoadSponsorAsync(details,source,cid,version,ct);}}}
         catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested)Tip("提交失败");}finally{_sponsorWriting=false;}
     }
-    private async Task ShowSponsorPreferencesAsync()
+    private async Task ShowSponsorPreferencesAsync(bool remember=true)
     {
-        BeginSourceRoute("空降助手");_restoreSourcePage=ShowSponsorPreferencesAsync;var ct=_pageLoad.Token;var backup=_store.Backup;
+        BeginSourceRoute("空降助手",remember);_restoreSourcePage=()=>ShowSponsorPreferencesAsync(false);var ct=_pageLoad.Token;var backup=_store.Backup;
         var panel=new StackPanel{Spacing=10,Padding=new(16),MaxWidth=640};
         var id=new TextBox{Header="用户 ID",Text=SponsorUserId()};var server=new TextBox{Header="服务器地址",Text=backup.Text("blockServer",SponsorBlock.DefaultServer)};
         var status=new TextBlock{Text="服务器状态：未检查",TextWrapping=TextWrapping.Wrap};var info=new TextBlock{Text="您的信息",TextWrapping=TextWrapping.Wrap};
