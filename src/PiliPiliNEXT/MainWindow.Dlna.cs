@@ -4,6 +4,7 @@ using PiliPiliNEXT.Core;
 namespace PiliPiliNEXT;
 public sealed partial class MainWindow
 {
+    private Action? _closeCastPage;
     private async void Cast_Click(object sender,RoutedEventArgs e)
     {
         if(_closed||_timelineLive||_offlinePlayback||_details is not {} details||_playerLoad is null||_controlsLocked||_closePlayerSubPage is not null){Tip("当前视频不支持投屏");return;}
@@ -21,7 +22,7 @@ public sealed partial class MainWindow
         void Release(){if(closed&&active==0){session.Dispose();request.Dispose();}}
         void Close()
         {
-            if(closed)return;closed=true;request.Cancel();
+            if(closed)return;closed=true;_closeCastPage=null;request.Cancel();
             if(ReferenceEquals(_playerPageLoad,request))_playerPageLoad=null;
             if(ReferenceEquals(PlayerSubPage.Content,grid)){PlayerSubPage.Content=null;PlayerSubPage.Visibility=Visibility.Collapsed;_closePlayerSubPage=null;ShowPlayerControls();}
             Release();
@@ -38,9 +39,9 @@ public sealed partial class MainWindow
                 {
                     if(!Current())return;
                     var row=new StackPanel{Spacing=3,Padding=new(8),Tag=device};row.Children.Add(Text(device.Name,16));row.Children.Add(Text(device.Key,12));devices.Items.Add(row);
-                    status.Text="已发现 "+devices.Items.Count+" 台设备，正在搜索…";
+                    if(!sending&&selected is null)status.Text="已发现 "+devices.Items.Count+" 台设备，正在搜索…";
                 },token);
-                if(Current())status.Text=devices.Items.Count==0?"没有设备，请确认电视与电脑处于同一局域网。":"请选择投屏设备";
+                if(Current()&&!sending&&selected is null)status.Text=devices.Items.Count==0?"没有设备，请确认电视与电脑处于同一局域网。":"请选择投屏设备";
             }
             catch(OperationCanceledException){}
             catch(Exception){if(Current())status.Text=media is null?"不支持投屏或取流失败，请重试。":"搜索设备失败，请检查网络后重试。";}
@@ -60,7 +61,7 @@ public sealed partial class MainWindow
             catch(OperationCanceledException){}catch(Exception){if(Current())status.Text="投屏失败，请检查设备是否支持该视频格式。";}
             finally{sending=false;active--;if(Current())refresh.IsEnabled=!searching;Release();}
         };
-        grid.Unloaded+=(_,_)=>Close();_closePlayerSubPage=Close;PlayerSubPage.Content=grid;PlayerSubPage.Visibility=Visibility.Visible;
+        grid.Unloaded+=(_,_)=>Close();_closeCastPage=Close;_closePlayerSubPage=Close;PlayerSubPage.Content=grid;PlayerSubPage.Visibility=Visibility.Visible;
         await Search();
     }
 }
