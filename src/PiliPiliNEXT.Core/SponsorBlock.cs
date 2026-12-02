@@ -6,7 +6,7 @@ namespace PiliPiliNEXT.Core;
 public enum SponsorSkip { Always, Once, Manual, ShowOnly, Disabled }
 public sealed record SponsorCategory(string Key,string Title,string ShortTitle,uint Color);
 public sealed record SponsorSegment(string Uuid,int Category,double Start,double End,SponsorSkip Mode,uint Color);
-public static class SponsorBlock
+public static partial class SponsorBlock
 {
     public const string DefaultServer="https://www.bsbsb.top";
     public static readonly string[] Modes=["总是跳过","跳过一次","手动跳过","仅显示","禁用"];
@@ -61,7 +61,7 @@ public static class SponsorBlock
         using var request=new HttpRequestMessage(HttpMethod.Get,QueryUri(backup.Text("blockServer",DefaultServer),bvid,cid));
         // This is a separate third-party request. Never attach Bilibili cookies, credentials, or a tracking ID.
         request.Headers.TryAddWithoutValidation("origin","PiliPiliNEXT");
-        request.Headers.TryAddWithoutValidation("x-ext-version","0.1.26.0");
+        request.Headers.TryAddWithoutValidation("x-ext-version",typeof(SponsorBlock).Assembly.GetName().Version?.ToString()??"0.1.29.0");
         using var response=await Client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,ct);
         if(response.StatusCode==HttpStatusCode.NotFound)return [];
         response.EnsureSuccessStatusCode();
