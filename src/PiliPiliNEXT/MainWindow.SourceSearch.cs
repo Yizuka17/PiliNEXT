@@ -49,8 +49,8 @@ public sealed partial class MainWindow
         videoList.ItemClick+=async(_,args)=>{if(args.ClickedItem is VideoCard card)await OpenVideoAsync(card);};
         var host=new Grid();host.Children.Add(videoList);host.Children.Add(dynamicList);Grid.SetRow(host,2);page.Children.Add(host);
         var footer=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};var status=Text("搜索「"+name+"」的动态、视频",13);var more=new Button{Content="加载更多",IsEnabled=false};footer.Children.Add(status);footer.Children.Add(more);Grid.SetRow(footer,3);page.Children.Add(footer);
-        var version=0;var vp=1;var dp=1;var offset="";var vm=false;var dm=false;var loading=false;var dynamic=false;var word="";CancellationTokenSource? request=null;
-        void Render(){video.IsChecked=!dynamic;dynamicTab.IsChecked=dynamic;videoList.Visibility=dynamic?Visibility.Collapsed:Visibility.Visible;dynamicList.Visibility=dynamic?Visibility.Visible:Visibility.Collapsed;more.IsEnabled=!loading&&(dynamic?dm:vm);}
+        var version=0;var vp=1;var dp=1;var offset="";var vm=false;var dm=false;var loading=false;var dynamicSelected=false;var word="";CancellationTokenSource? request=null;
+        void Render(){video.IsChecked=!dynamicSelected;dynamicTab.IsChecked=dynamicSelected;videoList.Visibility=dynamicSelected?Visibility.Collapsed:Visibility.Visible;dynamicList.Visibility=dynamicSelected?Visibility.Visible:Visibility.Collapsed;more.IsEnabled=!loading&&(dynamicSelected?dm:vm);}
         async Task Load(bool reset)
         {
             if(ct.IsCancellationRequested||(!reset&&loading))return;
@@ -59,12 +59,12 @@ public sealed partial class MainWindow
             var v=version;var term=word;using var source=CancellationTokenSource.CreateLinkedTokenSource(ct);request=source;var token=source.Token;loading=true;Render();status.Text="加载中…";
             async Task VideoPage(){var data=await _api.MemberVideoSearchAsync(mid,term,vp,token);if(token.IsCancellationRequested||v!=version)return;foreach(var item in data.Items)videos.Add(item);vp++;vm=data.HasMore;video.Content=data.Total>=0?"视频 "+data.Total:"视频";}
             async Task DynamicPage(){var data=await _api.MemberDynamicSearchAsync(mid,term,dp,offset,token);if(token.IsCancellationRequested||v!=version)return;foreach(var item in data.Items)dynamics.Add(item);dp++;offset=data.Offset;dm=data.HasMore;dynamicTab.Content=data.Total>=0?"动态 "+data.Total:"动态";}
-            try{if(reset)await Task.WhenAll(VideoPage(),DynamicPage());else if(dynamic)await DynamicPage();else await VideoPage();if(v==version&&!token.IsCancellationRequested)status.Text="";}
+            try{if(reset)await Task.WhenAll(VideoPage(),DynamicPage());else if(dynamicSelected)await DynamicPage();else await VideoPage();if(v==version&&!token.IsCancellationRequested)status.Text="";}
             catch(OperationCanceledException){}catch(Exception){if(v==version&&!token.IsCancellationRequested)status.Text="部分结果加载失败，可重新搜索或重试";}
             finally{if(v==version){loading=false;Render();}if(ReferenceEquals(request,source))request=null;}
         }
         search.Click+=async(_,_)=>await Load(true);query.KeyDown+=async(_,e)=>{if(e.Key==Windows.System.VirtualKey.Enter){e.Handled=true;await Load(true);}};
-        video.Click+=(_,_)=>{dynamic=false;Render();};dynamicTab.Click+=(_,_)=>{dynamic=true;Render();};more.Click+=async(_,_)=>await Load(false);
+        video.Click+=(_,_)=>{dynamicSelected=false;Render();};dynamicTab.Click+=(_,_)=>{dynamicSelected=true;Render();};more.Click+=async(_,_)=>await Load(false);
         ShowPage(page);query.Focus(FocusState.Programmatic);if(initial.Length>0)_=Load(true);return Task.CompletedTask;
     }
 }
