@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace PiliPiliNEXT.Core;
 
-public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login}
+public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login,ArticleCollection}
 public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url="",string Bvid="",long Cid=0,long? ProgressMilliseconds=null,int? Part=null,int FavoriteTab=0,bool ResourceId=false,long? CommentRoot=null,long? CommentSecondary=null)
 {
     // utils/app_scheme.dart::routePushFromUrl,routePush,_fullPathPush,_videoProgress;
@@ -66,6 +66,7 @@ public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url=
             case "bangumi":var pgc=Regex.Match(path,@"/(ep|ss)(\d+)",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));if(pgc.Success)return Route(pgc.Groups[1].Value=="ep"?ContentRouteKind.Episode:ContentRouteKind.Season,pgc.Groups[2].Value);break;
             case "opus":case "dynamic":return numeric.Length>0?Dynamic():Route(ContentRouteKind.Web);
             case "read" when cv.Length>0:return Route(ContentRouteKind.Article,cv);
+            case "read":var collection=Regex.Match(path,@"/(?:mobile-)?readlist/rl(\d+)(?:/|$)",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));if(collection.Success)return Route(ContentRouteKind.ArticleCollection,collection.Groups[1].Value);break;
             case "note":case "note-app":if(N("cvid") is >0)return Route(ContentRouteKind.Article,Q("cvid"));break;
             case "space":if(numeric.Length>0)return Numeric(ContentRouteKind.Member);break;
             case "cheese":if(numeric.Length>0)return Numeric(ContentRouteKind.Course);break;
