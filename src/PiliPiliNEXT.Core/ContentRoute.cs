@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace PiliPiliNEXT.Core;
 
-public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login,ArticleCollection}
+public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login,ArticleCollection,MusicDetail}
 public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url="",string Bvid="",long Cid=0,long? ProgressMilliseconds=null,int? Part=null,int FavoriteTab=0,bool ResourceId=false,long? CommentRoot=null,long? CommentSecondary=null)
 {
     // utils/app_scheme.dart::routePushFromUrl,routePush,_fullPathPush,_videoProgress;
@@ -45,6 +45,7 @@ public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url=
                 "search"=>Route(ContentRouteKind.Search,Q("keyword")),
                 "medialist"=>Numeric(ContentRouteKind.FavoriteFolder),
                 "music" when path.StartsWith("/playlist/")=>Numeric(ContentRouteKind.FavoriteFolder),
+                "music" when Q("music_id").Length>0=>Route(ContentRouteKind.MusicDetail,Q("music_id")),
                 "cheese"=>Numeric(ContentRouteKind.Course),
                 "m.bilibili.com" when N("topic_id") is >0=>Route(ContentRouteKind.Topic,Q("topic_id")),
                 "main" when path.StartsWith("/favorite")=>Route(ContentRouteKind.Favorites) with{FavoriteTab=Math.Max(0,Array.IndexOf(new[]{"video","bangumi","cinema","article","note","topic","cheese"},Q("tab")))},
@@ -56,6 +57,7 @@ public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url=
         if(uri.Scheme is not("http" or "https"))return Route(ContentRouteKind.Unknown);
         if(host!="bilibili.com"&&!host.EndsWith(".bilibili.com",StringComparison.Ordinal))return Route(ContentRouteKind.Web);
         if(host=="t.bilibili.com"){if(path.StartsWith("/vote")&&N("vote_id") is >0)return Route(ContentRouteKind.Vote,Q("vote_id"));return numeric.Length>0?Dynamic():Route(ContentRouteKind.Web);}
+        if(host=="music.bilibili.com"&&path=="/h5/music-detail"&&Q("music_id").Length>0)return Route(ContentRouteKind.MusicDetail,Q("music_id"));
         if(host=="live.bilibili.com")return numeric.Length>0?Numeric(ContentRouteKind.Live):Route(ContentRouteKind.Web);
         if(host=="space.bilibili.com")return numeric.Length>0&&!path.Contains("/lists")&&!path.Contains("/relation/")&&!path.Contains("/channel/")?Numeric(ContentRouteKind.Member):Route(ContentRouteKind.Web);
         if(host=="search.bilibili.com"&&Q("keyword").Length>0)return Route(ContentRouteKind.Search,Q("keyword"));
