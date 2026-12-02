@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace PiliPiliNEXT.Core;
 
-public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login,ArticleCollection,MusicDetail}
+public enum ContentRouteKind {Unknown,Web,Root,Video,Season,Episode,Member,Live,Dynamic,Article,Topic,Vote,Search,Favorites,FavoriteFolder,Course,History,Ranking,LiveArea,Downloads,Login,ArticleCollection,MusicDetail,Match,Bubble}
 public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url="",string Bvid="",long Cid=0,long? ProgressMilliseconds=null,int? Part=null,int FavoriteTab=0,bool ResourceId=false,long? CommentRoot=null,long? CommentSecondary=null)
 {
     // utils/app_scheme.dart::routePushFromUrl,routePush,_fullPathPush,_videoProgress;
@@ -72,6 +72,8 @@ public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url=
             case "note":case "note-app":if(N("cvid") is >0)return Route(ContentRouteKind.Article,Q("cvid"));break;
             case "space":if(numeric.Length>0)return Numeric(ContentRouteKind.Member);break;
             case "cheese":if(numeric.Length>0)return Numeric(ContentRouteKind.Course);break;
+            case "match":case "game":if(path.Contains("match/data/detail")||path.Contains("match/singledata"))return Numeric(ContentRouteKind.Match);break;
+            case "bubble":return Numeric(ContentRouteKind.Bubble);
             case "topic":case "topic-detail":if(N("topic_id") is >0)return Route(ContentRouteKind.Topic,Q("topic_id"));break;
             case "medialist":var ml=Regex.Match(path,@"/ml(\d+)",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(50));if(ml.Success)return Route(ContentRouteKind.FavoriteFolder,ml.Groups[1].Value);break;
         }
