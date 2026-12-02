@@ -32,6 +32,12 @@ internal static class LiveChecks
         Check(paid is {Id:"sc:7",Paid:{Price:30,End:160,Background:0xFF123456}}&&LiveRich.ShowPaid(paid,0,159)&&!LiveRich.ShowPaid(paid,0,160)&&LiveRich.ShowPaid(paid,1,160)&&!LiveRich.ShowPaid(paid,2,100),"source paid message fields and expiry modes");
         var shield=LiveShield.Decode(JsonNode.Parse("""{"shield_info":{"keyword_list":["blocked"],"shield_user_list":[{"uid":42}]}}"""));
         Check(shield.Blocks(new("chat","fine",Mid:42))&&shield.Blocks(new("chat","blocked text",Mid:10))&&!shield.Blocks(new("chat","fine",Mid:10)),"source live shield keywords and user IDs");
+        var target=LiveInteraction.Target(new("chat","hello","fixture",42,Id:"abc"));var send=LiveInteraction.SendFields(1,"reply",123,"fixture",target);
+        Check(target is {Mid:42,Id:"abc"}&&send["msg"]=="reply"&&send["reply_mid"]=="42"&&send["replay_dmid"]=="abc"&&!send.ContainsKey("dm_type"),"source reply sends metadata without textual mention");
+        var standalone=LiveInteraction.SendFields(1,"room_1_2",123,"fixture",standalone:true);Check(standalone["dm_type"]=="1"&&standalone["emoticonOptions"]=="[object Object]"&&!standalone.ContainsKey("reply_mid"),"source standalone emote multipart fields");
+        var packs=LiveInteraction.EmotePacks(JsonNode.Parse("""{"data":[{"pkg_type":3,"emoticons":[{"emoji":"[笑]","url":"https://i0.hdslb.com/a.png","width":24}]},{"pkg_type":1,"emoticons":[{"emoji":"表情","emoticon_unique":"room_1_2","url":"https://i0.hdslb.com/b.png"}]}]}""")!);
+        Check(packs.Length==2&&packs[0].Items[0].Inline&&packs[0].Items[0].Text=="[笑]"&&!packs[1].Items[0].Inline&&packs[1].Items[0].Unique=="room_1_2","source emote package actions");
+        Check(LiveInteraction.RankTypes.Select(x=>x.Switch).SequenceEqual(new[]{"contribution_rank","today_rank","current_week_rank","current_month_rank"})&&LiveInteraction.Rank(JsonNode.Parse("""{"item":[{"uid":42,"name":"fixture","score":100}]}""")!) is [{Mid:42,Score:100}],"source rank query modes and response");
         return failures;
     }
 }
