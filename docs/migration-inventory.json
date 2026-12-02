@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; full source parity requires verified functional, interaction and visual checks per route",
+  "releaseStatus": "preview; 0.1.29.0 source-mapped batch; all route acceptance remains pending until Windows and real interaction evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -168,12 +168,13 @@
     },
     {
       "route": "/memberSearch",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "video/dynamic tabs with counts and pagination; web archive endpoint rather than source gRPC"
     },
     {
       "route": "/blackListPage",
@@ -222,12 +223,13 @@
     },
     {
       "route": "/playSpeedSet",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "previous playback settings expose speed list editing; source separate route and interactions pending"
     },
     {
       "route": "/favSearch",
@@ -375,12 +377,13 @@
     },
     {
       "route": "/sponsorBlock",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "category settings, user/server status, progress track, explicit submit/vote/category change and opt-in statistics; exact source panel still pending"
     },
     {
       "route": "/createFav",
@@ -402,21 +405,23 @@
     },
     {
       "route": "/settingsSearch",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "label search across existing implemented native settings; full upstream controls pending"
     },
     {
       "route": "/searchTrending",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source top_list/list read and ranked clickable list; source banner and header motion pending"
     },
     {
       "route": "/dynTopic",
@@ -492,12 +497,13 @@
     },
     {
       "route": "/liveDmBlockPage",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "read rules and keyword/user edit via live dialog; source standalone route and exact layout pending"
     },
     {
       "route": "/createVote",
@@ -573,12 +579,13 @@
     },
     {
       "route": "/download",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "previous persistent offline download and playback port; source archive format/visual parity pending"
     },
     {
       "route": "/dlna",
