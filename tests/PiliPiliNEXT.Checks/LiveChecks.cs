@@ -41,6 +41,10 @@ internal static class LiveChecks
         var reportItem=new LiveEvent("chat","fixture","tester",42,Id:"dm1",Report:new(123,"fixture-sign",1,""));
         var reportFields=LiveReports.Fields(1,reportItem,3,LiveReports.Reasons[3]);Check(reportFields["tuid"]=="42"&&reportFields["id_str"]=="dm1"&&reportFields["reason_id"]=="3"&&reportFields["sign"]=="fixture-sign"&&!System.Text.Json.JsonSerializer.Serialize(reportItem).Contains("fixture-sign"),"source report form and secret excluded from clipboard serialization");
         Check(LiveInteraction.ReconnectDelay(1)==TimeSpan.FromSeconds(1)&&LiveInteraction.ReconnectDelay(6)==TimeSpan.FromSeconds(30),"bounded live reconnect backoff");
+        var trending=SourceSearch.Trending(JsonNode.Parse("""{"top_list":[{"keyword":"p","show_name":"置顶"}],"list":[{"keyword":"a","show_live_icon":true},{"keyword":"b","recommend_reason":"热点·事件"}]}""")!);
+        Check(trending.Length==3&&trending[0] is {Pinned:true,Name:"置顶"}&&trending[1] is {Pinned:false,Live:true}&&trending[2].Reason=="热点 事件","source trending pinned ordering and metadata");
+        var memberPage=SourceSearch.Videos(JsonNode.Parse("""{"list":{"vlist":[{"bvid":"BVfixture","title":"测试"}]},"page":{"count":21}}""")!,1);
+        Check(memberPage.Items.Length==1&&memberPage.Total==21&&memberPage.HasMore,"member search pagination total");
         return failures;
     }
 }
