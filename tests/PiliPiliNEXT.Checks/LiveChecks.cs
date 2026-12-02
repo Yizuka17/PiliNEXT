@@ -56,6 +56,8 @@ internal static class LiveChecks
         Check(AppearancePort.Navigation(new JsonArray(2,1,2,9,-1)).SequenceEqual(new[]{2,1})&&AppearancePort.Navigation(new JsonArray()).SequenceEqual(new[]{0,1,2}),"source navigation index order and empty fallback");
         var privacy=AppearancePort.Privacy(JsonNode.Parse("""{"privacy":{"disable_following":0,"fav_video":1,"disable_show_fans":1}}""")!);
         Check(privacy.Length==15&&privacy.First(x=>x.Key=="disable_following") is {Enabled:true,Reverse:true}&&privacy.First(x=>x.Key=="disable_following").Encode(false)==1&&privacy.First(x=>x.Key=="fav_video").Encode(false)==0&&privacy.First(x=>x.Key=="comic").Value is null,"source space privacy reverse switches and unknown fields");
+        var topics=RecommendedTopicPolicy.Decode(JsonNode.Parse("""{"topic_items":[{"id":3,"name":"fixture","view":123,"discuss":4},{"id":0,"name":"invalid"}]}""")!);
+        Check(topics is [{Id:3,Name:"fixture",Views:123,Discussions:4}],"source recommended topic model and invalid IDs");
         return failures;
     }
 }
