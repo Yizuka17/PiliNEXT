@@ -56,7 +56,7 @@ public sealed partial class MainWindow
         void Add(string label,Action action){var entry=new MenuFlyoutItem{Text=label};entry.Click+=(_,_)=>{if(Current())action();};menu.Items.Add(entry);}
         Add("复制弹幕信息",()=>{var data=new DataPackage();data.SetText(System.Text.Json.JsonSerializer.Serialize(item));Clipboard.SetContent(data);Tip("已复制");});
         Add("去TA的个人空间",async()=>{ClosePlayer();await ShowUserAsync(item.Mid);});
-        if(_api.HasMainAccount&&!_api.Incognito)
+        if((_store.Backup.Mid()!="0")&&!_api.Incognito)
         {
             if(LiveInteraction.Target(item) is {} target)Add("@TA",()=>SetLiveReply(target));
             Add("屏蔽发送者",async()=>await ChangeLiveShieldAsync(item.Mid,null,true,room,account,ct));
@@ -89,25 +89,26 @@ public sealed partial class MainWindow
     private async void LiveShield_Click(object sender,RoutedEventArgs e)
     {
         if(_liveInteractionDialog is not null||_playerLoad is null||_liveRoom<=0)return;
-        if(!_api.HasMainAccount||_api.Incognito){Tip("请先登录");return;}
+        if(!(_store.Backup.Mid()!="0")||_api.Incognito){Tip("请先登录");return;}
         var room=_liveRoom;var account=_store.Backup.Mid();var ct=_playerLoad.Token;
-        var panel=new StackPanel{Spacing=8};var keyword=new TextBox{Header="屏蔽关键词"};var add=new Button{Content="添加"};var rows=new StackPanel{Spacing=4};panel.Children.Add(keyword);panel.Children.Add(add);panel.Children.Add(new ScrollViewer{Content=rows,MaxHeight=320});
+        var panel=new StackPanel{Spacing=8};var keyword=new TextBox{Header="屏蔽关键词"};var add=new Button{Content="添加"};var rows=new StackPanel{Spacing=4};var page=0;var prev=new Button{Content="上一页"};var next=new Button{Content="下一页"};var pages=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};pages.Children.Add(prev);pages.Children.Add(next);panel.Children.Add(keyword);panel.Children.Add(add);panel.Children.Add(new ScrollViewer{Content=rows,MaxHeight=320});panel.Children.Add(pages);
         var dialog=new ContentDialog{Title="直播屏蔽设置",Content=panel,CloseButtonText="关闭",XamlRoot=Root.XamlRoot};_liveInteractionDialog=dialog;
         bool Current()=>!ct.IsCancellationRequested&&room==_liveRoom&&account==_store.Backup.Mid()&&ReferenceEquals(_liveInteractionDialog,dialog);
         void Render()
         {
             rows.Children.Clear();
             void Row(string label,long uid,string? key){var row=new Grid{ColumnSpacing=6};row.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});row.Children.Add(new TextBlock{Text=label,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});var remove=new Button{Content="移除"};Grid.SetColumn(remove,1);row.Children.Add(remove);remove.Click+=async(_,_)=>{if(!Current())return;await ChangeLiveShieldAsync(uid,key,false,room,account,ct);if(Current())Render();};rows.Children.Add(row);}
-            foreach(var key in _liveShield.Keywords.Take(1000))Row(key,0,key);
-            foreach(var uid in _liveShield.Users.Take(5000))Row("UID "+uid,uid,null);
+            var entries=_liveShield.Keywords.Select(x=>(Label:x,Uid:0L,Key:(string?)x)).Concat(_liveShield.Users.Order().Select(x=>(Label:"UID "+x,Uid:x,Key:(string?)null))).ToArray();
+            page=Math.Clamp(page,0,Math.Max(0,(entries.Length-1)/50));foreach(var entry in entries.Skip(page*50).Take(50))Row(entry.Label,entry.Uid,entry.Key);
+            prev.IsEnabled=page>0;next.IsEnabled=(page+1)*50<entries.Length;
         }
         add.Click+=async(_,_)=>{var key=keyword.Text.Trim();if(!Current()||key.Length==0||_liveShieldWriting)return;await ChangeLiveShieldAsync(0,key,true,room,account,ct);if(Current()){if(_liveShield.Keywords.Contains(key))keyword.Text="";Render();}};
-        Render();try{await dialog.ShowAsync();}finally{if(ReferenceEquals(_liveInteractionDialog,dialog))_liveInteractionDialog=null;}
+        prev.Click+=(_,_)=>{page--;Render();};next.Click+=(_,_)=>{page++;Render();};Render();try{await dialog.ShowAsync();}finally{if(ReferenceEquals(_liveInteractionDialog,dialog))_liveInteractionDialog=null;}
     }
     private async void LiveEmote_Click(object sender,RoutedEventArgs e)
     {
         if(_liveInteractionDialog is not null||_playerLoad is null||_liveRoom<=0)return;
-        if(!_api.HasMainAccount||_api.Incognito){Tip("请先登录");return;}
+        if(!(_store.Backup.Mid()!="0")||_api.Incognito){Tip("请先登录");return;}
         var room=_liveRoom;var account=_store.Backup.Mid();var ct=_playerLoad.Token;
         var panel=new StackPanel{Spacing=8};var tabs=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="表情包"};var tiles=new GridView{SelectionMode=ListViewSelectionMode.None,IsItemClickEnabled=true,MaxHeight=300};var status=new TextBlock{Text="加载中…"};panel.Children.Add(tabs);panel.Children.Add(status);panel.Children.Add(tiles);
         var dialog=new ContentDialog{Title="表情",Content=panel,CloseButtonText="关闭",XamlRoot=Root.XamlRoot};_liveInteractionDialog=dialog;LiveEmoteChoice? picked=null;LiveEmotePack[] packs=[];
@@ -117,7 +118,7 @@ public sealed partial class MainWindow
         dialog.Opened+=async(_,_)=>{try{packs=await _api.LiveEmotesAsync(room,ct);if(!Current())return;status.Text=packs.Length==0?"没有数据":"";for(var i=0;i<packs.Length;i++){var pack=packs[i];var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};if(pack.Cover.Length>0)row.Children.Add(new ViewportImage{Url=pack.Cover,Width=24,Height=24,DecodeWidth=48});row.Children.Add(new TextBlock{Text="表情包 "+(i+1)});tabs.Items.Add(new ComboBoxItem{Content=row});}if(packs.Length>0)tabs.SelectedIndex=0;}catch(OperationCanceledException){}catch(Exception){if(Current())status.Text="加载失败，请关闭后重试";}};
         try{await dialog.ShowAsync();}finally{if(ReferenceEquals(_liveInteractionDialog,dialog))_liveInteractionDialog=null;}
         if(picked is null||ct.IsCancellationRequested||room!=_liveRoom||account!=_store.Backup.Mid())return;
-        if(picked.Inline){var start=LiveInput.SelectionStart;var length=LiveInput.SelectionLength;LiveInput.Text=LiveInput.Text.Remove(start,length).Insert(start,picked.Text);LiveInput.SelectionStart=start+picked.Text.Length;LiveInput.Focus(FocusState.Programmatic);}
+        if(picked.Inline){var start=Math.Clamp(LiveInput.SelectionStart,0,LiveInput.Text.Length);var length=Math.Clamp(LiveInput.SelectionLength,0,LiveInput.Text.Length-start);LiveInput.Text=LiveInput.Text.Remove(start,length).Insert(start,picked.Text);LiveInput.SelectionStart=start+picked.Text.Length;LiveInput.Focus(FocusState.Programmatic);}
         else await SendLiveInputAsync(picked.Unique);
     }
     private async void LiveRank_Click(object sender,RoutedEventArgs e)
