@@ -29,6 +29,16 @@ public static class MemberExtras
         "birthday"=>DateOnly.TryParseExact(value,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date)&&date<=DateOnly.FromDateTime(DateTime.Today),
         _=>false
     };
+    public const int AvatarLimit=10*1024*1024;
+    public static string AvatarType(ReadOnlySpan<byte> data)
+    {
+        if(data.Length is <12 or >AvatarLimit)return "";
+        if(data[..8].SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}))return "image/png";
+        if(data[0]==255&&data[1]==216&&data[2]==255)return "image/jpeg";
+        if(data[..4].SequenceEqual("RIFF"u8)&&data.Slice(8,4).SequenceEqual("WEBP"u8))return "image/webp";
+        if(data[..2].SequenceEqual("BM"u8))return "image/bmp";
+        return "";
+    }
     public static Dictionary<string,string> ProfileFields()=>new(){["build"]="2001100",["c_locale"]="zh_CN",["channel"]="master",["mobi_app"]="android_hd",["platform"]="android",["s_locale"]="zh_CN",["statistics"]="{\"appId\":5,\"platform\":3,\"version\":\"2.0.1\",\"abtest\":\"\"}"};
 }
 public sealed partial class BiliClient
@@ -45,6 +55,21 @@ public sealed partial class BiliClient
     {
         if(Incognito||!HasMainAccount)throw new InvalidOperationException("请先登录");
         return MemberExtras.Profile(await GetAsync("https://app.bilibili.com/x/v2/account/myinfo",MemberExtras.ProfileFields(),ct:ct));
+    }
+    public async Task UpdateAvatarAsync(byte[] bytes,CancellationToken ct)
+    {
+        var type=MemberExtras.AvatarType(bytes);
+        if(Incognito||!HasMainAccount||type.Length==0||_backup.Csrf().Length==0)throw new InvalidOperationException("头像无效或未登录");
+        ct.ThrowIfCancellationRequested();
+        using var form=new MultipartFormDataContent();
+        form.Add(new StringContent("save"),"dopost");
+        form.Add(new StringContent("10000"),"DisplayRank");
+        var photo=new ByteArrayContent(bytes);photo.Headers.ContentType=new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+        form.Add(photo,"face","avatar."+(type=="image/jpeg"?"jpg":type["image/".Length..]));
+        using var request=new HttpRequestMessage(HttpMethod.Post,"https://api.bilibili.com/x/member/web/face/update?csrf="+Uri.EscapeDataString(_backup.Csrf())){Content=form};
+        AddCookie(request,0);using var response=await _http.SendAsync(request,ct);response.EnsureSuccessStatusCode();
+        var root=JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))??throw new FormatException("服务器响应为空");
+        if(root.Long("code",-1)!=0)throw new BiliApiException((int)root.Long("code",-1),root.Str("message","头像修改失败"));
     }
     public async Task UpdateProfileAsync(string field,string value,CancellationToken ct)
     {
