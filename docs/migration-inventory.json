@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.29.0 source-mapped batch; all route acceptance remains pending until Windows and real interaction evidence is recorded",
+  "releaseStatus": "preview; 0.1.30.0; all route acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -589,12 +589,13 @@
     },
     {
       "route": "/dlna",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "TV playurl, native IPv4 SSDP discovery, renderer AVTransport and device selection; Windows/TV and full interaction parity pending"
     },
     {
       "route": "/myReply",
