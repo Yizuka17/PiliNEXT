@@ -6,6 +6,11 @@ using PiliPiliNEXT.Controls;
 using PiliPiliNEXT.Core;
 using Windows.ApplicationModel.DataTransfer;
 using System.Globalization;
+using Windows.Storage.Pickers;
+using Windows.Storage;
+using Windows.Storage.Streams;
+using WinRT.Interop;
+using Microsoft.UI.Xaml.Media.Imaging;
 namespace PiliPiliNEXT;
 public sealed partial class MainWindow
 {
@@ -130,7 +135,32 @@ public sealed partial class MainWindow
             try
             {
                 var profile=await _api.AccountProfileAsync(ct);if(!Current())return;stack.Children.Clear();
-                if(profile.Face.Length>0)stack.Children.Add(new ViewportImage{Url=profile.Face,Width=55,Height=55,DecodeWidth=110,CornerRadius=new(28),HorizontalAlignment=HorizontalAlignment.Center});
+                var avatar=new StackPanel{Spacing=6,HorizontalAlignment=HorizontalAlignment.Center};
+                if(profile.Face.Length>0)avatar.Children.Add(new ViewportImage{Url=profile.Face,Width=55,Height=55,DecodeWidth=110,CornerRadius=new(28),HorizontalAlignment=HorizontalAlignment.Center});
+                avatar.Children.Add(AsyncButton("更换头像",async()=>
+                {
+                    if(!Current()||writing)return;writing=true;
+                    try
+                    {
+                        var picker=new FileOpenPicker();InitializeWithWindow.Initialize(picker,WindowNative.GetWindowHandle(this));foreach(var ext in new[]{".jpg",".jpeg",".png",".webp",".bmp"})picker.FileTypeFilter.Add(ext);
+                        var file=await picker.PickSingleFileAsync();if(file is null||!Current())return;
+                        if((await file.GetBasicPropertiesAsync()).Size>MemberExtras.AvatarLimit){Tip("头像文件过大");return;}
+                        var buffer=await FileIO.ReadBufferAsync(file);if(buffer.Length>MemberExtras.AvatarLimit){Tip("头像文件过大");return;}
+                        byte[] bytes;using(var reader=DataReader.FromBuffer(buffer)){bytes=new byte[(int)buffer.Length];reader.ReadBytes(bytes);}
+                        if(MemberExtras.AvatarType(bytes).Length==0){Tip("请选择有效的图片，不支持 GIF");return;}
+                        using var stream=new InMemoryRandomAccessStream();
+                        using(var writer=new DataWriter(stream)){writer.WriteBytes(bytes);await writer.StoreAsync();writer.DetachStream();}
+                        stream.Seek(0);var decoder=await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+                        if(decoder.PixelWidth==0||decoder.PixelHeight==0||(long)decoder.PixelWidth*decoder.PixelHeight>36_000_000){Tip("头像分辨率过大");return;}
+                        stream.Seek(0);var preview=new BitmapImage{DecodePixelWidth=360};await preview.SetSourceAsync(stream);
+                        if(!Current())return;
+                        var image=new Image{Source=preview,Width=240,Height=240,Stretch=Stretch.Uniform};
+                        var dialog=new ContentDialog{Title="更换头像",Content=image,PrimaryButtonText="上传",CloseButtonText="取消",XamlRoot=Root.XamlRoot};
+                        if(await dialog.ShowAsync()!=ContentDialogResult.Primary||!Current())return;
+                        await _api.UpdateAvatarAsync(bytes,ct);if(!Current())return;Tip("修改成功");await RefreshAccountAsync();if(Current())await Render();
+                    }
+                    catch(OperationCanceledException){}catch(Exception ex){if(Current())Report(ex);}finally{writing=false;}
+                }));stack.Children.Add(avatar);
                 async Task Edit(string kind,string title,string value)
                 {
                     if(!Current()||writing)return;if(kind=="uname"&&profile.Coins<6){Tip("硬币不足");return;}
