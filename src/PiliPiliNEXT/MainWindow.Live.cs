@@ -49,7 +49,7 @@ public sealed partial class MainWindow
     private string _liveLikeAccount="";
     private void ResetLive()
     {
-        _liveChatLoad?.Cancel();_liveChatLoad=null;_liveSwitchLoad?.Cancel();_liveSwitchLoad=null;
+        ResetLiveInteraction();LiveEmoteButton.IsEnabled=true;_liveChatLoad?.Cancel();_liveChatLoad=null;_liveSwitchLoad?.Cancel();_liveSwitchLoad=null;
         _liveTimer?.Stop();_liveLikeTimer?.Stop();_liveLikeCount=0;_liveLikeAccount="";_liveEvents=null;_liveClock.Reset();_liveRoom=_liveOwner=0;_liveStreams=null;_liveLine=null;_liveMessages.Clear();_livePaid.Clear();_liveSeen.Clear();_liveSeenOrder.Clear();_liveShield=LiveShield.Empty;_livePaidOpen=false;_livePaidLastSecond=-1;_liveFullscreenPaid=null;_liveFullscreenPaidUntil=0;_liveAccountGeneration++;LiveFullscreenPaid.DataContext=null;LiveFullscreenPaid.Visibility=Visibility.Collapsed;LivePaidToggle.Content="SC(0)";
         LiveChatTab.Visibility=LiveChatPanel.Visibility=LiveLineButton.Visibility=Visibility.Collapsed;
         SpeedMenuButton.Visibility=SubtitleMenuButton.Visibility=Visibility.Visible;
@@ -180,14 +180,7 @@ public sealed partial class MainWindow
             DanmakuView.PushLive(overlay,position);
     }
     private void LiveReconnect_Click(object sender,RoutedEventArgs e)=>StartLiveChat();
-    private async void LiveSend_Click(object sender,RoutedEventArgs e)
-    {
-        if(_liveSending||_liveRoom<=0||_playerLoad is null||string.IsNullOrWhiteSpace(LiveInput.Text))return;
-        var room=_liveRoom;var text=LiveInput.Text;var ct=_playerLoad.Token;_liveSending=true;LiveSend.IsEnabled=false;
-        try{await _api.SendLiveChatAsync(room,text,ct);ct.ThrowIfCancellationRequested();if(room==_liveRoom&&LiveInput.Text==text)LiveInput.Text="";Tip("发送成功");}
-        catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}
-        finally{if(!ct.IsCancellationRequested){_liveSending=false;LiveSend.IsEnabled=true;}}
-    }
+    private async void LiveSend_Click(object sender,RoutedEventArgs e)=>await SendLiveInputAsync();
     private void LiveLike_Click(object sender,RoutedEventArgs e)
     {
         if(_liveRoom<=0||_playerLoad is null||_api.Incognito||_store.Backup.Mid(1)=="0"){Tip("记录观看账号未登录");return;}
@@ -226,6 +219,8 @@ public sealed partial class MainWindow
             queue.Writer.TryWrite(paid);queue.Writer.TryWrite(paid);LiveTick(DispatcherQueue.CreateTimer(),new object());
             results["native-live-paid-dedup"]=LivePaidMode==2?_livePaid.Count==0:_livePaid.Count==1&&_liveMessages.Count==3;
             if(LivePaidMode!=2){LivePaid_Click(this,new());results["native-live-paid-list-navigation"]=_livePaidOpen&&ReferenceEquals(LiveMessages.ItemsSource,_livePaid);LivePaid_Click(this,new());}else results["native-live-paid-list-navigation"]=true;
+            SetLiveReply(new(42,"fixture","abc"));results["native-live-reply-compose"]=LiveReplyBar.Visibility==Visibility.Visible&&LiveReplyLabel.Text=="@fixture"&&_liveReplyTarget?.Id=="abc";
+            ClearLiveReply();results["native-live-reply-cancel"]=LiveReplyBar.Visibility==Visibility.Collapsed&&_liveReplyTarget is null;
             LiveAutoScroll.IsOn=true;await Task.Delay(100);
             var peer=new Microsoft.UI.Xaml.Automation.Peers.ToggleSwitchAutomationPeer(LiveAutoScroll);
             var toggle=peer.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Toggle) as Microsoft.UI.Xaml.Automation.Provider.IToggleProvider;
