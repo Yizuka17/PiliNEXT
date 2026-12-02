@@ -51,6 +51,7 @@ internal static class LiveChecks
         Check(collection is {Id:9,Mid:42,Articles:[{Id:1,Views:10},{DynamicId:"123456789012345"}]},"source article collection preserves read/opus targets");
         Check(ContentRoute.Parse("https://www.bilibili.com/read/mobile-readlist/rl9") is {Kind:ContentRouteKind.ArticleCollection,Id:"9"},"native collection URL dispatch");
         Check(MemberExtras.ValidProfileField("uname","fixture")&&!MemberExtras.ValidProfileField("uname",new string('a',17))&&MemberExtras.ValidProfileField("sign","")&&MemberExtras.ValidProfileField("sex","2")&&!MemberExtras.ValidProfileField("sex","3")&&MemberExtras.ValidProfileField("birthday","2000-02-29")&&!MemberExtras.ValidProfileField("birthday","2001-02-29"),"source profile length, enum and date constraints");
+        Check(MemberExtras.AvatarType(new byte[]{137,80,78,71,13,10,26,10,0,0,0,0})=="image/png"&&MemberExtras.AvatarType("GIF89a........"u8)==""&&MemberExtras.AvatarType("RIFF....WEBP"u8)=="image/webp","source avatar format guard");
         return failures;
     }
 }
