@@ -50,6 +50,12 @@ public sealed partial class BiliClient
         return RemainingRoutes.Bubble(await GetAsync("/x/tribee/v1/dyn/all",query,ct:ct));
     }
     public async Task<MatchDetail> MatchDetailAsync(long id,CancellationToken ct)=>RemainingRoutes.Match(await GetAsync("/x/esports/match/info",new(){["cid"]=id.ToString(),["platform"]="2"},ct:ct),id);
+    public async Task<string> UploadVoteImageAsync(byte[] bytes,CancellationToken ct)
+    {
+        var mime=MemberExtras.AvatarType(bytes);if(Incognito||!HasMainAccount||mime.Length==0||_backup.Csrf().Length==0)throw new InvalidOperationException("图片无效或未登录");
+        ct.ThrowIfCancellationRequested();using var form=new MultipartFormDataContent();var photo=new ByteArrayContent(bytes);photo.Headers.ContentType=new System.Net.Http.Headers.MediaTypeHeaderValue(mime);form.Add(photo,"file_up","option."+(mime=="image/jpeg"?"jpg":mime["image/".Length..]));form.Add(new StringContent("daily"),"category");form.Add(new StringContent("vote"),"biz");form.Add(new StringContent(_backup.Csrf()),"csrf");
+        using var request=new HttpRequestMessage(HttpMethod.Post,"https://api.bilibili.com/x/dynamic/feed/draw/upload_bfs"){Content=form};AddCookie(request,0);using var response=await _http.SendAsync(request,ct);response.EnsureSuccessStatusCode();var root=JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))??throw new FormatException("上传响应为空");if(root.Long("code",-1)!=0)throw new BiliApiException((int)root.Long("code",-1),root.Str("message","图片上传失败"));var url=Json.ImageUrl(root["data"].Str("image_url"));return Uri.TryCreate(url,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.UserInfo.Length==0?url:throw new FormatException("图片地址无效");
+    }
     public async Task<long> SaveVoteAsync(VoteDraft draft,CancellationToken ct)
     {
         if(Incognito||!HasMainAccount||!long.TryParse(_backup.Mid(),out var mid))throw new InvalidOperationException("请先登录");
