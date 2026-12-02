@@ -1134,6 +1134,21 @@
       "pending": [
         "image vote upload, original independent editor layout and rich-text range semantics, source full comment entry placement, match card and community grid fidelity, full Windows acceptance"
       ]
+    },
+    {
+      "status": "partial platform-adapted port; verification pending",
+      "source": "lib/pages/setting/pages/font_setting.dart::_saveFontSetting,build; lib/utils/font_utils.dart; lib/pages/setting/pages/display_mode.dart::init,fetchAll",
+      "target": "FontPreference.cs, MainWindow.FontDisplay.cs, MainWindow.xaml.cs, MainWindow.SettingsPort.cs, LiveChecks.cs",
+      "ported": [
+        "source font family/weight/scale keys and limits, Windows font enumeration via existing Win2D dependency, preview, reset and commit, materialized labels and Text helper application",
+        "read current monitor's resolution and integer refresh rate and supported modes at same resolution, link to Windows display settings; no global changes"
+      ],
+      "validation": [
+        "three font preference fixture groups added; not executed"
+      ],
+      "pending": [
+        "font file import, complete template-level typography and source layout; Android-specific per-app preferred mode has no direct Windows equivalent, do not pretend native app can select it; Windows runtime and visual verification"
+      ]
     }
   ]
 }
