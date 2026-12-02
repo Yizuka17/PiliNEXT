@@ -38,6 +38,9 @@ internal static class LiveChecks
         var packs=LiveInteraction.EmotePacks(JsonNode.Parse("""{"data":[{"pkg_type":3,"emoticons":[{"emoji":"[笑]","url":"https://i0.hdslb.com/a.png","width":24}]},{"pkg_type":1,"emoticons":[{"emoji":"表情","emoticon_unique":"room_1_2","url":"https://i0.hdslb.com/b.png"}]}]}""")!);
         Check(packs.Length==2&&packs[0].Items[0].Inline&&packs[0].Items[0].Text=="[笑]"&&!packs[1].Items[0].Inline&&packs[1].Items[0].Unique=="room_1_2","source emote package actions");
         Check(LiveInteraction.RankTypes.Select(x=>x.Switch).SequenceEqual(new[]{"contribution_rank","today_rank","current_week_rank","current_month_rank"})&&LiveInteraction.Rank(JsonNode.Parse("""{"item":[{"uid":42,"name":"fixture","score":100}]}""")!) is [{Mid:42,Score:100}],"source rank query modes and response");
+        var reportItem=new LiveEvent("chat","fixture","tester",42,Id:"dm1",Report:new(123,"fixture-sign",1,""));
+        var reportFields=LiveReports.Fields(1,reportItem,3,LiveReports.Reasons[3]);Check(reportFields["tuid"]=="42"&&reportFields["id_str"]=="dm1"&&reportFields["reason_id"]=="3"&&reportFields["sign"]=="fixture-sign"&&!System.Text.Json.JsonSerializer.Serialize(reportItem).Contains("fixture-sign"),"source report form and secret excluded from clipboard serialization");
+        Check(LiveInteraction.ReconnectDelay(1)==TimeSpan.FromSeconds(1)&&LiveInteraction.ReconnectDelay(6)==TimeSpan.FromSeconds(30),"bounded live reconnect backoff");
         return failures;
     }
 }
