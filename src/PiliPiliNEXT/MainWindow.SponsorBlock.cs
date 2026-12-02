@@ -43,9 +43,10 @@ public sealed partial class MainWindow
     }
     private void RenderSponsorTrack()
     {
+        if(_timelineLive||_sponsor is null||SponsorTrack is null)return;
         var width=SponsorTrack.ActualWidth;
         var duration=_playback.Player.PlaybackSession.NaturalDuration.TotalSeconds;
-        if(_timelineLive||_sponsor is null||width<=0||duration<=0)return;
+        if(width<=0||duration<=0)return;
         if(Math.Abs(_sponsorWidth-width)<.5&&Math.Abs(_sponsorDuration-duration)<.01)return;
         _sponsorWidth=width;_sponsorDuration=duration;SponsorTrack.Children.Clear();
         foreach(var item in _sponsor.Segments)
