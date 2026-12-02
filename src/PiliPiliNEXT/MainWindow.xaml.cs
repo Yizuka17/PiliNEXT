@@ -335,11 +335,11 @@ public sealed partial class MainWindow : Window
         if(hidden==_isHidden)return;_isHidden=hidden;
         if(hidden)
         {
-            CancelScreenshotPreview();ClearSponsorPrompt();_playerTimer.Stop();_controlsTimer?.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
+            CancelScreenshotPreview();ClearSponsorPrompt();_liveTimer?.Stop();_playerTimer.Stop();_controlsTimer?.Stop();DanmakuView.Clear();_quickSeekTimer?.Stop();_mouseTapTimer?.Stop();_tripleTimer?.Stop();_quickSeekSeconds=0;QuickSeekButton.Visibility=Visibility.Collapsed;CancelPlayerGesture();
             _resumeAfterMinimize=_store.Backup.Bool("pauseOnMinimize",false)&&_playback.Player.PlaybackSession.PlaybackState==Windows.Media.Playback.MediaPlaybackState.Playing;
             if(_resumeAfterMinimize)_playback.Player.Pause();
         }
-        else if(PlayerPanel.Visibility==Visibility.Visible){if(_resumeAfterMinimize)_playback.Player.Play();_resumeAfterMinimize=false;if(PlayerControls.Visibility==Visibility.Visible)_controlsTimer?.Start();DanmakuView.Seek(_timelineLive?_liveClock.Elapsed.TotalSeconds:_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();}
+        else if(PlayerPanel.Visibility==Visibility.Visible){if(_liveRoom>0&&_liveEvents is not null)_liveTimer?.Start();if(_resumeAfterMinimize)_playback.Player.Play();_resumeAfterMinimize=false;if(PlayerControls.Visibility==Visibility.Visible)_controlsTimer?.Start();DanmakuView.Seek(_timelineLive?_liveClock.Elapsed.TotalSeconds:_playback.Player.PlaybackSession.Position.TotalSeconds);UpdatePlayerTimer();}
     }
     private static ScrollViewer? FindScroll(DependencyObject root)
     {
