@@ -45,6 +45,7 @@ public sealed partial class MainWindow
                         var avatar=new PersonPicture{Width=40,Height=40,VerticalAlignment=VerticalAlignment.Top};if(Uri.TryCreate(item.Avatar,UriKind.Absolute,out var face))avatar.ProfilePicture=new BitmapImage(face){DecodePixelWidth=80};
                         var identity=AsyncButton("",()=>item.Mid>0?ShowUserAsync(item.Mid):Task.CompletedTask);identity.Content=avatar;identity.Style=(Style)Application.Current.Resources["PiliIconButton"];identity.Padding=new(0);row.Children.Add(identity);
                         var body=new StackPanel{Spacing=4};body.Children.Add(Text(item.Name,14));body.Children.Add(new TextBlock{Text=item.Content,TextWrapping=TextWrapping.Wrap});if(item.Secondary.Length>0&&item.Secondary!=item.Content)body.Children.Add(new TextBlock{Text=item.Secondary,TextWrapping=TextWrapping.Wrap,Opacity=.7,FontSize=12});body.Children.Add(Text(item.Time,11));
+                        if(kind=="like"&&item.Id>0)body.Children.Add(AsyncButton("点赞详情",()=>ShowLikeDetailAsync(item.Id,item.Link,item.Counts)));if(item.Link.Length>0)body.Children.Add(AsyncButton("查看原内容",()=>OpenContentLinkAsync(item.Link)));
                         var bv=System.Text.RegularExpressions.Regex.Match(item.Link,"BV[0-9A-Za-z]{10}");if(bv.Success)body.Children.Add(AsyncButton("打开视频",()=>OpenVideoAsync(new(bv.Value,0,"","","",0,"",""))));
                         Grid.SetColumn(body,1);row.Children.Add(body);content.Children.Add(Card(row));
                     }
