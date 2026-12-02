@@ -18,7 +18,8 @@ public static class LiveInteraction
         }
         return fields;
     }
-    public static LiveEmotePack[] EmotePacks(JsonNode data)=>data["data"].Items().OfType<JsonObject>().Take(24).Select(pack=>new LiveEmotePack(LiveRich.Image(pack.Str("current_cover")),pack["emoticons"].Items().OfType<JsonObject>().Take(256).Select(item=>new LiveEmoteChoice(item.Str("emoji"),item.Str("emoticon_unique"),LiveRich.Image(item.Str("url")),Math.Clamp(item.Double("width",40),8,256),Math.Clamp(item.Double("height",40),8,256),pack.Long("pkg_type")==3)).Where(x=>x.Url.Length>0&&(x.Inline?x.Text.Length>0:x.Unique.Length>0)).ToArray())).Where(x=>x.Items.Length>0).ToArray();
+    private static double EmoteSize(double size)=>double.IsFinite(size)?Math.Clamp(size,8,256):40;
+    public static LiveEmotePack[] EmotePacks(JsonNode data)=>data["data"].Items().OfType<JsonObject>().Take(24).Select(pack=>new LiveEmotePack(LiveRich.Image(pack.Str("current_cover")),pack["emoticons"].Items().OfType<JsonObject>().Take(256).Select(item=>new LiveEmoteChoice(item.Str("emoji"),item.Str("emoticon_unique"),LiveRich.Image(item.Str("url")),EmoteSize(item.Double("width",40)),EmoteSize(item.Double("height",40)),pack.Long("pkg_type")==3)).Where(x=>x.Url.Length>0&&(x.Inline?x.Text.Length>0:x.Unique.Length>0)).ToArray())).Where(x=>x.Items.Length>0).ToArray();
     public static readonly (string Key,string Label,string Switch)[] RankTypes=[("online_rank","在线榜","contribution_rank"),("daily_rank","日榜","today_rank"),("weekly_rank","周榜","current_week_rank"),("monthly_rank","月榜","current_month_rank")];
     public static LiveRankEntry[] Rank(JsonNode data)=>data["item"].Items().OfType<JsonObject>().Take(100).Select(x=>new LiveRankEntry(x.Long("uid"),x.Str("name"),LiveRich.Image(x.Str("face")),x.Long("score"))).ToArray();
     public static LiveSendTarget? Target(LiveEvent item)=>item.Mid>0&&item.Paid is null&&item.Id.Length>0?new(item.Mid,item.Name,item.Id):null;
