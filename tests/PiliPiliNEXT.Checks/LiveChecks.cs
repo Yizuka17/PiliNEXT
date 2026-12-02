@@ -83,6 +83,10 @@ internal static class LiveChecks
         Check(votePayload["vote_info"].Long("duration")==86400&&votePayload["vote_info"].Long("vote_publisher")==42&&votePayload["vote_info"]?["options"].Items().Count()==2,"source vote creation payload");
         var voteContent=DynamicPublishing.Contents(new DynamicDraft("我发起了一个投票 fixture ","",false,0,null,new Dictionary<string,long>(),new HashSet<string>(),99,"fixture"));
         Check(voteContent.Items().Any(x=>x.Long("type")==4&&x.Str("raw_text")=="fixture"&&x.Str("biz_id")=="99"),"source dynamic rich text vote type 4");
+        var fontSettings=new BackupDocument();fontSettings.Set("appFont","Segoe UI");fontSettings.Set("appFontWeightV2",8);fontSettings.Set("defaultTextScale",1.6);var fontPreference=FontPreference.From(fontSettings);
+        Check(fontPreference is {Family:"Segoe UI",Weight:8,Scale:1.6,NativeWeight:900},"source font preference keys and native weight");
+        fontSettings.Set("appFont","C:/private/font.ttf");fontSettings.Set("appFontWeightV2",99);fontSettings.Set("defaultTextScale",.5);Check(FontPreference.From(fontSettings) is {Family:"",Weight:8,Scale:.85},"font backup invalid paths and range clamp");
+        new FontPreference("",3,1).Save(fontSettings);Check(FontPreference.From(fontSettings)==new FontPreference("",3,1),"font reset and backup persistence");
         return failures;
     }
 }
