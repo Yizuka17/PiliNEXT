@@ -10,6 +10,8 @@ public sealed class LiveMessageView:UserControl
 {
     public static readonly DependencyProperty ShowMedalProperty=DependencyProperty.Register(nameof(ShowMedal),typeof(bool),typeof(LiveMessageView),new PropertyMetadata(true,(d,e)=>((LiveMessageView)d).Rebuild()));
     public bool ShowMedal{get=>(bool)GetValue(ShowMedalProperty);set=>SetValue(ShowMedalProperty,value);}
+    public event EventHandler<LiveEvent>? SenderRequested;
+    public event EventHandler<LiveReply>? ReplyRequested;
     public LiveMessageView(){HorizontalContentAlignment=HorizontalAlignment.Stretch;DataContextChanged+=(_,_)=>Rebuild();}
     private static SolidColorBrush Brush(uint c)=>new(Windows.UI.Color.FromArgb((byte)(c>>24),(byte)(c>>16),(byte)(c>>8),(byte)c));
     private static Run RunOf(string text,Brush? brush=null){var run=new Run{Text=text};if(brush is not null)run.Foreground=brush;return run;}
@@ -31,8 +33,8 @@ public sealed class LiveMessageView:UserControl
         var rich=new RichTextBlock{FontSize=14,TextWrapping=TextWrapping.Wrap,Margin=new(4,2,4,2)};
         var paragraph=new Paragraph();
         if(ShowMedal&&item.Medal is {} m)paragraph.Inlines.Add(new InlineUIContainer{Child=MedalBadge(m)});
-        if(item.Name.Length>0)paragraph.Inlines.Add(RunOf(item.Name+"： ",Brush(0xFF8299C0)));
-        if(item.Reply is {} reply&&reply.Name.Length>0)paragraph.Inlines.Add(RunOf("@"+reply.Name+" ",Brush(0xFF6096E3)));
+        if(item.Name.Length>0){if(item.Mid>0){var link=new Hyperlink{Foreground=Brush(0xFF8299C0),UnderlineStyle=UnderlineStyle.None};link.Inlines.Add(RunOf(item.Name+"： "));link.Click+=(_,_)=>SenderRequested?.Invoke(this,item);paragraph.Inlines.Add(link);}else paragraph.Inlines.Add(RunOf(item.Name+"： ",Brush(0xFF8299C0)));}
+        if(item.Reply is {} reply&&reply.Name.Length>0){var link=new Hyperlink{Foreground=Brush(0xFF6096E3),UnderlineStyle=UnderlineStyle.None};link.Inlines.Add(RunOf("@"+reply.Name+" "));link.Click+=(_,_)=>ReplyRequested?.Invoke(this,reply);paragraph.Inlines.Add(link);}
         foreach(var part in LiveRich.Parts(item))
         {
             if(part.Emote is not {} emote){paragraph.Inlines.Add(RunOf(part.Text));continue;}
