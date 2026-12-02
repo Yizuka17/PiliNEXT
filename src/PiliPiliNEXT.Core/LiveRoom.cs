@@ -99,12 +99,12 @@ public sealed partial class BiliClient
         var data=await GetAsync(LiveBase+"/xlive/web-room/v1/index/getDanmuInfo",new(){["id"]=room.ToString(),["web_location"]="444.8"},role:1,wbi:true,ct:ct);
         long.TryParse(_backup.Mid(1),out var mid);return new(data.Str("token"),mid,LiveRoomPolicy.Servers(data));
     }
-    public async Task SendLiveChatAsync(long room,string text,CancellationToken ct)
+    public async Task SendLiveChatAsync(long room,string text,CancellationToken ct,LiveSendTarget? target=null,bool standalone=false)
     {
         if(Incognito||!HasMainAccount||room<=0||string.IsNullOrWhiteSpace(text))throw new InvalidOperationException("请登录并输入弹幕内容。");
         var account=_backup.Mid();var query=Sign(new(){["web_location"]="444.8"},await GetWbiKeyAsync(ct),DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         ct.ThrowIfCancellationRequested();if(account!=_backup.Mid()||Incognito)throw new OperationCanceledException();
-        var form=new Dictionary<string,string>{{"bubble","0"},{"msg",text},{"color","16777215"},{"mode","1"},{"room_type","0"},{"jumpfrom","0"},{"reply_mid","0"},{"reply_attr","0"},{"replay_dmid",""},{"statistics","{\"appId\":100,\"platform\":5}"},{"reply_type","0"},{"reply_uname",""},{"fontsize","25"},{"rnd",DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString()},{"roomid",room.ToString()},{"csrf",_backup.Csrf()},{"csrf_token",_backup.Csrf()}};
+        var form=LiveInteraction.SendFields(room,text,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),_backup.Csrf(),target,standalone);
         using var body=new MultipartFormDataContent();foreach(var (key,value) in form)body.Add(new StringContent(value),key);
         using var request=new HttpRequestMessage(HttpMethod.Post,LiveBase+"/msg/send?"+Query(query)){Content=body};AddCookie(request,0);
         request.Headers.Referrer=new Uri("https://live.bilibili.com/"+room);request.Headers.TryAddWithoutValidation("origin","https://live.bilibili.com");
