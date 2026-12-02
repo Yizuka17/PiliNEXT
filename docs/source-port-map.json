@@ -1118,6 +1118,22 @@
       "pending": [
         "audio listener gRPC playlist, cross-video queues, sleep timer, SMTC parity, remote audio compatibility, exact source visuals/interaction, sponsor manual prompt in audio view, all Windows compilation/real API tests; web list layout and auto-pagination differ from source"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/msg_feed_top/like_detail/{controller,view}.dart; lib/http/msg.dart::msgLikeDetail; lib/pages/bubble/{controller,view}.dart; lib/http/dynamics.dart::bubble,createVote,updateVote; lib/pages/match_info/{controller,view}.dart; widgets/match_info_item.dart; lib/http/match.dart::matchInfo; lib/pages/main_reply/{controller,view}.dart; lib/pages/dynamics_create_vote/{controller,view}.dart; lib/models/dynamics/vote_model.dart; lib/pages/dynamics_create/view.dart::voteBtn; lib/pages/common/publish/common_rich_text_pub_page.dart; lib/utils/app_scheme.dart",
+      "target": "RemainingRoutes.cs, MainWindow.RemainingRoutes.cs, MainWindow.VoteEditor.cs, DynamicPublishing.cs, MainWindow.Dynamics.cs, MessageCenter.cs, MainWindow.Messages.cs, ContentRoute.cs, MainWindow.Article.cs, MainWindow.Music.cs, LiveChecks.cs",
+      "ported": [
+        "like detail with card and actor list and source cursor, community bubble categories/sort/posts and native deep links",
+        "contest score/team/season and live/replay links; reusable standalone comments with source reply controller, sort, refresh and compose",
+        "explicit text vote create/update, source 2-20 options, title/description limits, selection count and deadline constraints; native dynamic rich text type 4 with returned vote ID"
+      ],
+      "validation": [
+        "six offline fixture groups added; Windows build and real API tests not executed; no vote submitted"
+      ],
+      "pending": [
+        "image vote upload, original independent editor layout and rich-text range semantics, source full comment entry placement, match card and community grid fidelity, full Windows acceptance"
+      ]
     }
   ]
 }
