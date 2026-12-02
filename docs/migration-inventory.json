@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.33.0; all route acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.34.0; all route acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -487,21 +487,23 @@
     },
     {
       "route": "/matchInfo",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source contest info, score/team header, playback/live links, reply type 27; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/msgLikeDetail",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source like_detail card/last_mid/pn, actor links and source content navigation; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/liveDmBlockPage",
@@ -515,12 +517,13 @@
     },
     {
       "route": "/createVote",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source text vote create/update payload, 2-20 options, deadline and choice constraints, explicit submit, dynamic rich text type 4; image vote and exact separate page pending; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/musicDetail",
@@ -562,12 +565,13 @@
     },
     {
       "route": "/mainReply",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "standalone native reply controller, sort, pagination, compose, thread interactions; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/followed",
@@ -650,12 +654,13 @@
     },
     {
       "route": "/bubble",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source tribee community categories, sort, post metadata, pagination and opus links; Windows and real service/visual acceptance pending"
     }
   ],
   "backup": {
