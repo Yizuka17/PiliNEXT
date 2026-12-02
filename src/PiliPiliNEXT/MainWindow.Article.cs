@@ -45,6 +45,7 @@ public sealed partial class MainWindow
             case ContentRouteKind.Dynamic:var entry=await _api.DynamicDetailAsync(route.Id,ct,route.ResourceId);ct.ThrowIfCancellationRequested();if(entry.CommentType==12)await ShowArticleAsync(entry.Id);else await ShowDynamicDetailAsync(entry,route.CommentRoot is >0);return;
             case ContentRouteKind.Article:await ShowArticleAsync(route.Id,true);return;
             case ContentRouteKind.ArticleCollection:await ShowArticleCollectionAsync(Number());return;
+            case ContentRouteKind.MusicDetail:await ShowMusicDetailAsync(route.Id);return;
             case ContentRouteKind.Topic:await ShowTopicAsync(route.Id,"");return;
             case ContentRouteKind.Vote:await ShowVoteDialogAsync(Number(),"0",ct);return;
             case ContentRouteKind.Search:if(route.Id.Length==0)await ShowSearchAsync();else{RememberRoute();SaveFeedState();_keyword=route.Id;SearchBox.Text=route.Id;await NavigateAsync("搜索",false,false);}return;
