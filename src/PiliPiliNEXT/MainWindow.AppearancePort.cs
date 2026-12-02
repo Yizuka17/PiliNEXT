@@ -96,19 +96,19 @@ public sealed partial class MainWindow
         try
         {
             var fields=await _api.SpacePrivacyAsync(ct);ct.ThrowIfCancellationRequested();if(account!=_store.Backup.Mid())return;
-            stack.Children.Clear();var changed=new Dictionary<string,int>();var original=fields.Where(x=>x.Value.HasValue).ToDictionary(x=>x.Key,x=>x.Value!.Value);var group=-1;
+            stack.Children.Clear();var changed=new Dictionary<string,int>();var original=fields.Where(x=>x.Value.HasValue).ToDictionary(x=>x.Key,x=>x.Value!.Value);var group=-1;var switches=new List<ToggleSwitch>();
             foreach(var field in fields)
             {
                 if(group!=field.Group){group=field.Group;stack.Children.Add(Text(new[]{"公开内容","个人资料","投稿列表"}[group],16));}
                 var toggle=new ToggleSwitch{Header=field.Label,IsOn=field.Enabled,IsEnabled=field.Value.HasValue};
-                toggle.Toggled+=(_,_)=>{var val=field.Encode(toggle.IsOn);if(original.GetValueOrDefault(field.Key,-1)==val)changed.Remove(field.Key);else changed[field.Key]=val;};stack.Children.Add(toggle);
+                toggle.Toggled+=(_,_)=>{var val=field.Encode(toggle.IsOn);if(original.GetValueOrDefault(field.Key,-1)==val)changed.Remove(field.Key);else changed[field.Key]=val;};switches.Add(toggle);stack.Children.Add(toggle);
             }
             var save=AsyncButton("保存修改",async()=>
             {
                 if(ct.IsCancellationRequested||account!=_store.Backup.Mid()||_api.Incognito||changed.Count==0)return;
-                var snapshot=original.ToDictionary(x=>x.Key,x=>changed.GetValueOrDefault(x.Key,x.Value));
+                var snapshot=original.ToDictionary(x=>x.Key,x=>changed.GetValueOrDefault(x.Key,x.Value));foreach(var toggle in switches)toggle.IsEnabled=false;
                 try{await _api.SaveSpacePrivacyAsync(snapshot,ct);if(!ct.IsCancellationRequested&&account==_store.Backup.Mid()){Tip("保存成功");foreach(var kv in snapshot)original[kv.Key]=kv.Value;foreach(var key in changed.Where(x=>original.GetValueOrDefault(x.Key,-1)==x.Value).Select(x=>x.Key).ToArray())changed.Remove(key);}}
-                catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}
+                catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}finally{if(!ct.IsCancellationRequested&&account==_store.Backup.Mid())for(var i=0;i<switches.Count;i++)switches[i].IsEnabled=fields[i].Value.HasValue;}
             });stack.Children.Add(save);stack.Children.Add(Text("修改后点击保存，未返回的字段不会写入。",12));
         }
         catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested){status.Text="空间设置加载失败";stack.Children.Add(AsyncButton("重试",()=>ShowSpaceSettingsAsync(false)));}}
@@ -132,7 +132,7 @@ public sealed partial class MainWindow
         var stack=new StackPanel{Padding=new(16),Spacing=10};var enabled=new ToggleSwitch{Header="开启日志",IsOn=_store.Backup.Bool("enableLog",true)};enabled.Toggled+=(_,_)=>{_store.Backup.Set("enableLog",enabled.IsOn);_store.Save();};stack.Children.Add(enabled);
         var info=Text("相关信息\nPiliPiliNEXT "+typeof(MainWindow).Assembly.GetName().Version+"\nWindows "+Environment.OSVersion.Version+" · "+System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture,14);stack.Children.Add(info);
         var content=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=240};
-        void Read(){try{content.Text=File.Exists(LogPath)?string.Join(Environment.NewLine,File.ReadLines(LogPath).Reverse().Take(500)):"暂无日志";}catch{content.Text="日志读取失败";}}
+        void Read(){try{content.Text=File.Exists(LogPath)?new FileInfo(LogPath).Length<=256*1024?string.Join(Environment.NewLine,File.ReadLines(LogPath).Reverse().Take(500)):"日志过大，请清空后重试":"暂无日志";}catch{content.Text="日志读取失败";}}
         var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};actions.Children.Add(ActionButton("刷新",Read));actions.Children.Add(ActionButton("复制日志",()=>{var package=new DataPackage();package.SetText(info.Text+Environment.NewLine+content.Text);Clipboard.SetContent(package);Tip("已复制");}));actions.Children.Add(AsyncButton("清空日志",async()=>{if(await ConfirmLibraryAsync("清空日志","确定删除本地诊断日志？")){try{File.Delete(LogPath);Read();Tip("已清空");}catch(Exception ex){Report(ex);}}}));actions.Children.Add(AsyncButton("错误反馈",async()=>{await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/Yizuka17/PiliNEXT/issues"));}));stack.Children.Add(actions);stack.Children.Add(content);Read();ShowPage(Scroller(stack));return Task.CompletedTask;
     }
 }
