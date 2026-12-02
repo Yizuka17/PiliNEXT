@@ -1,0 +1,38 @@
+name: Native port checks
+on:
+  push:
+    branches: [wip/winui-port]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-port-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - run: dotnet run --project tests/PiliPiliNEXT.Checks -c Release
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Native Release build and offline checks
+        shell: pwsh
+        run: ./scripts/regression-smoke.ps1
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-regression
+          path: verification/regression-*/summary.json
+          if-no-files-found: ignore
