@@ -76,23 +76,27 @@ public sealed partial class MainWindow
     {
         if(_closed||_timelineLive||_playback.Player.Source is null)return;
         Seek(item.End);
+        if(skip&&item.Uuid.Length>0&&_store.Backup.Bool("blockTrack",false)&&_playerLoad is not null)_=TrackSponsorAsync(item.Uuid,_playerLoad.Token);
         if(skip&&_store.Backup.Bool("blockToast",true))Tip("已跳过"+SponsorBlock.Categories[item.Category].ShortTitle+"片段");
         else if(!skip)Tip("已跳至"+SponsorBlock.Categories[item.Category].ShortTitle);
     }
+    private async Task TrackSponsorAsync(string uuid,CancellationToken ct)
+    {try{await SponsorBlock.TrackAsync(_store.Backup,uuid,ct);}catch(OperationCanceledException){}catch(Exception){}}
     private void SponsorSkip_Click(object sender,RoutedEventArgs e)
     {if(_controlsLocked)return;if(_sponsorPrompt is {} item)SkipSponsor(item);ClearSponsorPrompt();}
     private async void SponsorDetails_Click(object sender,RoutedEventArgs e)
     {
         if(_controlsLocked||_sponsor is not {} state||state.Segments.Count==0){Tip("暂无跳过片段");return;}
         var version=_sourceVersion;
-        var list=new ListView{IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None,MaxHeight=420};
+        var list=new ListView{IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None,MaxHeight=420};SponsorSegment? selected=null;
         foreach(var item in state.Segments)
         {
             var row=new StackPanel{Spacing=4,Padding=new(4)};row.Children.Add(Text(SponsorBlock.Categories[item.Category].Title+" · "+SponsorBlock.Modes[(int)item.Mode],15));
             row.Children.Add(Text(FormatTime(item.Start)+" 至 "+FormatTime(item.End),12));list.Items.Add(row);
         }
         var dialog=new ContentDialog{Title="跳过片段",Content=list,CloseButtonText="关闭",XamlRoot=Root.XamlRoot};
-        list.ItemClick+=(_,args)=>{var index=list.Items.IndexOf(args.ClickedItem);if(index>=0&&index<state.Segments.Count&&version==_sourceVersion&&state.Segments[index].End>0){var item=state.Segments[index];dialog.Hide();SkipSponsor(item,item.Mode!=SponsorSkip.ShowOnly);}};
+        list.ItemClick+=(_,args)=>{var index=list.Items.IndexOf(args.ClickedItem);if(index>=0&&index<state.Segments.Count&&version==_sourceVersion){selected=state.Segments[index];dialog.Hide();}};
         _transportMenuOpen=true;try{await dialog.ShowAsync();}finally{_transportMenuOpen=false;if(version==_sourceVersion)ShowPlayerControls();}
+        if(selected is null||version!=_sourceVersion)return;await SponsorSegmentActionsAsync(selected,version);
     }
 }
