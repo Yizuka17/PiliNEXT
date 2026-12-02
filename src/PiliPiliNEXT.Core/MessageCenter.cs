@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 namespace PiliPiliNEXT.Core;
-public sealed record InboxItem(long Id,long Mid,string Name,string Avatar,string Content,string Secondary,string Time,string Link);
+public sealed record InboxItem(long Id,long Mid,string Name,string Avatar,string Content,string Secondary,string Time,string Link,long Counts=0);
 public sealed record InboxPage(InboxItem[] Items,long Cursor,long Time,bool HasMore);
 public static class InboxDecoder
 {
@@ -14,7 +14,7 @@ public static class InboxDecoder
             if(kind=="system"){var body=item.Str("content");try{body=JsonNode.Parse(body).Str("web",body);}catch(System.Text.Json.JsonException){}items.Add(new(id,0,item.Str("title","系统通知"),"",Json.Clean(body),"",item.Str("time_at"),""));continue;}
             var user=item["user"]??item["users"].Items().FirstOrDefault();var content=item["item"];var name=user.Str("nickname",user.Str("name","用户"));var count=item.Long("counts");if(kind=="like"&&count>1)name+=$" 等 {count} 人";
             var stamp=item.Long(kind+"_time");var time=stamp is >0 and <253402300799?DateTimeOffset.FromUnixTimeSeconds(stamp).ToLocalTime().ToString("g"):"";
-            items.Add(new(id,user.Long("mid"),name,Json.ImageUrl(user.Str("avatar")),kind=="like"?"赞了你的内容":content.Str("source_content",content.Str("title")),content.Str("target_reply_content",content.Str("title")),time,content.Str("native_uri")));
+            items.Add(new(id,user.Long("mid"),name,Json.ImageUrl(user.Str("avatar")),kind=="like"?"赞了你的内容":content.Str("source_content",content.Str("title")),content.Str("target_reply_content",content.Str("title")),time,content.Str("native_uri"),count));
         }
         return new(items.ToArray(),kind=="system"?data.Items().LastOrDefault().Long("cursor"):cursor.Long("id"),cursor.Long("time"),kind=="system"?items.Count>=20:!cursor.Bool("is_end",true)&&cursor.Long("id")>0);
     }
