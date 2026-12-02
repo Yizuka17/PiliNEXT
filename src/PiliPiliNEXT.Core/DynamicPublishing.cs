@@ -7,6 +7,7 @@ public static class DynamicPublishing
     {
         var nodes=new JsonArray();var buffer=new System.Text.StringBuilder();
         var voteTokens=draft.VoteId is >0&&draft.VoteTitle.Length>0?new[]{(Token:" "+draft.VoteTitle+" ",Type:4,Id:draft.VoteId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))}:Array.Empty<(string Token,int Type,string Id)>();
+        var voteEmitted=false;
         var tokens=ComposerDraft.ActiveMentions(draft.Text,draft.Mentions).Select(x=>(Token:"@"+x.Key,Type:2,Id:x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)))
             .Concat(draft.Emotes.Where(x=>x.Length>0).Select(x=>(Token:x,Type:9,Id:""))).Concat(voteTokens).OrderByDescending(x=>x.Token.Length).ToArray();
         void Add(string value,int type,string id)=>nodes.Add(new JsonObject{["raw_text"]=value,["type"]=type,["biz_id"]=id});
@@ -16,10 +17,10 @@ public static class DynamicPublishing
             var matched=false;
             foreach(var token in tokens)
             {
-                if(!draft.Text.AsSpan(i).StartsWith(token.Token,StringComparison.Ordinal))continue;
+                if(token.Type==4&&voteEmitted||!draft.Text.AsSpan(i).StartsWith(token.Token,StringComparison.Ordinal))continue;
                 var end=i+token.Token.Length;
                 if(token.Type==2&&end<draft.Text.Length&&!char.IsWhiteSpace(draft.Text[end])&&!char.IsPunctuation(draft.Text[end]))continue;
-                Flush();Add(token.Type==4?draft.VoteTitle:token.Token,token.Type,token.Id);if(token.Type==4)Add(" ",1,"");i=end;matched=true;break;
+                Flush();Add(token.Type==4?draft.VoteTitle:token.Token,token.Type,token.Id);if(token.Type==4){voteEmitted=true;Add(" ",1,"");}i=end;matched=true;break;
             }
             if(!matched)buffer.Append(draft.Text[i++]);
         }
