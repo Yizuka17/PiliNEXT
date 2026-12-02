@@ -32,6 +32,10 @@ internal static class VideoTimelineChecks
         Check(new SponsorPlayback(segments).Poll(15)?.Uuid=="a","source initial position inside sponsor");
         Check(SponsorBlock.Decode(JsonNode.Parse("""[{"clipType":"CLIP_TYPE_OP","start":0,"end":90},{"clip_type":"CLIP_TYPE_ED","start":1200,"end":1290}]"""),backup,true).Length==2,"PGC clip decoding");
         Check(SponsorBlock.QueryUri("https://example.com/","BVfixture",42).AbsoluteUri=="https://example.com/api/skipSegments?videoID=BVfixture&cid=42","source sponsor endpoint");
+        var sponsorDraft=SponsorBlock.PostPayload("BVfixture",42,120,"01234567890123456789012345678901",[new SponsorDraft(0,10,20,"skip")]);
+        Check(sponsorDraft.Str("videoID")=="BVfixture"&&sponsorDraft.Str("cid")=="42"&&sponsorDraft["segments"]?.AsArray()[0].Str("category")=="sponsor","source sponsor submission payload");
+        Check(SponsorBlock.ValidDraft(new(4,5,5,"poi"),120)&&!SponsorBlock.ValidDraft(new(4,5,6,"skip"),120)&&!SponsorBlock.ValidDraft(new(0,20,10,"skip"),120),"source sponsor category action constraints");
+        Check(SponsorBlock.ValidUserId("01234567890123456789012345678901")&&!SponsorBlock.ValidUserId("not-an-id"),"source sponsor independent user ID validation");
         return failures;
     }
 }
