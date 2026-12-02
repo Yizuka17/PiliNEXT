@@ -59,7 +59,7 @@ public static class LiveRich
         return new(kind,Bounded(value.Str("message"),4000),Bounded(user.Str("uname"),100),value.Long("uid"),0xffffff,
             Medal(uinfo?["medal"]),Id:id>0?"sc:"+id:"",
             Paid:new(id,Math.Clamp(value.Long("price"),0,10000000),value.Long("start_time"),value.Long("end_time"),
-                Color(value.Str("background_color"),0xFFEDF5FF),Color(value.Str("background_bottom_color"),0xFF2A60B2),Color(value.Str("background_price_color"),0xFF7497CD),Color(value.Str("message_font_color"),0xFFFFFFFF),Image(user.Str("face"))));
+                Color(value.Str("background_color"),0xFFEDF5FF),Color(value.Str("background_bottom_color"),0xFF2A60B2),Color(value.Str("background_price_color"),0xFF7497CD),Color(value.Str("message_font_color"),0xFFFFFFFF),Image(user.Str("face"))),Report:new(value.Long("ts"),"",0,value.Str("token")));
     }
     public static LiveEvent[] PaidHistory(JsonNode data)=>data["list"].Items().OfType<JsonObject>().Take(100).Select(x=>Paid(x,"superchat-history")).Where(x=>x.Text.Length>0).ToArray();
     public static bool ShowPaid(LiveEvent value,int mode,long now)=>mode!=2&&value.Paid is {} paid&&(mode==1||paid.End>now);
