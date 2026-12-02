@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.30.0; all route acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.31.0; all route acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -396,12 +396,13 @@
     },
     {
       "route": "/editProfile",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source account myinfo, explicit nickname/sex/birthday/sign writes and multipart avatar upload, account guard and preview; Windows, server and visual verification pending"
     },
     {
       "route": "/settingsSearch",
@@ -434,12 +435,13 @@
     },
     {
       "route": "/articleList",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source article list and author metadata, read/opus links and native readlist URL dispatch; Windows, server and visual verification pending"
     },
     {
       "route": "/barSetting",
@@ -561,21 +563,23 @@
     },
     {
       "route": "/followed",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source followed_upper endpoint, count, pagination and member links; Windows, server and visual verification pending"
     },
     {
       "route": "/sameFollowing",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source same/followings endpoint, pagination and member links; Windows, server and visual verification pending"
     },
     {
       "route": "/download",
@@ -626,12 +630,13 @@
     },
     {
       "route": "/memberGuard",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source paginated guard_top_list, top-three podium, source pendant assets and member links; Windows, server and visual verification pending"
     },
     {
       "route": "/bubble",
