@@ -1067,6 +1067,22 @@
       "pending": [
         "source CDN selection parity, renderer compatibility including IPv6/hostname devices and multiple adapters, actual TV play, source exact visuals; MPV separate refactor"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/member_guard/{controller,view}.dart; lib/http/member.dart::memberGuard; lib/utils/bili_utils.dart::liveGuardPendant; lib/pages/follow_type/{view,controller}.dart; follow_same/{view,controller}.dart; followed/{view,controller}.dart; lib/http/user.dart::sameFollowing,followedUp; lib/pages/article_list/{controller,view}.dart; widgets/item.dart; lib/http/dynamics.dart::articleList; lib/pages/member_profile/view.dart::_getInfo,_update,_pickImg; lib/models/common/member/profile_type.dart",
+      "target": "MemberExtras.cs, MainWindow.MemberExtras.cs, MainWindow.Member.cs, MainWindow.SourcePort.cs, MainWindow.Article.cs, ContentRoute.cs, LiveChecks.cs",
+      "ported": [
+        "native guard list with top-three order 2/1/3, source pendant assets and pagination; mutual/followed relation endpoints and member navigation",
+        "article collection header, author, statistics and item rows, read/opus navigation and native readlist link",
+        "account myinfo, explicit per-field writes, 6-coin rename confirmation, date and length validation, desktop file picker with preview and original multipart face upload, login/account checks and bounds; no GIF"
+      ],
+      "validation": [
+        "five fixture groups added, not executed; no real account changes performed"
+      ],
+      "pending": [
+        "exact source list/grid/card layout and entry conditions, source follow item controls, birthday picker visual parity, real API and native UI tests; original desktop uploads selected image without mobile-only crop; desktop preview added before upload"
+      ]
     }
   ]
 }
