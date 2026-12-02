@@ -8,7 +8,7 @@ public sealed record LiveLine(string Protocol,string Format,string Codec,int Qua
 }
 public sealed record LiveRoomStreams(long RoomId,long Owner,int Status,LiveLine[] Lines);
 public sealed record LiveRoomToken(string Token,long User,Uri[] Servers);
-public sealed record LiveEvent(string Kind,string Text,string Name="",long Mid=0,uint Color=0xffffff,LiveMedal? Medal=null,LiveEmote? UniqueEmote=null,LiveEmote[]? Emotes=null,LiveReply? Reply=null,string Id="",LivePaidMessage? Paid=null)
+public sealed record LiveEvent(string Kind,string Text,string Name="",long Mid=0,uint Color=0xffffff,LiveMedal? Medal=null,LiveEmote? UniqueEmote=null,LiveEmote[]? Emotes=null,LiveReply? Reply=null,string Id="",LivePaidMessage? Paid=null,[property:System.Text.Json.Serialization.JsonIgnore] LiveReportInfo? Report=null)
 {
     public string Display=>Name.Length==0?Text:Name+"： "+Text;
 }
@@ -57,7 +57,7 @@ public static class LiveRoomPolicy
             var name=user is JsonObject obj?obj["base"].Str("name",At(legacy,1)?.ToString()??""):At(legacy,1)?.ToString()??"";
             var text=At(info,1)?.ToString()??"";uint.TryParse(At(first,3)?.ToString(),out var color);
             var extra=LiveRich.Extra((At(first,15) as JsonObject)?["extra"]);
-            return text.Length==0?null:LiveRich.Chat("chat",text,name,mid,(uint)Math.Clamp(extra.Long("color",color==0?0xffffff:color),0,0xffffff),user,extra,At(first,13));
+            var check=At(info,9);return text.Length==0?null:LiveRich.Chat("chat",text,name,mid,(uint)Math.Clamp(extra.Long("color",color==0?0xffffff:color),0,0xffffff),user,extra,At(first,13)) with {Report=new(check.Long("ts"),check.Str("ct"),(int)extra.Long("dm_type"),"")};
         }
         return cmd switch
         {
@@ -69,7 +69,7 @@ public static class LiveRoomPolicy
         };
     }
     public static LiveEvent[] DecodePrefetch(JsonNode data)=>data["room"].Items().OfType<JsonObject>()
-        .Select(x=>{var extra=new JsonObject{["emots"]=x["emots"]?.DeepClone(),["reply_mid"]=x["reply"].Long("reply_mid"),["reply_uname"]=x["reply"].Str("reply_uname")};return LiveRich.Chat("history",x.Str("text"),x["user"]?["base"].Str("name",x.Str("nickname"))??x.Str("nickname"),x["user"].Long("uid",x.Long("uid")),0xffffff,x["user"],extra,x["emoticon"],x.Str("id_str"));})
+        .Select(x=>{var extra=new JsonObject{["emots"]=x["emots"]?.DeepClone(),["reply_mid"]=x["reply"].Long("reply_mid"),["reply_uname"]=x["reply"].Str("reply_uname")};return LiveRich.Chat("history",x.Str("text"),x["user"]?["base"].Str("name",x.Str("nickname"))??x.Str("nickname"),x["user"].Long("uid",x.Long("uid")),0xffffff,x["user"],extra,x["emoticon"],x.Str("id_str")) with {Report=new(x["check_info"].Long("ts"),x["check_info"].Str("ct"),(int)x.Long("dm_type"),"")};})
         .Where(x=>x.Text.Length>0).TakeLast(100).ToArray();
     public static Uri[] Servers(JsonNode data)
     {
