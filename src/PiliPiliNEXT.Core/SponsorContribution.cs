@@ -34,7 +34,7 @@ public static partial class SponsorBlock
     }
     public static async Task VoteAsync(BackupDocument backup,string uuid,string userId,int? vote,int? category,CancellationToken ct)
     {
-        if(uuid.Length is <1 or >128||!ValidUserId(userId)||(vote is null)==(category is null)||vote is not null and not (0 or 1)||category is not null&&(category<0||category>=Categories.Length))throw new ArgumentException("投票参数无效。");
+        if(uuid.Length is <1 or >128||!ValidUserId(userId)||(vote is null)==(category is null)||(vote.HasValue&&vote.Value!=0&&vote.Value!=1)||category is not null&&(category<0||category>=Categories.Length))throw new ArgumentException("投票参数无效。");
         var choice=vote is {} v?("type",v.ToString(CultureInfo.InvariantCulture)):("category",Categories[category!.Value].Key);
         await RequestAsync(backup,HttpMethod.Post,"voteOnSponsorTime",null,ct,("UUID",uuid),("userID",userId),choice);
     }
