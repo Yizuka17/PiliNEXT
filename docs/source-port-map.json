@@ -991,6 +991,22 @@
         "source exact SC cards and full-screen geometry, emote animation/precise DPI sizing, live reply/mention send and sender menu, block rule editing, report actions, rank panel, emote and medal selectors, room entry and reconnect behavior",
         "explicit deviation: trusted HTTPS Bilibili CDN images only; source fixed controller does not dispatch gift events to chat, so no gift spam added"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/live_room/widgets/chat_panel.dart::_showMsgMenu; lib/pages/live_room/controller.dart::onAtUser; lib/pages/live_room/send_danmaku/view.dart::onCustomPublish; lib/pages/live_emote/{controller,view}.dart; lib/http/live.dart::sendLiveMsg,getLiveEmoticons,addShieldKeyword,delShieldKeyword,liveShieldUser,liveContributionRank; lib/models/common/live/live_contribution_rank_type.dart; lib/models_new/live/live_contribution_rank/item.dart",
+      "target": "LiveInteraction.cs, MainWindow.LiveInteraction.cs, MainWindow.Live.cs, LiveRoom.cs, Controls/LiveMessageView.cs, MainWindow.xaml, LiveChecks.cs",
+      "ported": [
+        "source reply UID/danmaku-ID multipart fields, draft reply state and cancel, Enter send, username menu copy structured decoded data, member navigation, @TA and shield sender, reply name member navigation",
+        "source emote packs grouped by cover, pkg_type 3 inserts token while standalone sends dm_type 1 and emoticonOptions, explicit user click only",
+        "keyword add/remove and UID removal via source endpoints with room/account checks, paginated editor, online/daily/weekly/monthly contribution rank API and paginated native list, member navigation"
+      ],
+      "validation": [
+        "4 core fixture groups and 2 UI state checks added, not executed; no real account write performed"
+      ],
+      "pending": [
+        "source exact popup and bottom composer placement, rich inline draft display, rank medal presentation, shield user names and precise server remove type verification, report actions, gift/medal selectors, room entry/reconnect and all Windows tests; member navigation currently closes player consistent with existing port, not full upstream backstack"
+      ]
     }
   ]
 }
