@@ -60,10 +60,21 @@ public sealed partial class MainWindow
         {
             if(LiveInteraction.Target(item) is {} target)Add("@TA",()=>SetLiveReply(target));
             Add("屏蔽发送者",async()=>await ChangeLiveShieldAsync(item.Mid,null,true,room,account,ct));
+            if(LiveReports.CanReport(item))Add(item.Paid is null?"举报选中弹幕":"举报醒目留言",async()=>await ReportLiveMessageAsync(item,room,account,ct));
         }
         var auto=LiveAutoScroll.IsOn;LiveAutoScroll.IsOn=false;
         menu.Closed+=(_,_)=>{if(Current()&&auto){LiveAutoScroll.IsOn=true;if(!_livePaidOpen&&_liveMessages.Count>0)LiveMessages.ScrollIntoView(_liveMessages[^1]);}};
         menu.ShowAt(anchor);
+    }
+    private async Task ReportLiveMessageAsync(LiveEvent item,long room,string account,CancellationToken ct)
+    {
+        if(_liveInteractionDialog is not null||!LiveReports.CanReport(item)||ct.IsCancellationRequested)return;
+        var reason=new ComboBox{Header="举报原因",ItemsSource=LiveReports.Reasons.Values.ToArray(),SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
+        var panel=new StackPanel{Spacing=8};panel.Children.Add(new TextBlock{Text=item.Text,TextWrapping=TextWrapping.Wrap,MaxLines=5});panel.Children.Add(reason);
+        var dialog=new ContentDialog{Title="举报",Content=panel,PrimaryButtonText="提交",CloseButtonText="取消",XamlRoot=Root.XamlRoot};_liveInteractionDialog=dialog;ContentDialogResult result;
+        try{result=await dialog.ShowAsync();}finally{if(ReferenceEquals(_liveInteractionDialog,dialog))_liveInteractionDialog=null;}
+        if(result!=ContentDialogResult.Primary||reason.SelectedIndex<0||ct.IsCancellationRequested||room!=_liveRoom||account!=_store.Backup.Mid()||_api.Incognito)return;
+        try{await _api.LiveReportAsync(room,item,LiveReports.Reasons.Keys.ElementAt(reason.SelectedIndex),ct);if(!ct.IsCancellationRequested)Tip("举报成功");}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)Report(ex);}
     }
     private async void LiveReplyRequested(object? sender,LiveReply reply)
     {
