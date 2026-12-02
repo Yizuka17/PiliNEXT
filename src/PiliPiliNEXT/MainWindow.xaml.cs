@@ -86,7 +86,8 @@ public sealed partial class MainWindow : Window
             var args=Environment.GetCommandLineArgs(); var import=Array.IndexOf(args,"--import-account");
             if(import>=0 && import+1<args.Length) { _store.Backup.ImportAccounts(await File.ReadAllTextAsync(args[import+1])); _store.Save(); }
             await _api.InitializeAsync(_pageLoad.Token);
-            await Task.WhenAll(LoadFeedAsync(true),RefreshAccountAsync());
+            var navigation=AppearancePort.Navigation(_store.Backup.Settings["navBarSort"]);var preferred=(int)_store.Backup.Number("defaultHomePage",0);var start=navigation.Contains(preferred)?preferred:navigation[0];
+            if(start==0)await Task.WhenAll(LoadFeedAsync(true),RefreshAccountAsync());else{await RefreshAccountAsync();await NavigateAsync(AppearancePort.Destinations[start],false,false);}
             if(_closed)return;AttachFeedScroll();
             if(args.Contains("--verify-ui"))_ = RunDiagnosticsAsync();
             else if(args.Contains("--verify-content-ui"))_ = RunContentDiagnosticsAsync();
@@ -105,6 +106,7 @@ public sealed partial class MainWindow : Window
         var mode=(int)_store.Backup.Number("themeMode",2);
         var requested=mode==0?ElementTheme.Light:mode==1?ElementTheme.Dark:ElementTheme.Default;
         if(Root.RequestedTheme != requested)Root.RequestedTheme=requested;
+        ApplyThemePalette();ApplyNavigationOrder();
         var theme=Root.ActualTheme;
         var dark=theme==ElementTheme.Dark;
         TitleIcon.Source=new BitmapImage(new Uri($"ms-appx:///Assets/{(dark?"AppIconDark":"AppIcon")}.png"));
@@ -353,7 +355,7 @@ public sealed partial class MainWindow : Window
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)if(FindChild<T>(VisualTreeHelper.GetChild(root,i)) is {} child)return child;
         return null;
     }
-    private void Report(Exception ex) { if(_closed||ex is OperationCanceledException)return; Notice.Severity=InfoBarSeverity.Error;Notice.Message=Friendly(ex);Notice.IsOpen=true; }
+    private void Report(Exception ex) { if(_closed||ex is OperationCanceledException)return; CaptureDiagnostic(ex);Notice.Severity=InfoBarSeverity.Error;Notice.Message=Friendly(ex);Notice.IsOpen=true; }
     private static string Friendly(Exception ex) => ex switch
     {
         BiliApiException e=>e.Message,
