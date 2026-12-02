@@ -40,6 +40,7 @@ public sealed partial class MainWindow
             }
             info.Children.Add(AsyncButton("相关视频",()=>ShowMusicVideosAsync(id,data.Title)));
             if(data.CommentId<=0){comments.Header=Text("暂无评论");return;}
+            info.Children.Add(AsyncButton("查看评论",()=>ShowMainRepliesAsync(data.CommentId,data.CommentType)));
             var controller=new ReplyController(_api,data.CommentId,data.CommentType,PreferredReplySort());var context=BindReplies(controller,ct,1,comments);comments.ItemsSource=controller.Items;
             var header=new StackPanel{Spacing=6};var status=Text("评论 "+Json.Count(data.Comments));header.Children.Add(status);var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};var sort=new Button{Content=controller.Sort==ReplySort.Hot?"按热度":"按时间"};var compose=AsyncButton("写评论",()=>ComposeSourceReplyAsync(context));var more=new Button{Content="加载更多"};actions.Children.Add(sort);actions.Children.Add(compose);header.Children.Add(actions);comments.Header=header;comments.Footer=more;
             _replySheetHost=page;_replyMainCompose=compose;
