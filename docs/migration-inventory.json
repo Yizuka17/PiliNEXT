@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.35.0; all 70 routes have partial implementations, all acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.36.0; 70 routes partially implemented; Linux Core pass at f11b705; Windows compile fixes awaiting new CI; full acceptance pending",
   "routes": [
     {
       "route": "/",
@@ -525,7 +525,7 @@
         "interaction": "pending",
         "visual": "pending"
       },
-      "implementation": "source text vote create/update payload, 2-20 options, deadline and choice constraints, explicit submit, dynamic rich text type 4; image vote and exact separate page pending; Windows and real service/visual acceptance pending"
+      "implementation": "source text/image vote create/update and multipart image upload, 2-20 options, deadline and choice constraints, explicit submit, dynamic rich text type 4; original separate page and range semantics pending"
     },
     {
       "route": "/musicDetail",

@@ -61,7 +61,7 @@ public sealed partial class MainWindow
             finally{loading=false;if(!ct.IsCancellationRequested){refresh.IsEnabled=true;more.IsEnabled=hasMore;}}
         }
         list.ItemClick+=async(_,args)=>{if(args.ClickedItem is StackPanel{Tag:GuardEntry item}&&!ct.IsCancellationRequested)await ShowUserAsync(item.Mid);};
-        refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(_,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1&&hasMore&&!loading)_=Load(false);};ShowPage(panel);await Load(true);
+        refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(sender,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1&&hasMore&&!loading)_=Load(false);};ShowPage(panel);await Load(true);
     }
     private async Task ShowMutualAsync(long mid,string name,bool followed,bool remember=true)
     {
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             finally{loading=false;if(Current()){refresh.IsEnabled=true;more.IsEnabled=hasMore;}}
         }
         list.ItemClick+=async(_,args)=>{if(args.ClickedItem is Grid{Tag:SourceUserRow item}&&Current())await ShowUserAsync(item.Id);};
-        refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(_,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1&&hasMore&&!loading)_=Load(false);};ShowPage(panel);await Load(true);
+        refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(sender,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1&&hasMore&&!loading)_=Load(false);};ShowPage(panel);await Load(true);
     }
     private async Task ShowArticleCollectionAsync(long id,bool remember=true)
     {

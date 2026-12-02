@@ -54,6 +54,6 @@ public sealed partial class MainWindow
             }hasMore=data.Items.Length>0&&(data.Total<0?data.Items.Length>=10:page*10L<data.Total);page++;status.Text=list.Items.Count==0?"暂无合集与系列":"";more.Content=hasMore?"加载更多":"没有更多";}
             catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)status.Text=Friendly(ex);}finally{loading=false;if(!ct.IsCancellationRequested){refresh.IsEnabled=true;more.IsEnabled=hasMore;}}
         }
-        list.ItemClick+=async(_,args)=>{if(args.ClickedItem is Grid{Tag:MemberCollection item}&&!ct.IsCancellationRequested)await ShowWebArchiveAsync(mid,name,item);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(_,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=list.Items.Count-2&&!loading&&hasMore)_=Load(false);};ShowPage(panel);await Load(true);
+        list.ItemClick+=async(_,args)=>{if(args.ClickedItem is Grid{Tag:MemberCollection item}&&!ct.IsCancellationRequested)await ShowWebArchiveAsync(mid,name,item);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(sender,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=list.Items.Count-2&&!loading&&hasMore)_=Load(false);};ShowPage(panel);await Load(true);
     }
 }

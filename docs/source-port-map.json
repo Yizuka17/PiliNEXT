@@ -1149,6 +1149,20 @@
       "pending": [
         "font file import, complete template-level typography and source layout; Android-specific per-app preferred mode has no direct Windows equivalent, do not pretend native app can select it; Windows runtime and visual verification"
       ]
+    },
+    {
+      "status": "functional port and build repair; verification pending",
+      "source": "lib/pages/dynamics_create_vote/{controller,view}.dart::onUpload; lib/http/msg.dart::uploadBfs; lib/pages/common/publish/common_rich_text_pub_page.dart",
+      "target": "MainWindow.VoteEditor.cs, RemainingRoutes.cs, DynamicPublishing.cs, MainWindow.Dynamics.cs",
+      "ported": [
+        "text/image choice type, option picker and explicit source multipart upload category daily/biz vote; validation; only first active vote token emitted"
+      ],
+      "validation": [
+        "Linux Core CI PASS on f11b7059e3cfc3ab61af7f5c6fab968040eb7488; Windows job failed 8 C# errors plus cascading XAML errors; fix initialization order, sender/discard collisions and FrameworkElement type in 0.1.36.0"
+      ],
+      "pending": [
+        "real image upload and vote update tests, source crop and rich text range fidelity, complete Windows build and interaction acceptance"
+      ]
     }
   ]
 }

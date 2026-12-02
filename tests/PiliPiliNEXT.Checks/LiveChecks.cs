@@ -87,6 +87,10 @@ internal static class LiveChecks
         Check(fontPreference is {Family:"Segoe UI",Weight:8,Scale:1.6,NativeWeight:900},"source font preference keys and native weight");
         fontSettings.Set("appFont","C:/private/font.ttf");fontSettings.Set("appFontWeightV2",99);fontSettings.Set("defaultTextScale",.5);Check(FontPreference.From(fontSettings) is {Family:"",Weight:8,Scale:.85},"font backup invalid paths and range clamp");
         new FontPreference("",3,1).Save(fontSettings);Check(FontPreference.From(fontSettings)==new FontPreference("",3,1),"font reset and backup persistence");
+        var imageVote=voteDraft with{Type=1,Options=[new("A","https://i0.hdslb.com/a.png"),new("B","https://i0.hdslb.com/b.png")]};
+        Check(RemainingRoutes.VotePayload(imageVote,42,voteNow)["vote_info"]?["options"]?.AsArray()[0].Str("img_url")=="https://i0.hdslb.com/a.png","source image vote option URL");
+        var duplicateVote=DynamicPublishing.Contents(new DynamicDraft(" fixture  fixture ","",false,0,null,new Dictionary<string,long>(),new HashSet<string>(),99,"fixture"));
+        Check(duplicateVote.Items().Count(x=>x.Long("type")==4)==1,"single dynamic vote entity");
         return failures;
     }
 }

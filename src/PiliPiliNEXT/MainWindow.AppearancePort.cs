@@ -39,6 +39,7 @@ public sealed partial class MainWindow
         var dynamicColor=new ToggleSwitch{Header="动态取色",IsOn=backup.Bool("dynamicColor",true)};stack.Children.Add(dynamicColor);
         var palette=new Grid{ColumnSpacing=12,RowSpacing=12};for(var i=0;i<4;i++)palette.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
         var chips=new List<Button>();
+        Border? card=null;
         void Select(double value){backup.Set("customColor",value);backup.Set("dynamicColor",false);_store.Save();Update();}
         for(var i=0;i<AppearancePort.Colors.Length;i++)
         {
@@ -50,8 +51,8 @@ public sealed partial class MainWindow
         var custom=new ColorPicker{IsAlphaEnabled=false,IsAlphaSliderVisible=false,IsHexInputVisible=true,Color=AppearanceColor(AppearanceSeed())};
         var use=ActionButton("应用自定义颜色",()=>{var c=custom.Color;Select(0xFF000000u|((uint)c.R<<16)|((uint)c.G<<8)|c.B);});
         stack.Children.Add(new Expander{Header="自定义",Content=new StackPanel{Children={custom,use}}});
-        var preview=new StackPanel{Spacing=8};preview.Children.Add(Text("主题预览",16));var card=new Border{Background=new SolidColorBrush(AppearanceColor(AppearancePort.Mix(AppearanceSeed(),0xFFFAFAFA,.15))),CornerRadius=new(12),Padding=new(16),Child=Text("推荐视频 · 首页 / 动态 / 我的",15)};preview.Children.Add(card);stack.Children.Add(preview);
-        void Update(){foreach(var chip in chips)chip.IsEnabled=!backup.Bool("dynamicColor",true);if(dynamicColor.IsOn!=backup.Bool("dynamicColor",true))dynamicColor.IsOn=backup.Bool("dynamicColor",true);foreach(var (button,i) in chips.Select((x,i)=>(x,i)))button.BorderThickness=new(!dynamicColor.IsOn&&backup.Number("customColor")==i?2:0);card.Background=new SolidColorBrush(AppearanceColor(AppearancePort.Mix(AppearanceSeed(),Root.ActualTheme==ElementTheme.Dark?0xFF202020u:0xFFFAFAFAu,.2)));}
+        var preview=new StackPanel{Spacing=8};preview.Children.Add(Text("主题预览",16));card=new Border{Background=new SolidColorBrush(AppearanceColor(AppearancePort.Mix(AppearanceSeed(),0xFFFAFAFA,.15))),CornerRadius=new(12),Padding=new(16),Child=Text("推荐视频 · 首页 / 动态 / 我的",15)};preview.Children.Add(card);stack.Children.Add(preview);
+        void Update(){foreach(var chip in chips)chip.IsEnabled=!backup.Bool("dynamicColor",true);if(dynamicColor.IsOn!=backup.Bool("dynamicColor",true))dynamicColor.IsOn=backup.Bool("dynamicColor",true);foreach(var (button,i) in chips.Select((x,i)=>(x,i)))button.BorderThickness=new(!dynamicColor.IsOn&&backup.Number("customColor")==i?2:0);if(card is not null)card.Background=new SolidColorBrush(AppearanceColor(AppearancePort.Mix(AppearanceSeed(),Root.ActualTheme==ElementTheme.Dark?0xFF202020u:0xFFFAFAFAu,.2)));}
         dynamicColor.Toggled+=(_,_)=>{backup.Set("dynamicColor",dynamicColor.IsOn);_store.Save();Update();};Update();ShowPage(Scroller(stack));return Task.CompletedTask;
     }
     private int[]? _appliedNavigation;

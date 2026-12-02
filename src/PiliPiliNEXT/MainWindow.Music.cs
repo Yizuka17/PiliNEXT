@@ -48,7 +48,7 @@ public sealed partial class MainWindow
             context.RefreshHeader=Refresh;
             async Task Load(bool reset=false){if(ct.IsCancellationRequested||controller.Loading||(!reset&&!controller.HasMore))return;try{await controller.LoadAsync(ct,reset);if(!ct.IsCancellationRequested)Refresh();}catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested){more.Content="加载失败，点击重试";more.IsEnabled=true;}}}
             sort.Click+=async(_,_)=>{if(controller.Loading||ct.IsCancellationRequested)return;try{await controller.ChangeSortAsync(controller.Sort==ReplySort.Hot?ReplySort.Time:ReplySort.Hot,ct);if(!ct.IsCancellationRequested)Refresh();}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}};
-            more.Click+=async(_,_)=>await Load();comments.ContainerContentChanging+=(_,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=controller.Items.Count-2)_=Load();};await Load(true);
+            more.Click+=async(_,_)=>await Load();comments.ContainerContentChanging+=(sender,args)=>{if(!args.InRecycleQueue&&args.ItemIndex>=controller.Items.Count-2)_=Load();};await Load(true);
         }
         catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested){info.Children.Clear();info.Children.Add(Text(Friendly(ex)));info.Children.Add(AsyncButton("重试",()=>ShowMusicDetailAsync(id,false)));}}
     }

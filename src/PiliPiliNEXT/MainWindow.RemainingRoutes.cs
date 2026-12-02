@@ -30,7 +30,7 @@ public sealed partial class MainWindow
             }
             catch(OperationCanceledException){}catch(Exception ex){if(Current())status.Text=Friendly(ex);}finally{busy=false;if(Current()){refresh.IsEnabled=true;more.IsEnabled=hasMore;}}
         }
-        list.ItemClick+=async(_,e)=>{if(e.ClickedItem is StackPanel{Tag:LikePerson user}&&Current())await ShowUserAsync(user.Mid);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(_,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1)_=Load(false);};ShowPage(panel);await Load(true);
+        list.ItemClick+=async(_,e)=>{if(e.ClickedItem is StackPanel{Tag:LikePerson user}&&Current())await ShowUserAsync(user.Mid);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(sender,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1)_=Load(false);};ShowPage(panel);await Load(true);
     }
     private static string RouteDate(long stamp)=>stamp is >0 and <253402300799?DateTimeOffset.FromUnixTimeSeconds(stamp).ToLocalTime().ToString("yyyy-MM-dd HH:mm",CultureInfo.InvariantCulture):"";
     private async Task ShowBubbleAsync(long id,bool remember=true)
@@ -61,7 +61,7 @@ public sealed partial class MainWindow
         }
         categories.SelectionChanged+=async(_,_)=>{if(!populating&&categories.SelectedIndex>=0&&categories.SelectedIndex<categoryList.Length){category=categories.SelectedIndex==0?null:categoryList[categories.SelectedIndex].Id;await Load(true);}};
         sorts.SelectionChanged+=async(_,_)=>{if(!populating&&sorts.SelectedIndex>=0&&sorts.SelectedIndex<sortList.Length){sort=sortList[sorts.SelectedIndex].Id;await Load(true);}};
-        list.ItemClick+=async(_,e)=>{if(e.ClickedItem is StackPanel{Tag:BubblePost item}&&!ct.IsCancellationRequested)await ShowArticleAsync(item.Id);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(_,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1)_=Load(false);};ShowPage(panel);await Load(true);
+        list.ItemClick+=async(_,e)=>{if(e.ClickedItem is StackPanel{Tag:BubblePost item}&&!ct.IsCancellationRequested)await ShowArticleAsync(item.Id);};refresh.Click+=async(_,_)=>await Load(true);more.Click+=async(_,_)=>await Load(false);list.ContainerContentChanging+=(sender,e)=>{if(!e.InRecycleQueue&&e.ItemIndex==list.Items.Count-1)_=Load(false);};ShowPage(panel);await Load(true);
     }
     private async Task ShowMainRepliesAsync(long oid,int type,bool remember=true,Func<CancellationToken,Task<UIElement>>? headerFactory=null,string title="查看评论")
     {
@@ -77,14 +77,14 @@ public sealed partial class MainWindow
         async Task Load(bool reset=false){if(ct.IsCancellationRequested||controller.Loading||!reset&&(failed||!controller.HasMore))return;failed=false;try{await controller.LoadAsync(ct,reset);if(!ct.IsCancellationRequested)Update();}catch(OperationCanceledException){}catch(Exception){if(!ct.IsCancellationRequested){failed=true;more.Content="加载失败，点击重试";more.IsEnabled=true;}}}
         sort.Click+=async(_,_)=>{if(controller.Loading||ct.IsCancellationRequested)return;try{await controller.ChangeSortAsync(controller.Sort==ReplySort.Hot?ReplySort.Time:ReplySort.Hot,ct);if(!ct.IsCancellationRequested){failed=false;Update();}}catch(OperationCanceledException){}catch(Exception ex){Report(ex);}};
         async Task Extra(){if(headerFactory is null)return;try{var element=await headerFactory(ct);if(!ct.IsCancellationRequested)extra.Content=element;}catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)extra.Content=Text(Friendly(ex));}}
-        refresh.Click+=async(_,_)=>await Task.WhenAll(Extra(),Load(true));more.Click+=async(_,_)=>await Load(failed);list.ContainerContentChanging+=(_,e)=>{if(!e.InRecycleQueue&&e.ItemIndex>=controller.Items.Count-2)_=Load();};
+        refresh.Click+=async(_,_)=>await Task.WhenAll(Extra(),Load(true));more.Click+=async(_,_)=>await Load(failed);list.ContainerContentChanging+=(sender,e)=>{if(!e.InRecycleQueue&&e.ItemIndex>=controller.Items.Count-2)_=Load();};
         ShowPage(page);await Task.WhenAll(Extra(),Load(true));
     }
     private Task ShowMatchInfoAsync(long id,bool remember=true)=>ShowMainRepliesAsync(id,27,remember,async ct=>
     {
         var match=await _api.MatchDetailAsync(id,ct);ct.ThrowIfCancellationRequested();var panel=new StackPanel{Spacing=12,Padding=new(12)};panel.Children.Add(Text(match.Season,19));panel.Children.Add(Text(match.Stage+" · "+RouteDate(match.Start)+(match.Status==3?" 已结束":match.Status==2?" 进行中":""),13));
         var teams=new Grid{ColumnSpacing=8};teams.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});teams.ColumnDefinitions.Add(new(){Width=GridLength.Auto});teams.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
-        UIElement Side(MatchSide team){var row=new StackPanel{Spacing=6,HorizontalAlignment=HorizontalAlignment.Center};if(team.Logo.Length>0)row.Children.Add(new ViewportImage{Url=team.Logo,Width=64,Height=64,DecodeWidth=128});var label=Text(team.Name,14);label.TextAlignment=TextAlignment.Center;row.Children.Add(label);return row;}
+        FrameworkElement Side(MatchSide team){var row=new StackPanel{Spacing=6,HorizontalAlignment=HorizontalAlignment.Center};if(team.Logo.Length>0)row.Children.Add(new ViewportImage{Url=team.Logo,Width=64,Height=64,DecodeWidth=128});var label=Text(team.Name,14);label.TextAlignment=TextAlignment.Center;row.Children.Add(label);return row;}
         teams.Children.Add(Side(match.Home));var score=Text(match.Status==1?"VS":match.HomeScore+" : "+match.AwayScore,24);score.VerticalAlignment=VerticalAlignment.Center;Grid.SetColumn(score,1);teams.Children.Add(score);var away=Side(match.Away);Grid.SetColumn(away,2);teams.Children.Add(away);panel.Children.Add(teams);
         if(match.Room>0)panel.Children.Add(AsyncButton(match.Status==2?"观看直播":"直播间",()=>OpenVideoAsync(new("",0,"","","",0,"","",RoomId:match.Room))));
         if(match.Status!=2&&match.Playback.Length>0)panel.Children.Add(AsyncButton("观看回放",()=>OpenContentLinkAsync(match.Playback)));
