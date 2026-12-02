@@ -58,6 +58,14 @@ internal static class LiveChecks
         Check(privacy.Length==15&&privacy.First(x=>x.Key=="disable_following") is {Enabled:true,Reverse:true}&&privacy.First(x=>x.Key=="disable_following").Encode(false)==1&&privacy.First(x=>x.Key=="fav_video").Encode(false)==0&&privacy.First(x=>x.Key=="comic").Value is null,"source space privacy reverse switches and unknown fields");
         var topics=RecommendedTopicPolicy.Decode(JsonNode.Parse("""{"topic_items":[{"id":3,"name":"fixture","view":123,"discuss":4},{"id":0,"name":"invalid"}]}""")!);
         Check(topics is [{Id:3,Name:"fixture",Views:123,Discussions:4}],"source recommended topic model and invalid IDs");
+        var music=MusicPort.Detail(JsonNode.Parse("""{"music_title":"fixture","mv_bvid":"BVfixture","mv_cid":42,"origin_artist":"artist","wish_listen":true,"music_comment":{"oid":9},"hot_song_heat":{"song_heat":[{"date":2,"heat":20},{"date":1,"heat":10}]}}""")!,"3");
+        Check(music is {Title:"fixture",Wished:true,CommentType:47,CommentId:9,MusicVideo:{Cid:42}}&&music.Heat[0].Date==1,"source BGM detail and chronological heat");
+        Check(ContentRoute.Parse("https://music.bilibili.com/h5/music-detail?music_id=123") is {Kind:ContentRouteKind.MusicDetail,Id:"123"},"native music detail routing");
+        var ranking=MusicPort.Power(JsonNode.Parse("""{"level_info":[{"privilege_type":1,"name":"全部","member_total":3}],"rank_info":[{"mid":42,"nickname":"fixture","day":30}]}""")!);
+        Check(ranking.Levels is [{Id:1,Count:3}]&&ranking.Members is [{Mid:42,Day:30}],"source charging rank tiers and members");
+        var audioSource=new StreamSource("https://example.com/v.m4s","https://example.com/a.m4s","fixture",80,"avc",[],true, """<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet contentType="video"><Representation><BaseURL>https://example.com/v.m4s</BaseURL></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation><BaseURL>https://example.com/a.m4s</BaseURL><SegmentBase indexRange="10-20"/></Representation></AdaptationSet></Period></MPD>""");
+        var audioOnly=MusicPort.AudioOnly(audioSource);Check(audioOnly is {Video:"https://example.com/a.m4s",Audio:null}&&audioOnly.Manifest!.Contains("10-20")&&!audioOnly.Manifest.Contains("v.m4s")&&MusicPort.AudioOnly(audioSource with{Audio=null}) is null,"audio-only DASH retains segment index and removes video");
+        Check(MusicPort.NextPart(2,3,3,false)==0&&MusicPort.NextPart(0,3,3,true)==2&&MusicPort.NextPart(1,3,2,false)==1&&MusicPort.NextPart(2,3,1,false)==-1,"audio repeat and part boundaries");
         return failures;
     }
 }
