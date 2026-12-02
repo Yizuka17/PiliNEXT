@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.32.0; all route acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.33.0; all route acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -457,12 +457,13 @@
     },
     {
       "route": "/upowerRank",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source upower rank, privilege categories, rank users and charge link; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/spaceSetting",
@@ -523,12 +524,13 @@
     },
     {
       "route": "/musicDetail",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source BGM detail, wish, heat, MV, related video, music comment context and deep links; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/popularSeries",
@@ -550,12 +552,13 @@
     },
     {
       "route": "/audio",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "native single-player audio-only DASH, current video parts, speed/volume/seek/repeat and return to video; original listener gRPC queue and sleep timer not yet ported; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/mainReply",
@@ -617,21 +620,23 @@
     },
     {
       "route": "/videoWeb",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source web archive query with pubdate/click/stow, special/tid tags, total and page jumping; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/ssWeb",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source seasons_series_list directory, season/series archives, descending/ascending sort and page jumping; Windows and real service/visual acceptance pending"
     },
     {
       "route": "/memberGuard",
