@@ -44,3 +44,13 @@ public sealed partial class BiliClient
         await PostAsync("/x/space/privacy/batch/modify",fields.ToDictionary(x=>x.Key,x=>x.Value.ToString()),ct:ct);
     }
 }
+
+public sealed record RecommendedTopic(long Id,string Name,long Views,long Discussions);
+public static class RecommendedTopicPolicy
+{
+    public static RecommendedTopic[] Decode(JsonNode data)=>data["topic_items"].Items().OfType<JsonObject>().Take(25).Select(x=>new RecommendedTopic(x.Long("id"),x.Str("name"),Math.Max(0,x.Long("view")),Math.Max(0,x.Long("discuss")))).Where(x=>x.Id>0&&x.Name.Length>0).ToArray();
+}
+public sealed partial class BiliClient
+{
+    public async Task<RecommendedTopic[]> RecommendedTopicsAsync(CancellationToken ct)=>RecommendedTopicPolicy.Decode(await GetAsync("/x/topic/web/dynamic/rcmd",new(){["source"]="Web",["page_size"]="25",["web_location"]="333.1365"},ct:ct));
+}
