@@ -1101,6 +1101,23 @@
       "pending": [
         "Material FlexSchemeVariant palette fidelity, live system accent subscription, source preview/layout, drag reorder and other bar configurations, desktop font import/global scaling and display mode platform adaptation, source full stack trace logs deliberately not copied to avoid sensitive content; dynamic topic placement and real APIs"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/music/{controller,view}.dart; lib/pages/music/video/controller.dart; lib/http/music.dart; lib/models_new/music/{bgm_detail,bgm_recommend_list}.dart; lib/pages/audio/{controller,view}.dart; lib/plugin/pl_player/models/play_repeat.dart; lib/pages/member_upower_rank/{controller,view}.dart; lib/http/member.dart::upowerRank; lib/pages/member_video_web/{archive,season_series,base}/{view,controller}.dart; lib/http/member.dart::searchArchive,seasonSeriesWeb,seasonSeriesList; lib/utils/app_scheme.dart",
+      "target": "MusicPort.cs, MainWindow.Music.cs, MainWindow.Audio.cs, MainWindow.Player.cs, ContentRoute.cs, MainWindow.Article.cs, WebArchivePort.cs, MainWindow.WebArchive.cs, MainWindow.Member.cs, LiveChecks.cs",
+      "ported": [
+        "source BGM detail and related video endpoints, wish toggle, chronological heat graph, artist and MV navigation, reply controller with music page_type default 47, music detail deep links",
+        "single existing native player, derived audio-only MPD retaining audio index/initialization ranges, seek and rate/volume controls, current multipart list, repeat, play history, sponsor polling, cancel/return to video",
+        "source charging rank tiers and user rows, explicit external charge link",
+        "source web archive sort/category query and collection directory, paged season/series archives and jump-to-page"
+      ],
+      "validation": [
+        "eight new core fixture groups not executed; no actual account mutation or playback performed"
+      ],
+      "pending": [
+        "audio listener gRPC playlist, cross-video queues, sleep timer, SMTC parity, remote audio compatibility, exact source visuals/interaction, sponsor manual prompt in audio view, all Windows compilation/real API tests; web list layout and auto-pagination differ from source"
+      ]
     }
   ]
 }
