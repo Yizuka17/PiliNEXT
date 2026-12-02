@@ -106,7 +106,7 @@ public sealed partial class MainWindow : Window
         var mode=(int)_store.Backup.Number("themeMode",2);
         var requested=mode==0?ElementTheme.Light:mode==1?ElementTheme.Dark:ElementTheme.Default;
         if(Root.RequestedTheme != requested)Root.RequestedTheme=requested;
-        ApplyThemePalette();ApplyNavigationOrder();
+        ApplyThemePalette();ApplyNavigationOrder();ApplyAppTypography();
         var theme=Root.ActualTheme;
         var dark=theme==ElementTheme.Dark;
         TitleIcon.Source=new BitmapImage(new Uri($"ms-appx:///Assets/{(dark?"AppIconDark":"AppIcon")}.png"));
@@ -365,7 +365,7 @@ public sealed partial class MainWindow : Window
         _=>"操作未完成，请重试。"
     };
     private void Tip(string text){if(_closed)return;Notice.Severity=InfoBarSeverity.Informational;Notice.Message=text;Notice.IsOpen=true;}
-    private static TextBlock Text(string text,double size=14)=>new(){Text=text,FontSize=size,TextWrapping=TextWrapping.Wrap};
+    private static TextBlock Text(string text,double size=14){var label=new TextBlock{Text=text,FontSize=size,TextWrapping=TextWrapping.Wrap};if(_appTypography!=new FontPreference("",3,1))ApplyTextTypography(label);return label;}
     private static Button ActionButton(string label,Action action)
     {var b=new Button{Content=label};b.Click+=(_,_)=>action();return b;}
     private static Button AsyncButton(string label,Func<Task> action)
