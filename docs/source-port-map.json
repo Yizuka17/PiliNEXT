@@ -1007,6 +1007,51 @@
       "pending": [
         "source exact popup and bottom composer placement, rich inline draft display, rank medal presentation, shield user names and precise server remove type verification, report actions, gift/medal selectors, room entry/reconnect and all Windows tests; member navigation currently closes player consistent with existing port, not full upstream backstack"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/live_room/controller.dart::onInit,startLiveMsg,onMessage,reportSC; lib/http/video.dart::roomEntryAction; lib/http/live.dart::liveDmReport,superChatReport; lib/common/widgets/dialog/report.dart::liveDanmakuReport; lib/pages/video/widgets/header_control.dart::reportLiveDanmaku",
+      "target": "LiveInteraction.cs, LiveRoom.cs, LiveRich.cs, MainWindow.Live.cs, MainWindow.LiveInteraction.cs, Controls/LiveMessageView.cs, MainWindow.xaml.cs, LiveChecks.cs",
+      "ported": [
+        "entry action only with heartbeat account and history not paused; source report reason IDs and form fields, explicit report confirmation, report credentials excluded from serialized copy",
+        "bounded reconnect with refreshed token, canceled on room change, hidden UI timer stopped and resumed on restore"
+      ],
+      "validation": [
+        "two new core fixture groups, not executed; no actual account write or websocket validation"
+      ],
+      "pending": [
+        "source exact reconnect behavior, retry timing and history/account switching, report UI and real service acceptance; medal wall, guard and rank details not finished"
+      ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/http/sponsor_block.dart::voteOnSponsorTime,viewedVideoSponsorTime,postSkipSegments,uptimeStatus,userInfo; lib/pages/sponsor_block/view.dart; lib/pages/sponsor_block/block_mixin.dart::showSBDetail,_showVoteDialog,_showCategoryDialog; lib/models/common/sponsor_block/{segment_type,action_type}.dart",
+      "target": "SponsorContribution.cs, SponsorBlock.cs, MainWindow.SponsorContribution.cs, MainWindow.SponsorBlock.cs, MainWindow.Player.cs, MainWindow.SettingsPort.cs, VideoTimelineChecks.cs",
+      "ported": [
+        "source per-category action validation and payload, user ID generated separately from Bilibili account, explicit segment submit/vote/category edit, server status/statistics and editable RGB colors, optional view tracking",
+        "no Bilibili cookies, HTTPS with bounded response, no automatic redirect; tracking disabled by default unless enabled/imported"
+      ],
+      "validation": [
+        "three core fixture groups not executed; real API and player UI untested"
+      ],
+      "pending": [
+        "source full multi-segment editor, source vote and color picker geometry, exact skip/mute action semantics, offline cached segments, YouTube association and PGC variants"
+      ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/search_trending/{controller,view}.dart; lib/http/search.dart::searchTrending; lib/models_new/search/search_trending/{data,list}.dart; lib/pages/member_search/{controller,view}.dart; child/controller.dart; lib/http/member.dart::searchArchive,dynSearch; lib/pages/settings_search/view.dart",
+      "target": "SourceSearch.cs, MainWindow.SourceSearch.cs, MainWindow.Member.cs, MainWindow.SourcePort.cs, MainWindow.SettingsPort.cs, LiveChecks.cs",
+      "ported": [
+        "ranked hot search including pinned top_list and icon metadata, refresh and search routing; member video and dynamic search with counts, pagination and stale request cancellation",
+        "settings search uses implemented native setting controls and preserves bound save/apply handlers"
+      ],
+      "validation": [
+        "two core fixture groups added, not executed; source route, real server, layout and interaction checks pending"
+      ],
+      "pending": [
+        "source trending banner and scrolling header motion, source gRPC member archive rather than current source web alternative, full settings index of as-yet-unported controls, precise responsive layout and Windows verification"
+      ]
     }
   ]
 }
