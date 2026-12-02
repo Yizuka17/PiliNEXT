@@ -25,7 +25,7 @@ public static class RemainingRoutes
     {
         var v=data["vote_info"]??data;var options=v["options"].Items().OfType<JsonObject>().Take(20).Select(x=>new VoteOptionDraft(x.Str("opt_desc"),Json.ImageUrl(x.Str("img_url")))).ToArray();
         var end=v.Long("end_time");if(end<=0||end>=253402300799)throw new FormatException("投票时间无效");
-        return new(v.Str("title"),v.Str("desc"),options.FirstOrDefault()?.Image.Length>0?1:0,(int)v.Long("choice_cnt",1),DateTimeOffset.FromUnixTimeSeconds(end),options,v.Long("vote_id") is >0 and var id?id:null);
+        return new(v.Str("title"),v.Str("desc"),options.FirstOrDefault() is {Image.Length:>0}?1:0,(int)v.Long("choice_cnt",1),DateTimeOffset.FromUnixTimeSeconds(end),options,v.Long("vote_id")>0?v.Long("vote_id"):null);
     }
     public static JsonObject VotePayload(VoteDraft vote,long mid,DateTimeOffset now)
     {
