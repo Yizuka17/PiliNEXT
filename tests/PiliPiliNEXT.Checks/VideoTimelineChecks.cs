@@ -36,6 +36,16 @@ internal static class VideoTimelineChecks
         Check(sponsorDraft.Str("videoID")=="BVfixture"&&sponsorDraft.Str("cid")=="42"&&sponsorDraft["segments"]?.AsArray()[0].Str("category")=="sponsor","source sponsor submission payload");
         Check(SponsorBlock.ValidDraft(new(4,5,5,"poi"),120)&&!SponsorBlock.ValidDraft(new(4,5,6,"skip"),120)&&!SponsorBlock.ValidDraft(new(0,20,10,"skip"),120),"source sponsor category action constraints");
         Check(SponsorBlock.ValidUserId("01234567890123456789012345678901")&&!SponsorBlock.ValidUserId("not-an-id"),"source sponsor independent user ID validation");
+        var peer=System.Net.IPAddress.Parse("192.168.1.23");
+        var location=DlnaProtocol.Location("HTTP/1.1 200 OK\r\nLOCATION: http://192.168.1.23:8080/description.xml\r\n\r\n",peer);
+        Check(location is not null&&DlnaProtocol.Location("HTTP/1.1 200 OK\r\nLOCATION: http://192.168.1.24/description.xml\r\n",peer) is null&&DlnaProtocol.Location("HTTP/1.1 200 OK\r\nLOCATION: http://127.0.0.1/\r\n",peer) is null,"DLNA SSDP location peer validation");
+        var renderer=DlnaProtocol.ParseDevice("""<root xmlns="urn:schemas-upnp-org:device-1-0"><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>Fixture TV</friendlyName><UDN>uuid:fixture</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av/control</controlURL></service></serviceList></device></root>""",location!,peer);
+        Check(renderer is {Name:"Fixture TV",Key:"uuid:fixture"}&&renderer.Control.AbsoluteUri=="http://192.168.1.23:8080/av/control","DLNA renderer description and relative AVTransport control URL");
+        var media=DlnaProtocol.DecodeMedia(JsonNode.Parse("""{"durl":[{"url":"https://example.com/video.mp4?a=1&b=2"}]}""")!,"A & B");
+        var envelope=DlnaProtocol.Envelope(renderer!.Service,"SetAVTransportURI",("CurrentURI",media.Url),("CurrentURIMetaData",DlnaProtocol.Metadata(media)));
+        var soap=System.Xml.Linq.XDocument.Parse(envelope);
+        Check(soap.Descendants().First(x=>x.Name.LocalName=="CurrentURI").Value==media.Url&&System.Xml.Linq.XDocument.Parse(soap.Descendants().First(x=>x.Name.LocalName=="CurrentURIMetaData").Value).Descendants().Any(x=>x.Name.LocalName=="title"&&x.Value=="A & B"),"DLNA SOAP and nested metadata escaping");
+        Check(!DlnaProtocol.MediaUrl("file:///private/movie.mp4")&&!DlnaProtocol.IsLocal(System.Net.IPAddress.Loopback),"DLNA local endpoint and media validation");
         return failures;
     }
 }
