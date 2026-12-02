@@ -50,7 +50,7 @@ public sealed partial class BiliClient
     }
     public async Task LiveReportAsync(long room,LiveEvent item,int reason,CancellationToken ct)
     {
-        if(Incognito||!HasMainAccount||room<=0||item.Mid<=0||item.Report is not {} report||!LiveReports.Reasons.TryGetValue(reason,out var label))throw new InvalidOperationException("举报信息不完整或未登录。");
+        if(Incognito||!HasMainAccount||room<=0||item.Mid<=0||!LiveReports.CanReport(item)||!LiveReports.Reasons.TryGetValue(reason,out var label))throw new InvalidOperationException("举报信息不完整或未登录。");
         ct.ThrowIfCancellationRequested();
         var form=LiveReports.Fields(room,item,reason,label);
         await PostAsync(LiveBase+(item.Paid is null?"/xlive/web-ucenter/v1/dMReport/Report":"/av/v1/SuperChat/report"),form,ct:ct);
