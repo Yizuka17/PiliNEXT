@@ -3,8 +3,8 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries><XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" /></ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Light"><SolidColorBrush x:Key="PiliVipBrush" Color="#FFFF6699"/><SolidColorBrush x:Key="PiliCardBrush" Color="#FFF9F0EB"/><SolidColorBrush x:Key="PiliSelectedBrush" Color="#FFFBDCC4"/><SolidColorBrush x:Key="PiliMutedBrush" Color="#FF85786F"/></ResourceDictionary>
-        <ResourceDictionary x:Key="Dark"><SolidColorBrush x:Key="PiliVipBrush" Color="#FFD44E7D"/><SolidColorBrush x:Key="PiliCardBrush" Color="#FF2B2522"/><SolidColorBrush x:Key="PiliSelectedBrush" Color="#FF574132"/><SolidColorBrush x:Key="PiliMutedBrush" Color="#FFC1B4AB"/></ResourceDictionary>
+        <ResourceDictionary x:Key="Light"><SolidColorBrush x:Key="PiliPrimaryBrush" Color="#FF356D49"/><SolidColorBrush x:Key="PiliVipBrush" Color="#FFFF6699"/><SolidColorBrush x:Key="PiliCardBrush" Color="#FFF9F0EB"/><SolidColorBrush x:Key="PiliSelectedBrush" Color="#FFFBDCC4"/><SolidColorBrush x:Key="PiliMutedBrush" Color="#FF85786F"/></ResourceDictionary>
+        <ResourceDictionary x:Key="Dark"><SolidColorBrush x:Key="PiliPrimaryBrush" Color="#FF9DE0B2"/><SolidColorBrush x:Key="PiliVipBrush" Color="#FFD44E7D"/><SolidColorBrush x:Key="PiliCardBrush" Color="#FF2B2522"/><SolidColorBrush x:Key="PiliSelectedBrush" Color="#FF574132"/><SolidColorBrush x:Key="PiliMutedBrush" Color="#FFC1B4AB"/></ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
       <FontFamily x:Key="PiliMaterialIcons">ms-appx:///Assets/Fonts/MaterialIcons-Regular.otf#Material Icons</FontFamily>
       <FontFamily x:Key="PiliDigitalNumbers">ms-appx:///Assets/Fonts/digital_id_num.ttf#REEJI-BigRuixianGB1.0 Bold</FontFamily>
@@ -30,9 +30,9 @@
       <Style x:Key="PiliTab" TargetType="ToggleButton">
         <Setter Property="MinWidth" Value="64"/><Setter Property="Height" Value="48"/><Setter Property="FontSize" Value="15"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Grid Background="Transparent">
-          <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal"/><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="TabText.Opacity" Value=".7"/></VisualState.Setters></VisualState><VisualState x:Name="Pressed"/><VisualState x:Name="Checked"><VisualState.Setters><Setter Target="TabLine.Visibility" Value="Visible"/><Setter Target="TabText.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}"/><Setter Target="TabText.FontWeight" Value="SemiBold"/></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups>
+          <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal"/><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="TabText.Opacity" Value=".7"/></VisualState.Setters></VisualState><VisualState x:Name="Pressed"/><VisualState x:Name="Checked"><VisualState.Setters><Setter Target="TabLine.Visibility" Value="Visible"/><Setter Target="TabText.Foreground" Value="{ThemeResource PiliPrimaryBrush}"/><Setter Target="TabText.FontWeight" Value="SemiBold"/></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups>
           <TextBlock x:Name="TabText" Text="{TemplateBinding Content}" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-          <Border x:Name="TabLine" Visibility="Collapsed" Width="32" Height="3" CornerRadius="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{ThemeResource AccentTextFillColorPrimaryBrush}" Margin="0,0,0,3"/>
+          <Border x:Name="TabLine" Visibility="Collapsed" Width="32" Height="3" CornerRadius="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{ThemeResource PiliPrimaryBrush}" Margin="0,0,0,3"/>
         </Grid></ControlTemplate></Setter.Value></Setter>
       </Style>
     </ResourceDictionary>
