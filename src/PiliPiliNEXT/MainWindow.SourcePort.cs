@@ -59,7 +59,7 @@ public sealed partial class MainWindow
         page.SizeChanged+=(_,_)=>Reflow();
         _defaultSearchTerm="";SearchBox.PlaceholderText="搜索视频或粘贴 BV 号";SearchBox.ItemsSource=null;SearchBox.Text="";
         BuildSearchHistory(history);
-        var trending=new Grid{ColumnSpacing=12,RowSpacing=2};if(_store.Backup.Bool("enableHotKey",true)){words.Children.Add(Text("大家都在搜",18));words.Children.Add(trending);}
+        var trending=new Grid{ColumnSpacing=12,RowSpacing=2};if(_store.Backup.Bool("enableHotKey",true)){var hotHeader=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};hotHeader.Children.Add(Text("大家都在搜",18));hotHeader.Children.Add(AsyncButton("热搜榜",()=>ShowTrendingPageAsync()));words.Children.Add(hotHeader);words.Children.Add(trending);}
         var discovery=new Grid{ColumnSpacing=12,RowSpacing=2};if(_store.Backup.Bool("enableSearchRcmd",true)){words.Children.Add(Text("搜索发现",18));words.Children.Add(discovery);}
         ShowPage(Scroller(page));SearchBox.Focus(FocusState.Programmatic);
         if(_store.Backup.Bool("enableSearchWord"))_=PopulateDefaultSearchAsync(ct);
