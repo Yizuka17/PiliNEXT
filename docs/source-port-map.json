@@ -1083,6 +1083,24 @@
       "pending": [
         "exact source list/grid/card layout and entry conditions, source follow item controls, birthday picker visual parity, real API and native UI tests; original desktop uploads selected image without mobile-only crop; desktop preview added before upload"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/setting/pages/{color_select,bar_set,logs}.dart; lib/models/common/theme/theme_color_type.dart; lib/models/common/nav_bar_config.dart; lib/pages/main/controller.dart::setNavBarConfig; lib/pages/space_setting/{view,controller}.dart; lib/models_new/space_setting/privacy.dart; lib/http/user.dart::spaceSetting,spaceSettingMod; lib/pages/dynamics_topic_rcmd/{view,controller}.dart; lib/models_new/dynamic/dyn_topic_top/topic_item.dart; lib/http/dynamics.dart::dynTopicRcmd",
+      "target": "AppearancePort.cs, MainWindow.AppearancePort.cs, MainWindow.xaml.cs, MainWindow.SourcePort.cs, MainWindow.SettingsPort.cs, App.xaml, MainWindow.Topic.cs, MainWindow.Dynamics.cs, LiveChecks.cs",
+      "ported": [
+        "19 source preset colors and source customColor/dynamicColor/themeMode preferences; WinUI theme dictionary tint on card, selected, primary and muted resources; native RGB picker",
+        "navBarSort order and enabled destinations, startup defaultHomePage fallback, current rail and bottom native controls reused",
+        "all 15 source privacy fields with reverse flags; explicit user save and account checks; no write of unavailable fields",
+        "local diagnostic opt-in/source enableLog with bounded sanitized timestamp/type/HResult/method, copy and clear, issue link",
+        "source recommended topics read, refresh and tap-through to existing native topic route"
+      ],
+      "validation": [
+        "four offline fixture groups added; Windows build and tests not run, no actual privacy setting writes"
+      ],
+      "pending": [
+        "Material FlexSchemeVariant palette fidelity, live system accent subscription, source preview/layout, drag reorder and other bar configurations, desktop font import/global scaling and display mode platform adaptation, source full stack trace logs deliberately not copied to avoid sensitive content; dynamic topic placement and real APIs"
+      ]
     }
   ]
 }
