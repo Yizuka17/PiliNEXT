@@ -45,6 +45,12 @@ internal static class LiveChecks
         Check(trending.Length==3&&trending[0] is {Pinned:true,Name:"置顶"}&&trending[1] is {Pinned:false,Live:true}&&trending[2].Reason=="热点 事件","source trending pinned ordering and metadata");
         var memberPage=SourceSearch.Videos(JsonNode.Parse("""{"list":{"vlist":[{"bvid":"BVfixture","title":"测试"}]},"page":{"count":21}}""")!,1);
         Check(memberPage.Items.Length==1&&memberPage.Total==21&&memberPage.HasMore,"member search pagination total");
+        var guards=MemberExtras.Guards(JsonNode.Parse("""{"guard_top_list":[{"uid":42,"username":"fixture","face":"https://i0.hdslb.com/a.png","guard_level":1}],"has_more":1}""")!);
+        Check(guards is {HasMore:true,Items:[{Mid:42,Level:1}]}&&guards.Items[0].Pendant.EndsWith("a454275dea465ac15a03f121f0d7edaf96e30bcf.png"),"source guard list and pendant level");
+        var collection=MemberExtras.Collection(JsonNode.Parse("""{"list":{"id":9,"name":"文集","articles_count":2},"author":{"mid":42,"name":"作者"},"articles":[{"id":1,"title":"旧专栏","stats":{"view":10}},{"id":2,"dyn_id_str":"123456789012345","title":"新专栏"}]}""")!,9);
+        Check(collection is {Id:9,Mid:42,Articles:[{Id:1,Views:10},{DynamicId:"123456789012345"}]},"source article collection preserves read/opus targets");
+        Check(ContentRoute.Parse("https://www.bilibili.com/read/mobile-readlist/rl9") is {Kind:ContentRouteKind.ArticleCollection,Id:"9"},"native collection URL dispatch");
+        Check(MemberExtras.ValidProfileField("uname","fixture")&&!MemberExtras.ValidProfileField("uname",new string('a',17))&&MemberExtras.ValidProfileField("sign","")&&MemberExtras.ValidProfileField("sex","2")&&!MemberExtras.ValidProfileField("sex","3")&&MemberExtras.ValidProfileField("birthday","2000-02-29")&&!MemberExtras.ValidProfileField("birthday","2001-02-29"),"source profile length, enum and date constraints");
         return failures;
     }
 }
