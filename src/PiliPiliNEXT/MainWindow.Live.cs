@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         var room=_liveRoom;var account=_store.Backup.Mid();_liveShield=LiveShield.Empty;var accountGeneration=++_liveAccountGeneration;var events=Channel.CreateBounded<LiveEvent>(new BoundedChannelOptions(512){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true,SingleWriter=false});_liveEvents=events;
         LiveStatus.Text="正在连接弹幕…";
         _liveTimer??=DispatcherQueue.CreateTimer();
-        _liveTimer.Stop();_liveTimer.Interval=TimeSpan.FromMilliseconds(200);_liveTimer.Tick-=LiveTick;_liveTimer.Tick+=LiveTick;_liveTimer.Start();
+        _liveTimer.Stop();_liveTimer.Interval=TimeSpan.FromMilliseconds(200);_liveTimer.Tick-=LiveTick;_liveTimer.Tick+=LiveTick;if(!_isHidden)_liveTimer.Start();
         _=Receive();
         async Task Receive()
         {
