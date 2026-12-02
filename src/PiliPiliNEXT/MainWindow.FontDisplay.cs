@@ -23,7 +23,7 @@ public sealed partial class MainWindow
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBlock,OriginalTextStyle> OriginalText=new();
     private static void ApplyTextTypography(TextBlock text)
     {
-        var original=OriginalText.GetValue(text,t=>new(t.FontFamily,t.FontSize,t.FontWeight));
+        var original=OriginalText.GetValue(text,t=>new(t.FontFamily??new FontFamily("XamlAutoFontFamily"),t.FontSize,t.FontWeight));
         var font=original.Family.Source;
         if(font.Contains("ms-appx:",StringComparison.OrdinalIgnoreCase)||font.Contains("Symbol",StringComparison.OrdinalIgnoreCase)||font.Contains("Icons",StringComparison.OrdinalIgnoreCase)||font.Contains("Awesome",StringComparison.OrdinalIgnoreCase))return;
         text.FontFamily=_appTypography.Family.Length>0?new FontFamily(_appTypography.Family):original.Family;
