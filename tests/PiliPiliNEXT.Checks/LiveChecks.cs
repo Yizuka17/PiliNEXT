@@ -71,6 +71,18 @@ internal static class LiveChecks
         var collections=WebArchivePort.Collections(JsonNode.Parse("""{"items_lists":{"page":{"total":2},"seasons_list":[{"meta":{"season_id":3,"name":"合集","total":9}}],"series_list":[{"meta":{"series_id":4,"name":"系列","total":6}}]}}""")!);
         Check(collections is {Total:2,Items:[{Id:3,Season:true},{Id:4,Season:false}]},"source season and series directory decoding");
         Check(WebArchivePort.Decode(JsonNode.Parse("""{"archives":[{"aid":4,"title":"fixture"}],"page":{"total":9}}""")!,true) is {Total:9,Items:[{Aid:4}]},"source collection archive page");
+        var likedUsers=RemainingRoutes.Likes(JsonNode.Parse("""{"card":{"business":"评论","title":"fixture"},"page":{"is_end":false},"items":[{"user":{"mid":42,"nickname":"test"},"like_time":100}]}""")!);
+        Check(likedUsers is {Business:"评论",HasMore:true,Users:[{Mid:42,Time:100}]},"source like detail cursor data");
+        var bubble=RemainingRoutes.Bubble(JsonNode.Parse("""{"base_info":{"tribe_info":{"title":"fixture"}},"category":{"category_list":[{"id":"1","name":"全部"}]},"sort_info":{"show_sort":true,"cur_sort_type":2,"sort_items":[{"sort_type":2,"text":"最新"}]},"content":{"dyn_list":[{"dyn_id":"123","title":"帖子","meta":{"author":"test","reply_count":"2"}}]}}""")!);
+        Check(bubble is {Title:"fixture",CurrentSort:2,Categories:[{Id:"1"}],Posts:[{Id:"123",Replies:"2"}]},"source bubble categories, sort and posts");
+        var matchFixture=RemainingRoutes.Match(JsonNode.Parse("""{"contest":{"contest_status":3,"home_score":2,"away_score":1,"season":{"title":"fixture"},"home_team":{"title":"A"},"away_team":{"title":"B"}}}""")!,9);
+        Check(matchFixture is {Id:9,Status:3,HomeScore:2,AwayScore:1,Home:{Name:"A"},Away:{Name:"B"}},"source match score and teams");
+        Check(ContentRoute.Parse("https://www.bilibili.com/bubble/home/1") is {Kind:ContentRouteKind.Bubble,Id:"1"}&&ContentRoute.Parse("https://www.bilibili.com/match/data/detail/42") is {Kind:ContentRouteKind.Match,Id:"42"},"native match and bubble deep links");
+        var voteNow=DateTimeOffset.FromUnixTimeSeconds(1700000000);
+        var voteDraft=new VoteDraft("fixture","",0,1,voteNow.AddDays(1),[new("A"),new("B")]);var votePayload=RemainingRoutes.VotePayload(voteDraft,42,voteNow);
+        Check(votePayload["vote_info"].Long("duration")==86400&&votePayload["vote_info"].Long("vote_publisher")==42&&votePayload["vote_info"]?["options"].Items().Count()==2,"source vote creation payload");
+        var voteContent=DynamicPublishing.Contents(new DynamicDraft("我发起了一个投票 fixture ","",false,0,null,new Dictionary<string,long>(),new HashSet<string>(),99,"fixture"));
+        Check(voteContent.Items().Any(x=>x.Long("type")==4&&x.Str("raw_text")=="fixture"&&x.Str("biz_id")=="99"),"source dynamic rich text vote type 4");
         return failures;
     }
 }
