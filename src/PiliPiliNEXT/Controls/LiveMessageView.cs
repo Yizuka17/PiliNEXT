@@ -24,7 +24,7 @@ public sealed class LiveMessageView:UserControl
             var body=new StackPanel{Spacing=6,Padding=new(8)};
             var top=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};
             if(paid.Face.Length>0)top.Children.Add(new ViewportImage{Url=paid.Face,Width=32,Height=32,DecodeWidth=64,CornerRadius=new(16)});
-            var names=new StackPanel{Spacing=2};var nameButton=new Button{Content=item.Name,Foreground=Brush(0xFF172335),FontSize=13,Padding=new(0),BorderThickness=new(0),Background=new SolidColorBrush(Windows.UI.Colors.Transparent)};nameButton.Click+=(_,_)=>SenderRequested?.Invoke(this,item);names.Children.Add(nameButton);
+            var names=new StackPanel{Spacing=2};var nameButton=new Button{Content=item.Name,Foreground=Brush(0xFF172335),FontSize=13,Padding=new(0),BorderThickness=new(0),Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)};nameButton.Click+=(_,_)=>SenderRequested?.Invoke(this,item);names.Children.Add(nameButton);
             names.Children.Add(new TextBlock{Text="CN¥ "+paid.Price,Foreground=Brush(paid.PriceColor),FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,FontSize=12});top.Children.Add(names);
             if(ShowMedal&&item.Medal is {} medal)top.Children.Add(MedalBadge(medal));body.Children.Add(top);
             var message=new Border{Background=Brush(paid.Bottom),CornerRadius=new(5),Padding=new(8),Child=new TextBlock{Text=item.Text,Foreground=Brush(paid.FontColor),TextWrapping=TextWrapping.Wrap,FontSize=14}};body.Children.Add(message);
