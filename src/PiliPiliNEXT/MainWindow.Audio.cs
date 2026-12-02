@@ -26,7 +26,7 @@ public sealed partial class MainWindow
         var back=new Button{Content="返回视频"};header.Children.Add(back);header.Children.Add(Text("音频播放",20));
         var cover=new ViewportImage{Url=details.Card.Cover,DecodeWidth=640,CornerRadius=new(12),MaxWidth=380,MaxHeight=380,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch};
         Grid.SetRow(cover,1);page.Children.Add(cover);
-        var panel=new StackPanel{Spacing=12,VerticalAlignment=VerticalAlignment.Center,Padding=new(8)};Grid.SetRow(panel,1);Grid.SetColumn(panel,1);page.Children.Add(panel);
+        var panel=new StackPanel{Spacing=12,VerticalAlignment=VerticalAlignment.Center,Padding=new(8)};var controls=Scroller(panel);Grid.SetRow(controls,1);Grid.SetColumn(controls,1);page.Children.Add(controls);
         var title=Text(details.Card.Title,20);panel.Children.Add(title);panel.Children.Add(Text(details.Card.Owner,14));var status=Text("准备音轨…",13);panel.Children.Add(status);
         var seek=new Slider{Minimum=0,Maximum=1,StepFrequency=1};panel.Children.Add(seek);var time=Text("0:00 / 0:00",13);panel.Children.Add(time);
         var transport=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8};panel.Children.Add(transport);var previous=new Button{Content="上一首"};var play=new Button{Content="暂停"};var next=new Button{Content="下一首"};transport.Children.Add(previous);transport.Children.Add(play);transport.Children.Add(next);
@@ -34,7 +34,7 @@ public sealed partial class MainWindow
         var speed=new ComboBox{Header="倍速",ItemsSource=SourceSettings.Speeds(_store.Backup).ToArray(),HorizontalAlignment=HorizontalAlignment.Stretch};speed.SelectedItem=_playback.Player.PlaybackSession.PlaybackRate;panel.Children.Add(speed);
         var volume=new Slider{Header="音量",Minimum=0,Maximum=100,Value=_playback.Player.Volume*100};panel.Children.Add(volume);
         var parts=new ListView{ItemsSource=details.Parts,DisplayMemberPath="Title",IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.Single,MaxHeight=180,Header="播放列表"};panel.Children.Add(parts);
-        void Layout(){var narrow=page.ActualWidth<720;page.ColumnDefinitions[1].Width=narrow?new(0):new(1,GridUnitType.Star);page.RowDefinitions[1].Height=new(narrow?.36:1,GridUnitType.Star);page.RowDefinitions[2].Height=narrow?new(.64,GridUnitType.Star):new(0);Grid.SetColumn(panel,narrow?0:1);Grid.SetRow(panel,narrow?2:1);}
+        void Layout(){var narrow=page.ActualWidth<720;page.ColumnDefinitions[1].Width=narrow?new(0):new(1,GridUnitType.Star);page.RowDefinitions[1].Height=new(narrow?.36:1,GridUnitType.Star);page.RowDefinitions[2].Height=narrow?new(.64,GridUnitType.Star):new(0);Grid.SetColumn(controls,narrow?0:1);Grid.SetRow(controls,narrow?2:1);}
         var closed=false;var busy=false;var syncing=false;var pendingPosition=initialPosition;int operations=0;
         bool Current()=>!closed&&!_closed&&!token.IsCancellationRequested&&ReferenceEquals(details,_details)&&ReferenceEquals(PlayerSubPage.Content,page);
         int Index()=>details.Parts.FindIndex(x=>x.Cid==_cid);
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         }
         async Task Move(bool prev,bool ended=false)
         {
-            if(!Current()||busy)return;var repeat=mode.SelectedIndex;
+            if(!Current()||busy)return;var repeat=mode.SelectedIndex;if(!ended&&repeat==2)repeat=1;
             if(ended&&repeat==0)return;
             var target=MusicPort.NextPart(Index(),details.Parts.Count,repeat,prev);
             if(target<0){if(!ended)Tip(prev?"已经是第一集":"已经是最后一集");return;}
@@ -89,6 +89,6 @@ public sealed partial class MainWindow
         previous.Click+=async(_,_)=>await Move(true);next.Click+=async(_,_)=>await Move(false);parts.ItemClick+=async(_,e)=>{if(e.ClickedItem is VideoPart part&&part.Cid!=_cid)await Select(details.Parts.IndexOf(part));};
         back.Click+=async(_,_)=>await Restore();page.SizeChanged+=(_,_)=>Layout();page.Unloaded+=(_,_)=>Abort();
         _audioPageActive=true;_abortAudioPage=Abort;_closePlayerSubPage=()=>{_=Restore();};_updateAudioPage=Update;_advanceAudioPage=()=>Move(false,true);
-        PlayerSubPage.Content=page;PlayerSubPage.Visibility=Visibility.Visible;Layout();await Select(Index(),true);
+        PlayerSubPage.Content=page;PlayerSubPage.Visibility=Visibility.Visible;Layout();await Select(Math.Max(0,Index()),true);
     }
 }
