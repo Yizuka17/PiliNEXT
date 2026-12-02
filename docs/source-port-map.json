@@ -1052,6 +1052,21 @@
       "pending": [
         "source trending banner and scrolling header motion, source gRPC member archive rather than current source web alternative, full settings index of as-yet-unported controls, precise responsive layout and Windows verification"
       ]
+    },
+    {
+      "status": "functional port; verification pending",
+      "source": "lib/pages/video/controller.dart::onCast; lib/http/video.dart::tvPlayUrl; lib/models/video/play/url.dart::Durl.playUrls; lib/pages/dlna/view.dart::_onSearch,dispose,_buildBody; dlna_dart",
+      "target": "Dlna.cs, MainWindow.Dlna.cs, MainWindow.Player.cs, VideoTimelineChecks.cs",
+      "ported": [
+        "TV playurl with video-role access key and app signature, UGC/PGC object IDs, first direct durl plus backup URLs; source 20-second discovery window, device list, rescan and switch with previous pause",
+        "native SSDP and UPnP AVTransport SetAVTransportURI/Play/Pause, bounded XML and HTTP, no cookies to renderer, private IPv4 literal same-peer endpoints only, cancel on player/source change"
+      ],
+      "validation": [
+        "four offline fixture checks added, not run; no actual casting or Windows compilation"
+      ],
+      "pending": [
+        "source CDN selection parity, renderer compatibility including IPv6/hostname devices and multiple adapters, actual TV play, source exact visuals; MPV separate refactor"
+      ]
     }
   ]
 }
