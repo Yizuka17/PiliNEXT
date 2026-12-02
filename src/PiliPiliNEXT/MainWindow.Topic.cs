@@ -24,6 +24,29 @@ public sealed partial class MainWindow
         internal List<PgcOption> Sorts=[];
     }
     private TopicRouteState? _activeTopic;
+    private async Task ShowRecommendedTopicsAsync(bool remember=true)
+    {
+        BeginSourceRoute("话题",remember);_restoreSourcePage=()=>ShowRecommendedTopicsAsync(false);var ct=_pageLoad.Token;
+        var panel=MemberExtraPage("话题",out var status,out var refresh,out var list,out var more);more.Visibility=Visibility.Collapsed;var loading=false;
+        async Task Load()
+        {
+            if(loading||ct.IsCancellationRequested)return;loading=true;refresh.IsEnabled=false;status.Text="加载中…";
+            try
+            {
+                var data=await _api.RecommendedTopicsAsync(ct);ct.ThrowIfCancellationRequested();list.Items.Clear();
+                foreach(var item in data)
+                {
+                    var row=new StackPanel{Spacing=4,Padding=new(8,6,8,6),Tag=item};
+                    row.Children.Add(Text("# "+item.Name,14));var stats=Text(Json.Count(item.Views)+"浏览 · "+Json.Count(item.Discussions)+"讨论",12);stats.Margin=new(23,0,0,0);ThemeBinding.Foreground(stats,"PiliMutedBrush");row.Children.Add(stats);list.Items.Add(row);
+                }
+                status.Text=data.Length==0?"暂无话题":"";
+            }
+            catch(OperationCanceledException){}catch(Exception ex){if(!ct.IsCancellationRequested)status.Text=Friendly(ex);}
+            finally{loading=false;if(!ct.IsCancellationRequested)refresh.IsEnabled=true;}
+        }
+        list.ItemClick+=async(_,args)=>{if(args.ClickedItem is StackPanel{Tag:RecommendedTopic item}&&!ct.IsCancellationRequested)await ShowTopicAsync(item.Id.ToString(),item.Name);};
+        refresh.Click+=async(_,_)=>await Load();var pull=new RefreshContainer{Content=panel};pull.RefreshRequested+=async(_,args)=>{var deferral=args.GetDeferral();try{await Load();}finally{deferral.Complete();}};ShowPage(pull);await Load();
+    }
     // pages/dynamics_topic/view.dart::_buildAppBar,_buildBody and controller.dart::onSort,topicFold.
     private async Task ShowTopicAsync(string id,string title,bool remember=true,TopicRouteState? state=null)
     {
