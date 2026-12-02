@@ -1,12 +1,27 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 namespace PiliPiliNEXT.Core;
+public sealed record LiveReportInfo(long Timestamp,string Signature,int DmType,string Token);
+public static class LiveReports
+{
+    public static readonly IReadOnlyDictionary<int,string> Reasons=new Dictionary<int,string>{{1,"违法违规"},{2,"低俗色情"},{3,"垃圾广告"},{4,"辱骂引战"},{5,"政治敏感"},{6,"青少年不良信息"},{0,"其他"}};
+    public static bool CanReport(LiveEvent item)=>item.Mid>0&&item.Report is {} r&&r.Timestamp>0&&(item.Paid is null?item.Id.Length>0&&r.Signature.Length>0:item.Paid.Id>0&&r.Token.Length>0);
+    public static Dictionary<string,string> Fields(long room,LiveEvent item,int reason,string label)
+    {
+        if(!CanReport(item)||item.Report is not {} r)throw new ArgumentException("举报信息不完整。");
+        var fields=new Dictionary<string,string>{{"roomid",room.ToString()},{"msg",item.Text},{"reason",label},{"ts",r.Timestamp.ToString()},{"visit_id",""}};
+        if(item.Paid is {} paid){fields["id"]=paid.Id.ToString();fields["uid"]=item.Mid.ToString();fields["sign"]="";fields["reason_id"]=label;fields["token"]=r.Token;fields["id_str"]=paid.Id.ToString();}
+        else{fields["id"]="0";fields["tuid"]=item.Mid.ToString();fields["sign"]=r.Signature;fields["reason_id"]=reason.ToString();fields["token"]="";fields["dm_type"]=r.DmType.ToString();fields["id_str"]=item.Id;}
+        return fields;
+    }
+}
 public sealed record LiveSendTarget(long Mid,string Name,string Id);
 public sealed record LiveEmoteChoice(string Text,string Unique,string Url,double Width,double Height,bool Inline);
 public sealed record LiveEmotePack(string Cover,LiveEmoteChoice[] Items);
 public sealed record LiveRankEntry(long Mid,string Name,string Face,long Score);
 public static class LiveInteraction
 {
+    public static TimeSpan ReconnectDelay(int attempt)=>TimeSpan.FromSeconds(Math.Min(30,Math.Pow(2,Math.Clamp(attempt-1,0,5))));
     public static Dictionary<string,string> SendFields(long room,string text,long timestamp,string csrf,LiveSendTarget? target=null,bool standalone=false)
     {
         if(room<=0||string.IsNullOrWhiteSpace(text)||text.Length>4000||string.IsNullOrEmpty(csrf))throw new ArgumentException("弹幕参数无效。");
@@ -26,6 +41,20 @@ public static class LiveInteraction
 }
 public sealed partial class BiliClient
 {
+    public async Task LiveEntryAsync(long room,CancellationToken ct)
+    {
+        if(room<=0||Incognito||_backup.Mid(1)=="0"||_backup.Bool("historyPause"))return;
+        ct.ThrowIfCancellationRequested();
+        var path=LiveBase+"/xlive/web-room/v1/index/roomEntryAction?csrf="+Uri.EscapeDataString(_backup.Csrf(1));
+        await PostAsync(path,new(){["room_id"]=room.ToString(),["platform"]="pc"},role:1,ct:ct);
+    }
+    public async Task LiveReportAsync(long room,LiveEvent item,int reason,CancellationToken ct)
+    {
+        if(Incognito||!HasMainAccount||room<=0||item.Mid<=0||item.Report is not {} report||!LiveReports.Reasons.TryGetValue(reason,out var label))throw new InvalidOperationException("举报信息不完整或未登录。");
+        ct.ThrowIfCancellationRequested();
+        var form=LiveReports.Fields(room,item,reason,label);
+        await PostAsync(LiveBase+(item.Paid is null?"/xlive/web-ucenter/v1/dMReport/Report":"/av/v1/SuperChat/report"),form,ct:ct);
+    }
     public async Task<LiveEmotePack[]> LiveEmotesAsync(long room,CancellationToken ct)=>LiveInteraction.EmotePacks(await GetAsync(LiveBase+"/xlive/web-ucenter/v2/emoticon/GetEmoticons",new(){["platform"]="pc",["room_id"]=room.ToString()},ct:ct));
     public async Task<LiveRankEntry[]> LiveRankAsync(long room,long owner,int type,int page,CancellationToken ct)
     {
