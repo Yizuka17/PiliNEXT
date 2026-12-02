@@ -64,8 +64,10 @@ public sealed partial class MainWindow
         _liveMessages.Clear();LiveMessages.ItemsSource=_liveMessages;LiveChatTab.Visibility=Visibility.Visible;ConfigurePlayerTabs(true);
         _playback.Player.PlaybackSession.PlaybackRate=1;
         await ChangeLiveStreamAsync((int)_store.Backup.Number("liveQuality",10000),null,ct);
-        ct.ThrowIfCancellationRequested();_=LoadLiveInfoAsync(_liveRoom,ct);StartLiveChat();
+        ct.ThrowIfCancellationRequested();_=LoadLiveInfoAsync(_liveRoom,ct);_=ReportLiveEntryAsync(_liveRoom,ct);StartLiveChat();
     }
+    private async Task ReportLiveEntryAsync(long room,CancellationToken ct)
+    {try{await _api.LiveEntryAsync(room,ct);}catch(OperationCanceledException){}catch(Exception){}}
     private async Task LoadLiveInfoAsync(long room,CancellationToken ct)
     {
         try
@@ -139,8 +141,18 @@ public sealed partial class MainWindow
                     using var paidTimeout=CancellationTokenSource.CreateLinkedTokenSource(ct);paidTimeout.CancelAfter(TimeSpan.FromSeconds(3));
                     try{foreach(var item in await _api.LivePaidHistoryAsync(room,paidTimeout.Token))events.Writer.TryWrite(item);}catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}catch(Exception){}
                 }
-                var token=await _api.LiveTokenAsync(room,ct);ct.ThrowIfCancellationRequested();
-                await Task.Run(()=>LiveSocket.RunAsync(room,token,value=>events.Writer.TryWrite(value),state=>events.Writer.TryWrite(new("status",state)),ct),ct);
+                for(var attempt=0;attempt<6;attempt++)
+                {
+                    ct.ThrowIfCancellationRequested();if(room!=_liveRoom||accountGeneration!=_liveAccountGeneration)break;
+                    if(attempt>0){events.Writer.TryWrite(new("status","弹幕重连中…"));await Task.Delay(LiveInteraction.ReconnectDelay(attempt),ct);}
+                    try
+                    {
+                        var token=await _api.LiveTokenAsync(room,ct);ct.ThrowIfCancellationRequested();
+                        await Task.Run(()=>LiveSocket.RunAsync(room,token,value=>events.Writer.TryWrite(value),state=>events.Writer.TryWrite(new("status",state)),ct),ct);
+                    }
+                    catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}
+                    catch(Exception){if(attempt==5)throw;}
+                }
             }
             catch(OperationCanceledException){}
             catch(Exception){events.Writer.TryWrite(new("status","弹幕连接断开，点击重连"));}
@@ -150,6 +162,7 @@ public sealed partial class MainWindow
     private void LiveTick(DispatcherQueueTimer timer,object args)
     {
         if(_closed||_liveRoom<=0||_liveEvents is null){timer.Stop();return;}
+        if(_isHidden)return;
         var position=_liveClock.Elapsed.TotalSeconds;var overlay=new List<Danmaku>();var blocked=LocalBlacklist.Read(_store.Backup);var count=0;
         while(count++<128&&_liveEvents.Reader.TryRead(out var value))
         {
