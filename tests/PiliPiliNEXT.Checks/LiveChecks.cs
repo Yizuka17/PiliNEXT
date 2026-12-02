@@ -66,6 +66,11 @@ internal static class LiveChecks
         var audioSource=new StreamSource("https://example.com/v.m4s","https://example.com/a.m4s","fixture",80,"avc",[],true, """<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet contentType="video"><Representation><BaseURL>https://example.com/v.m4s</BaseURL></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation><BaseURL>https://example.com/a.m4s</BaseURL><SegmentBase indexRange="10-20"/></Representation></AdaptationSet></Period></MPD>""");
         var audioOnly=MusicPort.AudioOnly(audioSource);Check(audioOnly is {Video:"https://example.com/a.m4s",Audio:null}&&audioOnly.Manifest!.Contains("10-20")&&!audioOnly.Manifest.Contains("v.m4s")&&MusicPort.AudioOnly(audioSource with{Audio=null}) is null,"audio-only DASH retains segment index and removes video");
         Check(MusicPort.NextPart(2,3,3,false)==0&&MusicPort.NextPart(0,3,3,true)==2&&MusicPort.NextPart(1,3,2,false)==1&&MusicPort.NextPart(2,3,1,false)==-1,"audio repeat and part boundaries");
+        var webArchive=WebArchivePort.Decode(JsonNode.Parse("""{"page":{"count":42},"list":{"vlist":[{"aid":3,"title":"fixture"}],"slist":[{"special_type":"charging","name":"充电专属","count":3}],"tlist":{"196":{"tid":196,"name":"课程","count":2}}}}""")!,false);
+        Check(webArchive is {Total:42,Items:[{Aid:3}]}&&webArchive.Tags is [{Special:"charging"},{Tid:196}],"source web archive tag and page decode");
+        var collections=WebArchivePort.Collections(JsonNode.Parse("""{"items_lists":{"page":{"total":2},"seasons_list":[{"meta":{"season_id":3,"name":"合集","total":9}}],"series_list":[{"meta":{"series_id":4,"name":"系列","total":6}}]}}""")!);
+        Check(collections is {Total:2,Items:[{Id:3,Season:true},{Id:4,Season:false}]},"source season and series directory decoding");
+        Check(WebArchivePort.Decode(JsonNode.Parse("""{"archives":[{"aid":4,"title":"fixture"}],"page":{"total":9}}""")!,true) is {Total:9,Items:[{Aid:4}]},"source collection archive page");
         return failures;
     }
 }
