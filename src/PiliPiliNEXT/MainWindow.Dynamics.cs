@@ -130,6 +130,7 @@ public sealed partial class MainWindow
         var mentionFlyout=new Flyout{Content=new StackPanel{Width=300,Spacing=6,Children={new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={search,searchButton}},searchStatus,people}}};toolbar.Children.Add(new Button{Content="@",Flyout=mentionFlyout});
         var searching=false;async Task Search(){if(searching)return;searching=true;searchButton.IsEnabled=false;try{people.ItemsSource=await _api.ReplyMentionsAsync(search.Text.Trim(),token);token.ThrowIfCancellationRequested();searchStatus.Text=people.Items.Count==0?"暂无用户":"";}catch(OperationCanceledException){}catch(Exception ex){if(!token.IsCancellationRequested)searchStatus.Text=Friendly(ex);}finally{searching=false;searchButton.IsEnabled=true;}}
         searchButton.Click+=async(_,_)=>await Search();mentionFlyout.Opened+=async(_,_)=>{if(people.Items.Count==0)await Search();};people.ItemClick+=(_,e)=>{if(e.ClickedItem is ComposerMention item){mentions[item.Name]=item.Mid;Insert("@"+item.Name+" ");mentionFlyout.Hide();input.Focus(FocusState.Programmatic);}};
+        long? voteId=null;string voteTitle="";var voteEditor=BuildVoteEditor(token,(id,name)=>{if(voteId.HasValue)input.Text=input.Text.Replace(" "+voteTitle+" "," "+name+" ",StringComparison.Ordinal);else Insert("我发起了一个投票 "+name+" ");voteId=id;voteTitle=name;});panel.Children.Add(voteEditor);
         var privacy=new ComboBox{Header="可见范围",ItemsSource=new[]{"所有人可见","仅自己可见"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};panel.Children.Add(privacy);
         var reply=new ComboBox{Header="评论权限",ItemsSource=new[]{"允许评论","关闭评论","精选评论"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};panel.Children.Add(reply);
         var scheduled=new ToggleSwitch{Header="定时发布"};panel.Children.Add(scheduled);
@@ -148,7 +149,7 @@ public sealed partial class MainWindow
                 token.ThrowIfCancellationRequested();if(account!=_store.Backup.Mid())throw new InvalidOperationException("账号已切换，请重新打开发布页面。");
                 long? publishTime=null;
                 if(scheduled.IsOn){var local=(date.Date??throw new ArgumentException("请选择日期")).Date+time.Time;if(local<DateTime.Now.AddMinutes(6))throw new ArgumentException("时间设置错误，至少选择6分钟之后");publishTime=new DateTimeOffset(local).ToUnixTimeSeconds();}
-                await _api.PublishDynamicAsync(new(input.Text,title.Text,privacy.SelectedIndex==1,reply.SelectedIndex,publishTime,mentions,selectedEmotes),token);acknowledged=true;args.Cancel=false;
+                await _api.PublishDynamicAsync(new(input.Text,title.Text,privacy.SelectedIndex==1,reply.SelectedIndex,publishTime,mentions,selectedEmotes,voteId,voteTitle),token);acknowledged=true;args.Cancel=false;
             }
             catch(OperationCanceledException){}catch(Exception ex){status.Text=Friendly(ex);}
             finally{busy=false;dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(input.Text);deferral.Complete();}
