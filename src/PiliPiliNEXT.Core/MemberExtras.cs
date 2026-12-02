@@ -23,8 +23,8 @@ public static class MemberExtras
     public static AccountProfile Profile(JsonNode data)=>new(data.Long("mid"),data.Str("name"),data.Str("sign"),LiveRich.Image(data.Str("face")),data.Str("birthday"),(int)data.Long("sex"),data.Double("coins"));
     public static bool ValidProfileField(string kind,string value)=>kind switch
     {
-        "uname"=>!string.IsNullOrWhiteSpace(value)&&value.EnumerateRunes().Count()<=16,
-        "sign"=>value.EnumerateRunes().Count()<=70,
+        "uname"=>!string.IsNullOrWhiteSpace(value)&&StringInfo.ParseCombiningCharacters(value).Length<=16,
+        "sign"=>StringInfo.ParseCombiningCharacters(value).Length<=70,
         "sex"=>value is "0" or "1" or "2",
         "birthday"=>DateOnly.TryParseExact(value,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date)&&date<=DateOnly.FromDateTime(DateTime.Today),
         _=>false
