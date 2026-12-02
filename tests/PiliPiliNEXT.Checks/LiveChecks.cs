@@ -52,6 +52,10 @@ internal static class LiveChecks
         Check(ContentRoute.Parse("https://www.bilibili.com/read/mobile-readlist/rl9") is {Kind:ContentRouteKind.ArticleCollection,Id:"9"},"native collection URL dispatch");
         Check(MemberExtras.ValidProfileField("uname","fixture")&&!MemberExtras.ValidProfileField("uname",new string('a',17))&&MemberExtras.ValidProfileField("sign","")&&MemberExtras.ValidProfileField("sex","2")&&!MemberExtras.ValidProfileField("sex","3")&&MemberExtras.ValidProfileField("birthday","2000-02-29")&&!MemberExtras.ValidProfileField("birthday","2001-02-29"),"source profile length, enum and date constraints");
         Check(MemberExtras.AvatarType(new byte[]{137,80,78,71,13,10,26,10,0,0,0,0})=="image/png"&&MemberExtras.AvatarType("GIF89a........"u8)==""&&MemberExtras.AvatarType("RIFF....WEBP"u8)=="image/webp","source avatar format guard");
+        Check(AppearancePort.Colors.Length==19&&AppearancePort.Seed(0)==0xFF5CB67B&&AppearancePort.Seed(0xFF123456)==0xFF123456&&AppearancePort.Seed(-1)==0xFF5CB67B,"source color preset and custom ARGB compatibility");
+        Check(AppearancePort.Navigation(new JsonArray(2,1,2,9,-1)).SequenceEqual(new[]{2,1})&&AppearancePort.Navigation(new JsonArray()).SequenceEqual(new[]{0,1,2}),"source navigation index order and empty fallback");
+        var privacy=AppearancePort.Privacy(JsonNode.Parse("""{"privacy":{"disable_following":0,"fav_video":1,"disable_show_fans":1}}""")!);
+        Check(privacy.Length==15&&privacy.First(x=>x.Key=="disable_following") is {Enabled:true,Reverse:true}&&privacy.First(x=>x.Key=="disable_following").Encode(false)==1&&privacy.First(x=>x.Key=="fav_video").Encode(false)==0&&privacy.First(x=>x.Key=="comic").Value is null,"source space privacy reverse switches and unknown fields");
         return failures;
     }
 }
