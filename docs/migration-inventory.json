@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.31.0; all route acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.32.0; all route acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -187,12 +187,13 @@
     },
     {
       "route": "/colorSetting",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source 19 preset colors, custom ARGB and system accent; applied native card/selection/primary/muted resources; source Material tonal algorithm not ported; functional, interaction and visual acceptance pending"
     },
     {
       "route": "/fontSetting",
@@ -341,12 +342,13 @@
     },
     {
       "route": "/logs",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "bounded redacted local error records, info, copy, clear, feedback and enable switch; no raw exception contents; functional, interaction and visual acceptance pending"
     },
     {
       "route": "/subscription",
@@ -445,12 +447,13 @@
     },
     {
       "route": "/barSetting",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source navBarSort index selection and order, rail/bottom bar order and startup destination fallback; up/down instead of drag; functional, interaction and visual acceptance pending"
     },
     {
       "route": "/upowerRank",
@@ -463,21 +466,23 @@
     },
     {
       "route": "/spaceSetting",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "15 source privacy fields, inversion and batch write with explicit save instead of dispose write; missing fields not submitted; functional, interaction and visual acceptance pending"
     },
     {
       "route": "/dynTopicRcmd",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "source topic_items API and clickable name/views/discuss list, refresh and original topic route; functional, interaction and visual acceptance pending"
     },
     {
       "route": "/matchInfo",
