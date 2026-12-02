@@ -57,7 +57,7 @@ public sealed record ContentRoute(ContentRouteKind Kind,string Id="",string Url=
         if(uri.Scheme is not("http" or "https"))return Route(ContentRouteKind.Unknown);
         if(host!="bilibili.com"&&!host.EndsWith(".bilibili.com",StringComparison.Ordinal))return Route(ContentRouteKind.Web);
         if(host=="t.bilibili.com"){if(path.StartsWith("/vote")&&N("vote_id") is >0)return Route(ContentRouteKind.Vote,Q("vote_id"));return numeric.Length>0?Dynamic():Route(ContentRouteKind.Web);}
-        if(host=="music.bilibili.com"&&path=="/h5/music-detail"&&Q("music_id").Length>0)return Route(ContentRouteKind.MusicDetail,Q("music_id"));
+        if(host=="music.bilibili.com"&&path.Contains("music-detail",StringComparison.Ordinal)&&Q("music_id").Length>0)return Route(ContentRouteKind.MusicDetail,Q("music_id"));
         if(host=="live.bilibili.com")return numeric.Length>0?Numeric(ContentRouteKind.Live):Route(ContentRouteKind.Web);
         if(host=="space.bilibili.com")return numeric.Length>0&&!path.Contains("/lists")&&!path.Contains("/relation/")&&!path.Contains("/channel/")?Numeric(ContentRouteKind.Member):Route(ContentRouteKind.Web);
         if(host=="search.bilibili.com"&&Q("keyword").Length>0)return Route(ContentRouteKind.Search,Q("keyword"));
