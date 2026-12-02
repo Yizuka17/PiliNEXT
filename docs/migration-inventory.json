@@ -2,7 +2,7 @@
   "source": "https://github.com/Yizuka17/PiliPili",
   "revision": "22b8a310686e7b9ba728d76b613d66343d003f42",
   "target": "native WinUI 3 functional and interaction parity",
-  "releaseStatus": "preview; 0.1.34.0; all route acceptance remains pending until evidence is recorded",
+  "releaseStatus": "preview; 0.1.35.0; all 70 routes have partial implementations, all acceptance remains pending until evidence is recorded",
   "routes": [
     {
       "route": "/",
@@ -197,21 +197,23 @@
     },
     {
       "route": "/fontSetting",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "installed Windows fonts via Win2D, weight and scale with original keys, live preview, reset and save; native text helper and existing materialized labels; file import and all template controls pending"
     },
     {
       "route": "/displayModeSetting",
-      "status": "not-started",
+      "status": "partial",
       "acceptance": {
         "functional": "pending",
         "interaction": "pending",
         "visual": "pending"
-      }
+      },
+      "implementation": "Windows current monitor and supported modes read via EnumDisplaySettingsW, system display settings link; Android per-app preferred refresh API has no direct WinUI equivalent, no global mode writes"
     },
     {
       "route": "/articlePage",
