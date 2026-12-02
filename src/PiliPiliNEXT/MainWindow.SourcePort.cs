@@ -19,8 +19,9 @@ public sealed partial class MainWindow
     private void UpdateShellRoute()
     {
         var main=_section is "首页" or "动态" or "我的";var portrait=Root.ActualHeight>Root.ActualWidth && !_store.Backup.Bool("useSideBar");
+        var multi=AppearancePort.Navigation(_store.Backup.Settings["navBarSort"]).Length>1;
         Rail.Visibility=main&&!portrait?Visibility.Visible:Visibility.Collapsed;RailColumn.Width=new(main&&!portrait?(_store.Backup.Bool("hideSideBarLabel")?80:130):0);
-        BottomNavigation.Visibility=main&&portrait?Visibility.Visible:Visibility.Collapsed;PortraitHeader.Visibility=portrait&&_section=="首页"?Visibility.Visible:Visibility.Collapsed;
+        BottomNavigation.Visibility=main&&portrait&&multi?Visibility.Visible:Visibility.Collapsed;PortraitHeader.Visibility=portrait&&_section=="首页"?Visibility.Visible:Visibility.Collapsed;
         BottomHomePill.Background=_section=="首页"?(Brush)Application.Current.Resources["PiliSelectedBrush"]:null;BottomDynamicsPill.Background=_section=="动态"?(Brush)Application.Current.Resources["PiliSelectedBrush"]:null;BottomMinePill.Background=_section=="我的"?(Brush)Application.Current.Resources["PiliSelectedBrush"]:null;
     }
     private async void BottomNavigation_Click(object sender,RoutedEventArgs e){_routes.Clear();await NavigateAsync(((Button)sender).Tag.ToString()!,false);}
