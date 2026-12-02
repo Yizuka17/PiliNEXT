@@ -36,7 +36,45 @@ public sealed partial class MainWindow
         list.SelectionChanged+=(_,_)=>{if(list.SelectedIndex<0){PageTitle.Text="设置";host.Content=null;}else{var title=categories[list.SelectedIndex].Title;PageTitle.Text=title;host.Content=BuildSettingsCategory(title);}if(portrait)Layout();};
         _settingsBack=()=>{if(!portrait||list.SelectedIndex<0)return false;list.SelectedIndex=-1;return true;};
         layout.SizeChanged+=(_,_)=>Layout();
-        ShowPage(layout);if(Root.ActualWidth>=720)list.SelectedIndex=0;Layout();
+        var root=new Grid();root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new(1,GridUnitType.Star)});var find=AsyncButton("搜索",()=>ShowSettingsSearchAsync());find.Margin=new(12,4,12,8);find.HorizontalAlignment=HorizontalAlignment.Stretch;root.Children.Add(find);Grid.SetRow(layout,1);root.Children.Add(layout);ShowPage(root);if(Root.ActualWidth>=720)list.SelectedIndex=0;Layout();
+    }
+    private async Task ShowSettingsSearchAsync(bool remember=true,string initial="")
+    {
+        BeginSourceRoute("设置搜索",remember);var ct=_pageLoad.Token;
+        var query=new TextBox{PlaceholderText="搜索设置",Text=initial};_restoreSourcePage=()=>ShowSettingsSearchAsync(false,query.Text);
+        var root=new Grid{Padding=new(12),RowSpacing=8};root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new(1,GridUnitType.Star)});root.Children.Add(query);
+        var results=new StackPanel{Spacing=12};var scroll=Scroller(results);Grid.SetRow(scroll,1);root.Children.Add(scroll);
+        var categories=new[]{"其它设置","弹幕设置","评论设置","动态设置","隐私设置","推荐流设置","音视频设置","播放器设置","外观设置"};
+        var timer=DispatcherQueue.CreateTimer();timer.Interval=TimeSpan.FromMilliseconds(250);timer.IsRepeating=false;
+        string Label(UIElement element)=>element switch{ToggleSwitch t=>t.Header?.ToString()??"",NumberBox n=>n.Header?.ToString()??"",ComboBox c=>c.Header?.ToString()??"",TextBox b=>b.Header?.ToString()??"",Slider s=>s.Header?.ToString()??"",Button b=>b.Content?.ToString()??"",CheckBox b=>b.Content?.ToString()??"",TextBlock t=>t.Text,StackPanel panel=>string.Join(" ",panel.Children.Select(Label)),_=>""};
+        void Render()
+        {
+            if(ct.IsCancellationRequested)return;
+            results.Children.Clear();var term=query.Text.Trim();if(term.Length==0){results.Children.Add(Text("搜索设置名称",13));return;}
+            var count=0;
+            foreach(var category in categories)
+            {
+                if(BuildSettingsCategory(category) is not ScrollViewer{Content:StackPanel source})continue;
+                var items=source.Children.ToArray();var selected=new HashSet<int>();
+                for(var i=0;i<items.Length;i++)
+                {
+                    var label=Label(items[i]);
+                    if(label.Length==0||!(label.Contains(term,StringComparison.OrdinalIgnoreCase)||category.Contains(term,StringComparison.OrdinalIgnoreCase)))continue;
+                    selected.Add(i);
+                    // Keep the original apply/save command paired with its editor.
+                    if(items[i] is TextBox&&i+1<items.Length&&items[i+1] is Button)selected.Add(i+1);
+                    if(items[i] is Button&&i>0&&items[i-1] is TextBox)selected.Add(i-1);
+                }
+                if(selected.Count==0)continue;
+                var section=new StackPanel{Spacing=8,Padding=new(8)};var heading=Text(category,14);heading.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;section.Children.Add(heading);
+                source.Children.Clear();
+                foreach(var i in selected.Order()){section.Children.Add(items[i]);count++;}
+                results.Children.Add(section);
+            }
+            if(count==0)results.Children.Add(Text("没有匹配的设置",13));
+        }
+        timer.Tick+=(_,_)=>Render();query.TextChanged+=(_,_)=>{timer.Stop();if(!ct.IsCancellationRequested)timer.Start();};
+        root.Unloaded+=(_,_)=>timer.Stop();ShowPage(root);query.Focus(FocusState.Programmatic);Render();await Task.CompletedTask;
     }
     private Func<bool>? _settingsBack;
     private UIElement BuildSettingsCategory(string title)
